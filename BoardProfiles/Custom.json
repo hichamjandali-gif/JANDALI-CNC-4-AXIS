@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "custom",
+  "displayName": {
+    "en": "Custom Controller",
+    "ar": "وحدة تحكم مخصصة"
+  },
+  "connection": {
+    "type": "Unconfigured",
+    "transport": null,
+    "status": "requires_user_configuration"
+  },
+  "controller": {
+    "board": "User-defined",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z",
+      "A",
+      "B"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": null,
+        "dir": null
+      },
+      "Y": {
+        "step": null,
+        "dir": null
+      },
+      "Z": {
+        "step": null,
+        "dir": null
+      },
+      "A": {
+        "step": null,
+        "dir": null
+      },
+      "B": {
+        "step": null,
+        "dir": null
+      }
+    },
+    "enable": {
+      "pin": null
+    },
+    "pwm": {
+      "pin": null
+    },
+    "relay": {
+      "pin": null
+    },
+    "inputs": {
+      "limit": {
+        "pins": []
+      },
+      "eStop": {
+        "pin": null
+      },
+      "probe": {
+        "pin": null
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "user_must_configure_and_verify"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "Unconfigured custom profile."
+  },
+  "notes": [
+    "All pins intentionally blank until configured and verified."
+  ]
+}

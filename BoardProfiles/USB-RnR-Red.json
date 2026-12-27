@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "usb-rnr-red",
+  "displayName": {
+    "en": "USB RnR Red Motion Board",
+    "ar": "لوحة الحركة USB الحمراء RnR"
+  },
+  "connection": {
+    "type": "USB",
+    "transport": "USB",
+    "protocol": "vendor_plugin_required",
+    "status": "profile_only_no_plugin"
+  },
+  "controller": {
+    "board": "RnR Motion / AKZ-style red board",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z",
+      "A"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": null,
+        "dir": null
+      },
+      "Y": {
+        "step": null,
+        "dir": null
+      },
+      "Z": {
+        "step": null,
+        "dir": null
+      },
+      "A": {
+        "step": null,
+        "dir": null
+      },
+      "B": {
+        "step": null,
+        "dir": null
+      }
+    },
+    "enable": {
+      "pin": null
+    },
+    "pwm": {
+      "pin": null
+    },
+    "relay": {
+      "pin": null
+    },
+    "inputs": {
+      "limit": {
+        "pins": []
+      },
+      "eStop": {
+        "pin": null
+      },
+      "probe": {
+        "pin": null
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "vendor_configuration_required"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "Closed/vendor-specific protocol. Mach3 plugin knowledge does not provide a standalone motion protocol."
+  },
+  "notes": [
+    "USB device profile only. No direct USB command implementation is included."
+  ]
+}

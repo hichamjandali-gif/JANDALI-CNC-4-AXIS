@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "lpt-blue-breakout",
+  "displayName": {
+    "en": "Blue LPT Breakout Board",
+    "ar": "لوحة LPT زرقاء"
+  },
+  "connection": {
+    "type": "LPT",
+    "transport": "DB25",
+    "status": "profile_template_unverified"
+  },
+  "controller": {
+    "board": "Blue LPT breakout - exact model/revision unknown",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z",
+      "A"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": null,
+        "dir": null
+      },
+      "Y": {
+        "step": null,
+        "dir": null
+      },
+      "Z": {
+        "step": null,
+        "dir": null
+      },
+      "A": {
+        "step": null,
+        "dir": null
+      },
+      "B": {
+        "step": null,
+        "dir": null
+      }
+    },
+    "enable": {
+      "pin": null
+    },
+    "pwm": {
+      "pin": null
+    },
+    "relay": {
+      "pin": null
+    },
+    "inputs": {
+      "limit": {
+        "pins": []
+      },
+      "eStop": {
+        "pin": null
+      },
+      "probe": {
+        "pin": null
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "requires_board_schematic"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "No pin assignment until exact model and schematic are identified."
+  },
+  "notes": [
+    "Template only. Do not infer pinout from board color."
+  ]
+}

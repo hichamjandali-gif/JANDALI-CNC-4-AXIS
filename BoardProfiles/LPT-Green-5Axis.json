@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "lpt-green-5axis-relay",
+  "displayName": {
+    "en": "Green LPT Breakout Board - 5 Axis",
+    "ar": "لوحة LPT خضراء - خمسة محاور"
+  },
+  "connection": {
+    "type": "LPT",
+    "transport": "DB25",
+    "status": "profile_only_unverified"
+  },
+  "controller": {
+    "board": "Chinese 5-axis LPT breakout with relay",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z",
+      "A",
+      "B"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": 2,
+        "dir": 14
+      },
+      "Y": {
+        "step": 3,
+        "dir": 16
+      },
+      "Z": {
+        "step": 4,
+        "dir": 17
+      },
+      "A": {
+        "step": 5,
+        "dir": 1
+      },
+      "B": {
+        "step": 6,
+        "dir": 7
+      }
+    },
+    "enable": {
+      "pin": 8
+    },
+    "pwm": {
+      "pin": 9,
+      "status": "jumper_dependent"
+    },
+    "relay": {
+      "pin": 9,
+      "status": "same_pin_as_pwm_mutually_exclusive_by_jumper"
+    },
+    "inputs": {
+      "limit": {
+        "pins": [
+          10,
+          11,
+          12,
+          13,
+          15
+        ]
+      },
+      "eStop": {
+        "pin": null,
+        "status": "assign_from_verified_wiring; do_not_assume_shared_input"
+      },
+      "probe": {
+        "pin": null,
+        "status": "assign_from_verified_wiring"
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "must_verify_jumpers_and_electrical_schematic"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "User-supplied pin map recorded for review; verify exact board revision and electrical schematic before enabling."
+  },
+  "notes": [
+    "Pins are recorded from the user's supplied mapping and are not independently verified.",
+    "PWM and relay both listed on DB25 pin 9 are mutually exclusive depending on jumper configuration.",
+    "Input allocation among limit, E-stop, and probe remains unassigned."
+  ]
+}

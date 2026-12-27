@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "grbl-arduino-uno",
+  "displayName": {
+    "en": "GRBL Arduino Uno",
+    "ar": "GRBL Arduino Uno"
+  },
+  "connection": {
+    "type": "Serial",
+    "transport": "USB-Serial",
+    "baudRate": 115200,
+    "protocol": "GRBL",
+    "status": "profile_only_not_connected"
+  },
+  "controller": {
+    "firmware": "GRBL 1.1-compatible",
+    "board": "Arduino Uno-class",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "unsupportedAxes": [
+      "A",
+      "B"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": "D2",
+        "dir": "D5",
+        "mappingStatus": "common_grbl_uno_mapping_verify_firmware"
+      },
+      "Y": {
+        "step": "D3",
+        "dir": "D6",
+        "mappingStatus": "common_grbl_uno_mapping_verify_firmware"
+      },
+      "Z": {
+        "step": "D4",
+        "dir": "D7",
+        "mappingStatus": "common_grbl_uno_mapping_verify_firmware"
+      },
+      "A": {
+        "step": null,
+        "dir": null,
+        "mappingStatus": "unsupported_by_standard_grbl_uno"
+      },
+      "B": {
+        "step": null,
+        "dir": null,
+        "mappingStatus": "unsupported_by_standard_grbl_uno"
+      }
+    },
+    "enable": {
+      "pin": "D8",
+      "mappingStatus": "common_grbl_uno_shared_enable_verify_firmware"
+    },
+    "pwm": {
+      "pin": "D11",
+      "function": "spindle_pwm",
+      "mappingStatus": "common_grbl_uno_mapping_verify_firmware"
+    },
+    "relay": {
+      "pin": null,
+      "mappingStatus": "not_defined"
+    },
+    "inputs": {
+      "limit": {
+        "pins": [
+          "D9",
+          "D10",
+          "D12"
+        ],
+        "mappingStatus": "common_grbl_uno_limit_mapping_verify_firmware"
+      },
+      "eStop": {
+        "pins": [],
+        "mappingStatus": "external_hardwired_safety_required"
+      },
+      "probe": {
+        "pins": [
+          "A5"
+        ],
+        "mappingStatus": "common_grbl_uno_probe_mapping_verify_firmware"
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "must_read_firmware_configuration"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "Simulation-only build. Standard Uno GRBL is 3-axis; A/B require compatible firmware and controller."
+  },
+  "notes": [
+    "Pin mapping is a common GRBL Uno reference and must be confirmed against the exact board, firmware build, and wiring.",
+    "Emergency stop must be hardwired independently of software."
+  ]
+}

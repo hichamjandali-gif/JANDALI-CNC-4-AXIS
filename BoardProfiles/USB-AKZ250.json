@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "usb-akz250",
+  "displayName": {
+    "en": "USB AKZ250 Motion Board",
+    "ar": "لوحة الحركة USB AKZ250"
+  },
+  "connection": {
+    "type": "USB",
+    "transport": "USB",
+    "protocol": "vendor_plugin_required",
+    "status": "profile_only_no_plugin"
+  },
+  "controller": {
+    "board": "AKZ250 - exact hardware/firmware revision must be confirmed",
+    "supportedAxes": [
+      "X",
+      "Y",
+      "Z",
+      "A"
+    ]
+  },
+  "pins": {
+    "axes": {
+      "X": {
+        "step": null,
+        "dir": null
+      },
+      "Y": {
+        "step": null,
+        "dir": null
+      },
+      "Z": {
+        "step": null,
+        "dir": null
+      },
+      "A": {
+        "step": null,
+        "dir": null
+      },
+      "B": {
+        "step": null,
+        "dir": null
+      }
+    },
+    "enable": {
+      "pin": null
+    },
+    "pwm": {
+      "pin": null
+    },
+    "relay": {
+      "pin": null
+    },
+    "inputs": {
+      "limit": {
+        "pins": []
+      },
+      "eStop": {
+        "pin": null
+      },
+      "probe": {
+        "pin": null
+      }
+    }
+  },
+  "signalPolarity": {
+    "activeLow": null,
+    "status": "vendor_configuration_required"
+  },
+  "safety": {
+    "motionEnabled": false,
+    "reason": "Profile only. Closed vendor protocol/plugin required for real motion."
+  },
+  "notes": [
+    "No pin numbers are invented for this USB motion controller."
+  ]
+}
