@@ -15,12 +15,13 @@ Stabilize the first WPF main window and make its existing simulation controls an
 - Standard Arduino Uno GRBL is generally three-axis; the profile does not make A/B available.
 - Board pin mappings remain unverified until exact hardware revision and firmware are confirmed.
 - The E-STOP in this UI is simulated and is not a machine safety circuit.
-- Windows WPF build and runtime testing have not yet been performed in this execution environment.
+- Windows Release build verification: PASSED on GitHub Actions using Windows Server 2025 and .NET SDK 8.0.428. `dotnet restore JandaliCnc4Axis.sln` passed, `dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore` passed, all Settings/BoardProfiles JSON files parsed successfully, and the build output artifact was uploaded.
+- Runtime interaction testing on a physical Windows desktop has NOT yet been performed. The successful CI build proves compilation, not full UI behavior or machine compatibility.
 
 ## Required verification
-1. Run dotnet restore on Windows 10/11 with .NET 8 SDK.
-2. Run dotnet build -c Release.
-3. Launch and verify the startup window.
-4. Switch Arabic/English and confirm RTL/LTR.
-5. Select each of the six profiles and confirm its JSON is loaded.
-6. Verify simulated Jog, bounds, zero, E-STOP lockout and reset.
+1. Completed: Windows CI restore and Release build.
+2. Completed: JSON validation for Settings.json and all six board profiles.
+3. Still required on a Windows desktop: launch and verify the startup window.
+4. Still required: switch Arabic/English and confirm RTL/LTR.
+5. Still required: select each of the six profiles and confirm its JSON is loaded in the UI.
+6. Still required: verify simulated Jog, bounds, zero, E-STOP lockout and reset.
