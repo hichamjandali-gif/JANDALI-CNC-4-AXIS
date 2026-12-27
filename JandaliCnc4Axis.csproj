@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>JandaliCnc4Axis</RootNamespace>
+    <AssemblyName>JandaliCnc4Axis</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="Application\Settings\Settings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="BoardProfiles\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
