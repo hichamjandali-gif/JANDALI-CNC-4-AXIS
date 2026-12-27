@@ -1,0 +1,50 @@
+name: Windows WPF build
+
+on:
+  push:
+    branches:
+      - phase-05-main-window
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Validate JSON configuration files
+        shell: pwsh
+        run: |
+          $files = @(
+            "Application/Settings/Settings.json"
+          ) + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JANDALI-CNC-4-AXIS-Windows-x64
+          path: bin/Release/net8.0-windows/
+          if-no-files-found: error
+          retention-days: 14
