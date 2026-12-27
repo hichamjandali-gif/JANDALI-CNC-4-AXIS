@@ -30,6 +30,9 @@ jobs:
       - name: Build Release
         run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
 
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
       - name: Validate JSON configuration files
         shell: pwsh
         run: |
@@ -45,6 +48,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: JANDALI-CNC-4-AXIS-Windows-x64
-          path: bin/Release/net8.0-windows/
+          path: bin/Release/net8.0-windows/win-x64/publish/
           if-no-files-found: error
           retention-days: 14
