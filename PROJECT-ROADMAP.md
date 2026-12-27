@@ -1,6 +1,6 @@
 # JANDALI CNC 4 AXIS — Project Roadmap & Handover
 
-**Last updated:** 2026-12-27  
+**Last updated:** 2026-12-27 (live repository re-check)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Active working branch:** `phase-05-main-window`  
 **Protected baseline:** `main` (must not be edited directly)  
@@ -42,29 +42,33 @@ Implemented on branch `phase-05-main-window`:
 - Workflow restores, builds Release, publishes a self-contained Windows x64 package, validates Settings/BoardProfiles JSON, and uploads an artifact.
 
 ### Verified automated results
-- GitHub Actions run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52161386279
-- Run result: completed successfully (Windows runner).
+- GitHub Actions run on the exact current branch head: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52161884410
+- Run ID: `52161884410`, run number `9`, head SHA `3d8a2ce859babaff4d968b6a33a9632dd3c628a0`.
+- Run result: completed successfully (Windows runner); all build, publish, JSON-validation, and artifact-upload steps passed.
+- The earlier run `52161386279` also passed on parent code commit `726796078e9bb90c47560591e799024d29184da5`.
 - .NET SDK installed: 8.0.428 (recorded in Phase 5 report).
 - `dotnet restore JandaliCnc4Axis.sln`: passed.
 - `dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore`: passed.
 - `dotnet publish` self-contained Windows x64: passed.
 - Settings and all six board profile JSON files: parsed successfully.
-- Artifact uploaded: `JANDALI-CNC-4-AXIS-Windows-x64` (artifact ID 17996406898; expires 2027-01-10).
-- The downloadable standalone ZIP was retrieved in the ChatGPT work session and delivered to the user. Re-download from the Actions artifact if it is needed again after expiry.
+- Latest artifact: `JANDALI-CNC-4-AXIS-Windows-x64` (artifact ID `17997110538`, 67,438,681 bytes; expires `2027-01-10T19:46:33Z`).
+- The ZIP was retrieved and its contents inspected: executable plus `Application/Settings/Settings.json` and all six `BoardProfiles/*.json` files are present at the expected relative paths.
+- ZIP SHA-256: `760fcb9a563e4c0c79f4b566f3ff561fcdbf615ac73b702744c5d8df40745e1c`.
 
 ## 3. Git safety and current repository state
 
 - Baseline `main` at the last comparison: `4ab52606be96df95768b98e957ab270a10cbcfef`.
 - Working branch: `phase-05-main-window`.
-- The branch was ahead of `main` by five commits and behind by zero at the last check.
-- Latest branch / PR head at last check: `726796078e9bb90c47560591e799024d29184da5`.
+- The branch is currently ahead of `main` by six commits and behind by zero.
+- Latest branch / PR head verified live: `3d8a2ce859babaff4d968b6a33a9632dd3c628a0`.
 - Key recorded commits:
   - `70ca5cad3a9d01570339abd24a224b17aa9a7210` — initial Phase 5 main-window stabilization.
   - `0248827aede534f6e7bb7beef607ec59f4a3553c` — WPF Application namespace collision fix.
   - `4dbac8e5b811ce20f7cf062e417c8c617390ade2` — Phase 5 report update after CI verification.
-  - `726796078e9bb90c47560591e799024d29184da5` — latest branch head at last verification, including the standalone publish workflow update.
+  - `726796078e9bb90c47560591e799024d29184da5` — Windows standalone publish workflow update (parent of the roadmap commit).
+  - `3d8a2ce859babaff4d968b6a33a9632dd3c628a0` — project roadmap and handover documentation (current branch head).
 - Pull Request #1: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/1
-- PR was open, draft, unmerged, and mergeable at last check.
+- Live re-check: PR remains open, draft, unmerged, and mergeable. Its head is `3d8a2ce859babaff4d968b6a33a9632dd3c628a0`.
 - Do not merge PR #1 or modify `main` without explicit user approval after review.
 - Keep commits small and descriptive. After each code change, build/test and update this roadmap and the relevant phase report.
 
@@ -133,6 +137,6 @@ Implemented on branch `phase-05-main-window`:
 
 ## 6. Handover checkpoint
 
-**Stop point:** Phase 5 Windows CI build and standalone package succeeded. The next engineering task is the Windows desktop runtime test checklist in Section 4, Phase 5. Phase 6 has NOT started.
+**Stop point (live re-verified):** The exact current branch head passed Windows CI and produced a standalone package. Package layout and ZIP SHA-256 were verified in this work session. Interactive runtime testing on a Windows desktop has NOT been performed. The next engineering task remains the desktop runtime checklist in Section 4, Phase 5. Phase 6 has NOT started.
 
 **Do not do next:** do not merge PR #1, do not connect a real CNC board, and do not start Phase 6 until Phase 5 runtime results have been recorded and the user has approved the next step.
