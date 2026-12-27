@@ -16,7 +16,7 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="110"/>
-                <Button Content="E-STOP" Background="#FFB91C1C" FontWeight="Bold"
+                <Button x:Name="EStopButton" Content="E-STOP" Background="#FFB91C1C" FontWeight="Bold"
                         Click="EStopButton_Click" MinWidth="120"/>
             </StackPanel>
             <StackPanel>

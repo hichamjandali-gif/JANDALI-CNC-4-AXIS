@@ -15,27 +15,27 @@ public partial class MainWindow : Window
 
     private bool _arabic;
     private bool _estop;
+    private bool _updatingBoardList;
     private const double MinPosition = -1000;
     private const double MaxPosition = 1000;
 
-    private sealed record BoardItem(string FileName, string Name);
+    private sealed record BoardItem(string FileName, string EnglishName, string ArabicName);
 
     private readonly List<BoardItem> _boards = new()
     {
-        new("GRBL.json", "GRBL Arduino Uno"),
-        new("LPT-Green-5Axis.json", "LPT Green 5 Axis"),
-        new("LPT-Blue.json", "LPT Blue"),
-        new("USB-RnR-Red.json", "USB RnR Red"),
-        new("USB-AKZ250.json", "USB AKZ250"),
-        new("Custom.json", "Custom")
+        new("GRBL.json", "GRBL Arduino Uno", "GRBL أردوينو أونو"),
+        new("LPT-Green-5Axis.json", "LPT Green 5 Axis", "لوحة LPT خضراء - 5 محاور"),
+        new("LPT-Blue.json", "LPT Blue", "لوحة LPT زرقاء"),
+        new("USB-RnR-Red.json", "USB RnR Red", "لوحة USB الحمراء RnR"),
+        new("USB-AKZ250.json", "USB AKZ250", "لوحة USB AKZ250"),
+        new("Custom.json", "Custom", "تعريف مخصص")
     };
 
     public MainWindow()
     {
         InitializeComponent();
-        BoardCombo.ItemsSource = _boards;
-        BoardCombo.DisplayMemberPath = "Name";
-        BoardCombo.SelectedIndex = 0;
+        RefreshBoardList();
+        JogStepCombo.SelectedIndex = 1;
         UpdateDro();
         ApplyLanguage();
     }
@@ -49,6 +49,18 @@ public partial class MainWindow : Window
                 return value;
             return 1.0;
         }
+    }
+
+    private void RefreshBoardList()
+    {
+        var selectedIndex = BoardCombo.SelectedIndex;
+        _updatingBoardList = true;
+        BoardCombo.ItemsSource = _boards
+            .Select(board => _arabic ? board.ArabicName : board.EnglishName)
+            .ToList();
+        BoardCombo.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+        _updatingBoardList = false;
+        LoadSelectedBoardProfile();
     }
 
     private void JogButton_Click(object sender, RoutedEventArgs e)
@@ -103,8 +115,16 @@ public partial class MainWindow : Window
 
     private void BoardCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (BoardCombo.SelectedItem is not BoardItem item) return;
-        var path = Path.Combine(AppContext.BaseDirectory, "BoardProfiles", GetFolder(item.FileName), item.FileName);
+        if (!_updatingBoardList)
+            LoadSelectedBoardProfile();
+    }
+
+    private void LoadSelectedBoardProfile()
+    {
+        if (BoardCombo.SelectedIndex < 0 || BoardCombo.SelectedIndex >= _boards.Count) return;
+
+        var item = _boards[BoardCombo.SelectedIndex];
+        var path = Path.Combine(AppContext.BaseDirectory, "BoardProfiles", item.FileName);
         if (!File.Exists(path))
         {
             BoardStatus.Text = _arabic ? "ملف التعريف غير موجود" : "Profile file not found";
@@ -114,21 +134,24 @@ public partial class MainWindow : Window
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            var status = doc.RootElement.GetProperty("connection").GetProperty("status").GetString() ?? "unknown";
+            var root = doc.RootElement;
+            var connection = root.GetProperty("connection");
+            var connectionType = connection.TryGetProperty("type", out var typeValue)
+                ? typeValue.GetString() ?? "unknown"
+                : "unknown";
+            var status = connection.TryGetProperty("status", out var statusValue)
+                ? statusValue.GetString() ?? "unknown"
+                : "unknown";
+
             BoardStatus.Text = _arabic
-                ? $"تم تحميل ملف التعريف: {status} — محاكاة فقط"
-                : $"Profile loaded: {status} — simulation only";
+                ? $"تم تحميل ملف التعريف: {connectionType} — {status} — محاكاة فقط"
+                : $"Profile loaded: {connectionType} — {status} — simulation only";
         }
         catch (Exception ex)
         {
             BoardStatus.Text = (_arabic ? "خطأ في ملف التعريف: " : "Profile error: ") + ex.Message;
         }
     }
-
-    private static string GetFolder(string fileName) =>
-        fileName == "GRBL.json" ? "GRBL" :
-        fileName.StartsWith("LPT", StringComparison.OrdinalIgnoreCase) ? "LPT" :
-        fileName.StartsWith("USB", StringComparison.OrdinalIgnoreCase) ? "USB" : "Custom";
 
     private void UpdateDro()
     {
@@ -144,6 +167,7 @@ public partial class MainWindow : Window
     {
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
+        EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
         ModeLabel.Text = _arabic ? "محاكاة فقط — التحكم الحقيقي معطل" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
@@ -163,6 +187,7 @@ public partial class MainWindow : Window
         FooterText.Text = _arabic
             ? "JANDALI CNC 4 AXIS | الإصدار التأسيسي 0.1.0 | محاكاة فقط"
             : "JANDALI CNC 4 AXIS | Foundation build 0.1.0 | Simulation only";
+        RefreshBoardList();
         SetStatus(_arabic ? "جاهز — وضع المحاكاة" : "Ready — simulation mode");
     }
 }

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "application": {
+    "name": "JANDALI CNC 4 AXIS",
+    "version": "0.1.0",
+    "target": "Windows 10/11"
+  },
+  "ui": {
+    "language": "en",
+    "theme": "dark"
+  },
+  "machine": {
+    "units": "mm",
+    "activeAxes": ["X", "Y", "Z", "A"],
+    "preparedAxes": ["X", "Y", "Z", "A", "B"]
+  },
+  "controller": {
+    "selectedProfile": "GRBL.json",
+    "hardwareMotionEnabled": false
+  },
+  "simulation": {
+    "enabled": true,
+    "jogStepMm": 1.0,
+    "softLimitsMm": {
+      "minimum": -1000.0,
+      "maximum": 1000.0
+    }
+  },
+  "safety": {
+    "requireExternalHardwiredEStop": true,
+    "allowMotionWithoutVerifiedProfile": false
+  }
+}
