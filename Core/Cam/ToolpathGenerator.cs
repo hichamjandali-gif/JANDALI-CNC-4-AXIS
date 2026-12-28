@@ -65,6 +65,7 @@ public static class ToolpathGenerator
         var maxX = minX + stock.Length!.Value;
         var maxY = minY + stock.Width!.Value;
         var topZ = setup.WorkOriginZ!.Value;
+        var stockHeight = stock.Height.GetValueOrDefault();
         var safeZ = topZ + setup.SafeHeight!.Value;
         var clearanceZ = topZ + setup.ClearanceHeight!.Value;
         var toolMap = project.Tools.GroupBy(tool => tool.Id).ToDictionary(group => group.Key, group => group.First());
