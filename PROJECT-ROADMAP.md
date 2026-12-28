@@ -5,7 +5,8 @@
 **Current phase:** Phase 6 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-06-core-settings`  
 **Protected baseline:** `main` — do not modify directly.  
-**Phase 6 head:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`  
+**Latest branch head:** `19ce5ce8829a39644cf300fa081b6b1f20f95f78` (documentation synchronization).  
+**Verified Phase 6 implementation commit:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`.  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
 
 > This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
@@ -234,7 +235,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 6 implementation is complete on `phase-06-core-settings`. The latest branch head `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8` passed GitHub Actions Run #63, including build, tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
+**Current stop point:** Phase 6 implementation is complete on `phase-06-core-settings`. Implementation commit `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8` passed GitHub Actions Run #63. The subsequent documentation-only branch head `19ce5ce8829a39644cf300fa081b6b1f20f95f78` passed the complete workflow in Run #65, including build, tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
 
 **Next project action:** user reviews the Phase 6 report and draft PR #2. After approval, begin Phase 7 on a new feature branch. Do not merge PR #1 or PR #2 unless explicitly approved.
 
