@@ -157,24 +157,27 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 11 — Toolpath simulation, swept-volume verification and collision safety
 
-<badge color="warning">Implementation in progress — final CI gates pending</badge>
+<badge color="success">Implementation and automated CI complete — Runs #184 and #185</badge>
 
 - Branch: `phase-11-toolpath-simulation`, created directly from exact Phase 10 handover commit `796654c92d46425871d7c395c52ffe4a61b3101f`.
+- Final tested source/workflow head: `c429d5801c52b9a5246e321c6e9de56ba042cd3e`.
 - Report: [Documentation/PHASE-11-REPORT.md](Documentation/PHASE-11-REPORT.md).
 - Draft PR #7: [phase-11-toolpath-simulation → phase-10-toolpath-generation](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/7), open and unmerged.
-- Added deterministic interpolation frames, feed/rapid distance and time estimates, and indexed A-axis travel accounting.
-- Added conservative swept cutter capsule bounds along line segments, stock depth/flute length checks, holder/collet envelope checks when explicit holder geometry is supplied, rapid-through-stock detection, and machine X/Y/Z/A travel-limit checks.
-- Verification findings are classified as Error, Warning or Pass. Missing machine/holder inputs remain visible warnings; invalid/incomplete configured travel limits are fatal errors.
+- Added deterministic interpolation frames, feed/rapid distance and time estimates, and indexed A-axis angular travel accounting.
+- Added conservative swept cutter capsule bounds along line segments, stock depth/flute length checks, explicit tool stickout, holder/collet swept-envelope checks, rapid-through-stock detection, and optional machine X/Y/Z/A travel limits.
+- Verification findings are classified as Error, Warning or Pass. Missing machine/holder inputs remain visible warnings; invalid/incomplete configured travel limits and insufficient tool stickout are fatal errors.
 - Added a bilingual WPF preview/playback window with stock outline, work origin, rapid/lead/cutting color distinction, current tool marker, Play/Pause, step back/forward, scrubber, speed, coordinates and editable travel/holder verification inputs.
 - Added optional explicit A-axis indexing input. No continuous rotary kinematics or wrap machining is inferred.
-- Tests cover rapid through stock, cutter radius at stock boundary, flute length, holder collision, travel limits, A limits, distance/time calculations and deterministic playback.
-- Initial push Run #154 failed at Release build due two target-typed test constructor errors and one xUnit analyzer warning; fixes were committed afterward. [Run #154](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52411638078).
-- Follow-up push Run #164: [workflow run](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52411817382); at the time of this update Release build passed and unit tests were running. It checked out the preceding source SHA, not the latest documentation commit.
-- PR-event CI is not yet confirmed. The existing workflow on base branch phase-10-toolpath-generation does not include phase-10 as a pull_request target filter; GitHub evaluates that trigger from the base branch's workflow version. The Phase 11 branch's workflow has been updated, but this alone cannot activate the PR event. No change has been made to Phase 10 or main.
+- Added 12 focused Phase 11 tests. Full repository suite: 89 passed, 0 failed, 0 skipped.
+- Push Run #184: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52412181954) — Success.
+- PR Run #185: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52412187794) — Success.
+- Both runs tested exact source/workflow SHA `c429d5801c52b9a5246e321c6e9de56ba042cd3e`.
+- Release build: 0 compiler warnings, 0 errors; self-contained Windows x64 publish, JSON validation and artifact upload all passed.
+- Windows x64 artifact ID `18099481099`, size 67,495,824 bytes; SHA-256 `77c04cd51feb80ff9f449c33502a2d89ffd880e200c2f436a2418af769f0a53c`.
+- Known limits: swept bounds are conservative and may false-positive near rectangular corners; Phase 10 arcs are tessellated into line segments; no stock-removal simulation or physical safety certification.
+- Manual Windows desktop runtime verification remains outstanding.
 
-**Known limits:** conservative swept bounds may produce false positives near rectangular corners; Phase 10 arcs are already tessellated; no exact analytic arc collision model, stock-removal simulation or physical safety certification. Manual Windows desktop runtime verification remains required.
-
-**Exit gate:** not yet met. Requires successful push and PR CI on the final source/workflow head, zero compiler/analyzer warnings, all tests and Windows publish/validation steps passing, followed by user review.
+**Exit gate:** automated implementation and CI gates met. Manual Windows desktop runtime verification remains a separate pre-merge/release requirement. User review is next.
 
 ### Phase 12 — G-code generation and validation
 
