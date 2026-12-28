@@ -276,8 +276,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 8 is approved closed by the user. Phase 9 implementation and automated CI are complete on `phase-09-cam-foundation`, based on approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`. CI Runs #119 and #120 passed on `09ca2074deeb96cc5da7c2d246cc75b6778eeb32` with all 62 tests. Manual Windows desktop runtime verification remains outstanding; user review is next.
+**Current stop point:** Phase 9 was explicitly approved closed by the user on 2026-12-28. Phase 10 implementation and automated CI are complete on `phase-10-toolpath-generation`, based on approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`. Runs #147 (push) and #148 (pull request) passed all 77 tests and Windows x64 publish on exact source/workflow head `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`. PR #6 is draft and unmerged. Manual Windows desktop runtime verification remains outstanding; user review is next.
 
-**Next project action:** user reviews the Phase 9 report, CAM specification, draft PR #5 and CI artifact. After approval, begin Phase 10 on a new branch. Do not merge PR #1, #2, #3, #4, #5 or any later PR unless explicitly approved.
+**Next project action:** user reviews the Phase 10 report, toolpath scope/limitations, draft PR #6 and CI artifact. Do not merge PR #1, #2, #3, #4, #5, #6 or any later PR unless explicitly approved.
 
 **Still outstanding:** final Phase 7 CI and manual desktop checks for the drawing workspace, plus previously noted Phase 5/6 runtime checks on Windows 10/11. No physical CNC board has been connected and no motor movement has been tested or enabled.
