@@ -14,40 +14,56 @@ public static class CamValidator
         if (project is null)
             return new CamValidationResult(new[] { "Project is required." });
 
-        var hasCamOperations = project.Operations is { Count: > 0 };
-        if (!hasCamOperations && project.Cam is null)
+        var hasEnabledOperations = project.Operations?.Any(operation => operation is not null && operation.Enabled) == true;
+        if (!hasEnabledOperations && project.Cam is null && project.Stock is null)
             return new CamValidationResult(errors);
 
         if (project.Stock is null)
         {
-            errors.Add("Stock/material must be explicitly defined before CAM operations can be validated.");
+            if (hasEnabledOperations)
+                errors.Add("Stock/material must be explicitly defined before CAM operations can be validated.");
         }
         else
         {
-            RequirePositive(project.Stock.Length, "Stock length", errors);
-            RequirePositive(project.Stock.Width, "Stock width", errors);
-            RequirePositive(project.Stock.Height, "Stock height", errors);
-            if (string.IsNullOrWhiteSpace(project.Stock.Material))
-                errors.Add("Stock material must be explicitly selected or entered.");
+            if (hasEnabledOperations)
+            {
+                RequirePositive(project.Stock.Length, "Stock length", errors);
+                RequirePositive(project.Stock.Width, "Stock width", errors);
+                RequirePositive(project.Stock.Height, "Stock height", errors);
+                if (string.IsNullOrWhiteSpace(project.Stock.Material))
+                    errors.Add("Stock material must be explicitly selected or entered.");
+            }
         }
 
         if (project.Cam is null)
         {
-            errors.Add("Work origin and safe heights must be explicitly configured.");
+            if (hasEnabledOperations)
+                errors.Add("Work origin and safe heights must be explicitly configured.");
         }
         else
         {
-            RequireFinite(project.Cam.WorkOriginX, "Work origin X", errors);
-            RequireFinite(project.Cam.WorkOriginY, "Work origin Y", errors);
-            RequireFinite(project.Cam.WorkOriginZ, "Work origin Z", errors);
-            RequirePositive(project.Cam.ClearanceHeight, "Clearance height", errors);
-            RequirePositive(project.Cam.SafeHeight, "Safe height", errors);
+            if (hasEnabledOperations)
+            {
+                RequireFinite(project.Cam.WorkOriginX, "Work origin X", errors);
+                RequireFinite(project.Cam.WorkOriginY, "Work origin Y", errors);
+                RequireFinite(project.Cam.WorkOriginZ, "Work origin Z", errors);
+                RequirePositive(project.Cam.ClearanceHeight, "Clearance height", errors);
+                RequirePositive(project.Cam.SafeHeight, "Safe height", errors);
+            }
+            else
+            {
+                ValidateOptionalFinite(project.Cam.WorkOriginX, "Work origin X", errors);
+                ValidateOptionalFinite(project.Cam.WorkOriginY, "Work origin Y", errors);
+                ValidateOptionalFinite(project.Cam.WorkOriginZ, "Work origin Z", errors);
+                ValidateOptionalPositive(project.Cam.ClearanceHeight, "Clearance height", errors);
+                ValidateOptionalPositive(project.Cam.SafeHeight, "Safe height", errors);
+            }
             if (project.Cam.ClearanceHeight is double clearance &&
                 project.Cam.SafeHeight is double safe && safe <= clearance)
                 errors.Add("Safe height must be greater than clearance height.");
         }
 
-        if (project.Tools is null || project.Tools.Count == 0)
+        if (hasEnabledOperations && (project.Tools is null || project.Tools.Count == 0))
             errors.Add("At least one validated cutting tool is required for CAM operations.");
 
         if (project.Tools is not null)
@@ -57,17 +73,23 @@ public static class CamValidator
                 if (tool is null) continue;
                 if (!double.IsFinite(tool.Diameter) || tool.Diameter <= 0)
                     errors.Add($"Tool '{tool.Name}' diameter must be finite and greater than zero.");
-                if (!double.IsFinite(tool.FeedRate) || tool.FeedRate <= 0)
-                    errors.Add($"Tool '{tool.Name}' feed rate must be explicitly set and greater than zero.");
-                if (!double.IsFinite(tool.PlungeRate) || tool.PlungeRate <= 0)
-                    errors.Add($"Tool '{tool.Name}' plunge rate must be explicitly set and greater than zero.");
-                if (tool.SpindleSpeedRpm <= 0 || tool.SpindleSpeedRpm > 60000)
-                    errors.Add($"Tool '{tool.Name}' spindle speed must be between 1 and 60000 RPM.");
-                if (!double.IsFinite(tool.MaxStepDown) || tool.MaxStepDown <= 0)
-                    errors.Add($"Tool '{tool.Name}' maximum step-down must be explicitly set and greater than zero.");
-                if (!double.IsFinite(tool.MaxStepOver) || tool.MaxStepOver <= 0 ||
-                    (double.IsFinite(tool.Diameter) && tool.Diameter > 0 && tool.MaxStepOver > tool.Diameter))
-                    errors.Add($"Tool '{tool.Name}' maximum step-over must be positive and no greater than tool diameter.");
+                if (hasEnabledOperations || tool.FeedRate != 0)
+                    RequirePositive(tool.FeedRate, $"Tool '{tool.Name}' feed rate", errors);
+                if (hasEnabledOperations || tool.PlungeRate != 0)
+                    RequirePositive(tool.PlungeRate, $"Tool '{tool.Name}' plunge rate", errors);
+                if (hasEnabledOperations || tool.SpindleSpeedRpm != 0)
+                {
+                    if (tool.SpindleSpeedRpm <= 0 || tool.SpindleSpeedRpm > 60000)
+                        errors.Add($"Tool '{tool.Name}' spindle speed must be between 1 and 60000 RPM.");
+                }
+                if (hasEnabledOperations || tool.MaxStepDown != 0)
+                    RequirePositive(tool.MaxStepDown, $"Tool '{tool.Name}' maximum step-down", errors);
+                if (hasEnabledOperations || tool.MaxStepOver != 0)
+                {
+                    if (!double.IsFinite(tool.MaxStepOver) || tool.MaxStepOver <= 0 ||
+                        (double.IsFinite(tool.Diameter) && tool.Diameter > 0 && tool.MaxStepOver > tool.Diameter))
+                        errors.Add($"Tool '{tool.Name}' maximum step-over must be positive and no greater than tool diameter.");
+                }
                 if (!double.IsFinite(tool.CornerRadius) || tool.CornerRadius < 0 ||
                     (double.IsFinite(tool.Diameter) && tool.CornerRadius * 2 > tool.Diameter))
                     errors.Add($"Tool '{tool.Name}' corner radius must be zero or no greater than half its diameter.");
@@ -166,6 +188,18 @@ public static class CamValidator
     {
         if (value is null || !double.IsFinite(value.Value) || value.Value <= 0)
             errors.Add($"{label} is required and must be finite and greater than zero.");
+    }
+
+    private static void ValidateOptionalPositive(double? value, string label, ICollection<string> errors)
+    {
+        if (value is not null && (!double.IsFinite(value.Value) || value.Value <= 0))
+            errors.Add($"{label} must be null or a finite positive number.");
+    }
+
+    private static void ValidateOptionalFinite(double? value, string label, ICollection<string> errors)
+    {
+        if (value is not null && !double.IsFinite(value.Value))
+            errors.Add($"{label} must be finite.");
     }
 
     private static void RequireFinite(double? value, string label, ICollection<string> errors)
