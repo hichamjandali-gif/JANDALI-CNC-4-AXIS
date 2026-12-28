@@ -111,14 +111,27 @@ public static class ToolpathGenerator
                         foreach (var depth in depthPasses)
                         {
                             var first = contour[0];
-                            Add(ToolpathMoveKind.Rapid, first.X, first.Y, safeZ, feed);
-                            Add(ToolpathMoveKind.Rapid, first.X, first.Y, clearanceZ, feed);
-                            Add(ToolpathMoveKind.Cutting, first.X, first.Y, topZ - depth, plunge);
-                            AddLead(moves, contour, operation, topZ - depth, feed, aValue, minX, maxX, minY, maxY, safeZ);
+                            var last = contour[^1];
+                            var lead = operation.Parameters.TryGetValue("LeadLength", out var leadValue) ? leadValue : 0;
+                            if (!double.IsFinite(lead) || lead < 0)
+                                throw new InvalidOperationException("LeadLength must be finite and zero or positive.");
+                            var entry = first;
+                            var exit = last;
+                            if (lead > Epsilon)
+                            {
+                                entry = Extend(first, contour[1], -lead);
+                                exit = Extend(last, contour[^2], -lead);
+                            }
+                            Add(ToolpathMoveKind.Rapid, entry.X, entry.Y, safeZ, feed);
+                            Add(ToolpathMoveKind.Rapid, entry.X, entry.Y, clearanceZ, feed);
+                            Add(ToolpathMoveKind.Cutting, entry.X, entry.Y, topZ - depth, plunge);
+                            if (lead > Epsilon)
+                                Add(ToolpathMoveKind.LeadIn, first.X, first.Y, topZ - depth, feed);
                             for (var i = 1; i < contour.Count; i++)
                                 Add(ToolpathMoveKind.Cutting, contour[i].X, contour[i].Y, topZ - depth, feed);
-                            Add(ToolpathMoveKind.LeadOut, contour[0].X, contour[0].Y, topZ - depth, feed);
-                            Retract(contour[0].X, contour[0].Y);
+                            if (lead > Epsilon)
+                                Add(ToolpathMoveKind.LeadOut, exit.X, exit.Y, topZ - depth, feed);
+                            Retract(exit.X, exit.Y);
                         }
                         break;
                     }
@@ -190,24 +203,13 @@ public static class ToolpathGenerator
         return new ToolpathGenerationResult(paths, errors);
     }
 
-    private static void AddLead(List<ToolpathMove> moves, IReadOnlyList<Point2D> contour, ProjectOperation operation,
-        double z, double feed, double? a, double minX, double maxX, double minY, double maxY, double safeZ)
+    private static Point2D Extend(Point2D point, Point2D toward, double distance)
     {
-        var lead = operation.Parameters.TryGetValue("LeadLength", out var value) ? value : 0;
-        if (!double.IsFinite(lead) || lead < 0) throw new InvalidOperationException("LeadLength must be finite and zero or positive.");
-        if (lead <= Epsilon) return;
-        var first = contour[0];
-        var next = contour[1];
-        var dx = next.X - first.X;
-        var dy = next.Y - first.Y;
+        var dx = toward.X - point.X;
+        var dy = toward.Y - point.Y;
         var length = Math.Sqrt(dx * dx + dy * dy);
-        if (length <= Epsilon) throw new InvalidOperationException("Cannot create lead-in from a zero-length segment.");
-        var startX = first.X - dx / length * lead;
-        var startY = first.Y - dy / length * lead;
-        if (startX < minX || startX > maxX || startY < minY || startY > maxY)
-            throw new InvalidOperationException("Lead-in extends outside the defined stock XY bounds.");
-        moves.Insert(moves.Count - 1, new ToolpathMove(ToolpathMoveKind.LeadIn,
-            new ToolpathPosition(startX, startY, z, a), feed));
+        if (length <= Epsilon) throw new InvalidOperationException("Cannot create lead-in/out from a zero-length segment.");
+        return new Point2D(point.X + dx / length * distance, point.Y + dy / length * distance);
     }
 
     private static double GetRequiredParameter(ProjectOperation operation, string name)
