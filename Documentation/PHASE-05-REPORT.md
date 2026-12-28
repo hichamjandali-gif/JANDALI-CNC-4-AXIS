@@ -15,12 +15,12 @@ Stabilize the first WPF main window and make its existing simulation controls an
 - Standard Arduino Uno GRBL is generally three-axis; the profile does not make A/B available.
 - Board pin mappings remain unverified until exact hardware revision and firmware are confirmed.
 - The E-STOP in this UI is simulated and is not a machine safety circuit.
-- Windows Release build verification: PASSED on GitHub Actions using Windows Server 2025 and .NET SDK 8.0.428. The latest run on current branch head `3d8a2ce859babaff4d968b6a33a9632dd3c628a0` is run `52161884410` (run #9): restore, Release build, self-contained win-x64 publish, JSON validation, and artifact upload all passed.
-- Published ZIP artifact `17997110538` was downloaded and inspected. It contains `JandaliCnc4Axis.exe`, `Application/Settings/Settings.json`, and all six JSON files directly under `BoardProfiles/`, matching the paths expected by the app. ZIP SHA-256: `760fcb9a563e4c0c79f4b566f3ff561fcdbf615ac73b702744c5d8df40745e1c`.
+- Windows Release build verification: PASSED on GitHub Actions using Windows Server 2025 and .NET SDK 8.0.428. The latest verified PR-head run on commit `c489a0d051efcbc095a6eaad9dbd2351652a9dfa` is run `52165682305` (run #14): restore, Release build, self-contained win-x64 publish, JSON validation, and artifact upload all passed.
+- Published ZIP artifact from run #14 `17997348822` was downloaded and inspected. It contains `JandaliCnc4Axis.exe`, `Application/Settings/Settings.json`, and all six JSON files directly under `BoardProfiles/`, matching the paths expected by the app. GitHub artifact digest for run #14: `sha256:56d11e86c36768cf59cd30236f23f6d11cbdf0c0f1d9cd62588e9c6bf69d68ad`. This digest is the GitHub artifact archive digest, not a separately computed hash of the extracted executable.
 - Runtime interaction testing on a physical Windows desktop has NOT yet been performed. The successful CI build proves compilation, not full UI behavior or machine compatibility.
 
 ## Required verification
-1. Completed: Windows CI restore and Release build on the current branch head.
+1. Completed: Windows CI restore and Release build on the latest verified PR head (`c489a0d051efcbc095a6eaad9dbd2351652a9dfa`), run #14.
 2. Completed: self-contained Windows x64 publish and artifact upload.
 3. Completed: JSON validation for Settings.json and all six board profiles.
 4. Completed: inspected the downloaded ZIP and confirmed the executable and all required JSON files are present at the expected relative paths.
