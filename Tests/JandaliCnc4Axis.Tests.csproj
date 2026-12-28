@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../JandaliCnc4Axis.csproj" />
+    <None Include="../BoardProfiles/*.json" Link="BoardProfiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
