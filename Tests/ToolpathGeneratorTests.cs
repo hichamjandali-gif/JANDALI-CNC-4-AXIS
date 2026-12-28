@@ -22,7 +22,7 @@ public sealed class ToolpathGeneratorTests
             Stock = new ProjectStock { Material = "Test", Length = 100, Width = 80, Height = 20 },
             Cam = new CamSetup { WorkOriginX = 0, WorkOriginY = 0, WorkOriginZ = 0, ClearanceHeight = 5, SafeHeight = 10 },
             Tools = new() { tool }, Operations = new() { operation },
-            Shapes = new() { DrawingShape.Create(shapeType, new Point2D(10, 10), new Point2D(50, 40)) }
+            Shapes = new() { shapeType == DrawingShapeType.Circle\n                ? DrawingShape.Create(shapeType, new Point2D(50, 40), new Point2D(70, 40))\n                : DrawingShape.Create(shapeType, new Point2D(10, 10), new Point2D(50, 40)) }
         };
     }
 
