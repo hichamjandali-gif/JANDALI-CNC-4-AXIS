@@ -27,8 +27,8 @@ public partial class CamSetupWindow : Window
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Title = _arabic ? "جندالي — إعدادات CAM" : "JANDALI — CAM Setup";
         SafetyNotice.Text = _arabic
-            ? "تنبيه سلامة: أدخل أبعاد الخامة ونقطة الصفر وارتفاعات الأمان يدوياً. لا يخمّن البرنامج أي قيمة حرجة ولا يولّد مسارات أو أوامر للآلة."
-            : "SAFETY: Enter stock dimensions, work origin and safe heights manually. No critical value is inferred and this window does not generate toolpaths or machine commands.";
+            ? "تنبيه سلامة: أدخل أبعاد الخامة ونقطة الصفر يدوياً. اعتبر Z0 سطح الخامة العلوي، والعمق موجباً إلى داخل الخامة، وارتفاعات الخلوص والأمان موجبة فوق Z0. لا يخمّن البرنامج أي قيمة حرجة ولا يولّد مسارات أو أوامر للآلة."
+            : "SAFETY: Enter stock dimensions, work origin and safe heights manually. Z0 is the stock top face, cutting depth is positive into the stock, and clearance/safe heights are positive above Z0. No critical value is inferred and this window does not generate toolpaths or machine commands.";
         StockGroup.Header = _arabic ? "الخامة / مادة التشغيل" : "Stock / Material";
         MaterialLabel.Text = _arabic ? "المادة" : "Material";
         StockLengthLabel.Text = _arabic ? "الطول" : "Length";
