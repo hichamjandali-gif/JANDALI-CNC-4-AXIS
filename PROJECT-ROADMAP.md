@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 8 — project files and document management (implementation in progress).  
+**Current phase:** Phase 8 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-08-project-files`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -93,7 +93,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 8 — Project files and document management
 
-<badge color="info">Implementation in progress — CI pending</badge>
+<badge color="success">Implementation and CI complete — Run #92</badge>
 
 - Branch: `phase-08-project-files`, based on verified Phase 7 code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
 - Report: [Documentation/PHASE-08-REPORT.md](Documentation/PHASE-08-REPORT.md).
@@ -103,7 +103,10 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Added validated document replacement, New/Open/Save/Save As, dirty-state prompts, automatic `.bak` snapshots on overwrite, and explicit backup recovery that requires Save As rather than overwriting the damaged source.
 - Changing units converts geometry, grid spacing, stock dimensions, and tool dimensions to preserve physical size. Operation parameter maps remain unchanged until their CAM-specific dimensional meaning is formally defined.
 - Added round-trip, invalid/future schema, geometry validation, backup, corruption recovery, unit-conversion, and non-overwrite tests.
-- CI verification is pending. Do not close Phase 8 until all workflow steps pass on the final implementation head.
+- CI Run #92 passed on exact code/workflow head `c01dff20d152ede5c2381356ec321651e6a26d4c`: restore, Release build, all 44 unit tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
+- Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18042068339`, 67,476,614 bytes; SHA-256 `031ac1ba790a02e679c8c6be19ea6ce60b86ac0378d28369723766488c2fa864`.
+- Later documentation-only commits record this result; no executable source or workflow changes were made after the tested head.
+- Manual Windows desktop runtime verification remains outstanding; Phase 8 awaits user review.
 - No CAM generation, G-code, controller connection, or physical machine movement is included.
 
 ### Phase 9 — CAM setup, stock, tools, and operations
