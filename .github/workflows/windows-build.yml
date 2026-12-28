@@ -7,6 +7,7 @@ on:
       - phase-06-core-settings
       - phase-07-2d-drawing
       - phase-08-project-files
+      - phase-09-cam-foundation
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
@@ -15,6 +16,7 @@ on:
       - main
       - phase-07-2d-drawing
       - phase-08-project-files
+      - phase-09-cam-foundation
   workflow_dispatch:
 
 permissions:
