@@ -117,12 +117,15 @@ public sealed class CamValidatorTests
         var project = ValidProject();
         project.Operations[0].StepDown = 4;
         project.Operations[1].StepOver = 6;
+        project.Operations[2].Order = 0;
         project.Operations[2].PeckDepth = 9;
 
         var result = CamValidator.Validate(project);
 
         Assert.Contains(result.Errors, error => error.Contains("step-down cannot exceed"));
         Assert.Contains(result.Errors, error => error.Contains("step-over cannot exceed"));
+        Assert.Contains(result.Errors, error => error.Contains("step-down exceeds tool maximum"));
+        Assert.Contains(result.Errors, error => error.Contains("order must be a positive"));
         Assert.Contains(result.Errors, error => error.Contains("peck depth cannot exceed"));
     }
 
