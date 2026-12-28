@@ -45,7 +45,7 @@ public partial class ToolpathSimulationWindow : Window
         ProgressLabel.Text = _arabic ? "التقدم" : "Progress";
         VerifyButton.Content = _arabic ? "تحقق" : "Verify";
         LimitsLabel.Text = _arabic ? "حدود حركة الآلة X/Y/Z/A (الأدنى، الأعلى)" : "Machine limits X/Y/Z/A (min,max)";
-        HolderLabel.Text = _arabic ? "قطر الحامل / طوله / الإزاحة بعد الحد القاطع" : "Holder diameter / length / offset after flute";
+        HolderLabel.Text = _arabic ? "قطر الحامل / طوله / الإزاحة بعد الحد القاطع" : "Holder diameter / length / tool stickout";
         RapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة" : "Rapid mm/min";
         LegendText.Text = _arabic
             ? "السريعة/الرفع: أزرق   الدخول/الخروج: بنفسجي   القطع: برتقالي   نقطة الصفر: أخضر   الأداة: أصفر"
@@ -127,7 +127,7 @@ public partial class ToolpathSimulationWindow : Window
         {
             RapidRate = rapidRate, MaximumInterpolationStep = 1,
             XLimits = x, YLimits = y, ZLimits = z, ALimits = a,
-            HolderDiameter = holderDiameter, HolderLength = holderLength, HolderStartAfterFlute = holderOffset
+            HolderDiameter = holderDiameter, HolderLength = holderLength, ToolStickout = holderOffset
         });
         _frameIndex = 0;
         ProgressSlider.Maximum = Math.Max(0, _result.Frames.Count - 1);
