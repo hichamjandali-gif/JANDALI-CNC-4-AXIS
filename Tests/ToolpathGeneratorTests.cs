@@ -65,7 +65,9 @@ public sealed class ToolpathGeneratorTests
 
     [Fact] public void DrillingCreatesPeckPassesWithRetracts()
     {
-        var result = ToolpathGenerator.Generate(Project(CamOperationType.Drilling));
+        var project = Project(CamOperationType.Drilling);
+        project.Operations[0].StepDown = 2;
+        var result = ToolpathGenerator.Generate(project);
         Assert.True(result.IsValid, string.Join("; ", result.Errors));
         Assert.Equal(3, result.Toolpaths[0].Moves.Count(m => m.Kind == ToolpathMoveKind.Cutting));
         Assert.Equal(3, result.Toolpaths[0].Moves.Count(m => m.Kind == ToolpathMoveKind.Retract));
@@ -129,6 +131,31 @@ public sealed class ToolpathGeneratorTests
         var result = ToolpathGenerator.Generate(project);
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("Pocket supports only"));
+    }
+
+
+    [Fact] public void ProfileEmitsLeadInAndLeadOutMovesWhenRequested()
+    {
+        var project = Project(CamOperationType.Profile);
+        project.Operations[0].Parameters["LeadLength"] = 5;
+        var result = ToolpathGenerator.Generate(project);
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        Assert.Contains(result.Toolpaths[0].Moves, m => m.Kind == ToolpathMoveKind.LeadIn);
+        Assert.Contains(result.Toolpaths[0].Moves, m => m.Kind == ToolpathMoveKind.LeadOut);
+        Assert.All(result.Toolpaths[0].Moves, m =>
+        {
+            Assert.InRange(m.Position.X, 0, 100);
+            Assert.InRange(m.Position.Y, 0, 80);
+        });
+    }
+
+    [Fact] public void ProfileLeadOutsideStockIsRejected()
+    {
+        var project = Project(CamOperationType.Profile);
+        project.Operations[0].Parameters["LeadLength"] = 20;
+        var result = ToolpathGenerator.Generate(project);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("outside the defined stock XY bounds"));
     }
 
     [Fact] public void InvalidProjectDoesNotGenerateAnyPath()
