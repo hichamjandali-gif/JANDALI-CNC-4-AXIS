@@ -49,7 +49,9 @@ public sealed class ProjectStoreTests
         Assert.Single(loaded.Project.Tools);
         Assert.Equal(1, loaded.Project.Operations.Count);
         Assert.Equal(tool.Id, loaded.Project.Operations[0].ToolId);
-        Assert.Equal(project.Shapes, loaded.Project.Shapes);
+        Assert.Equal(project.Shapes.Count, loaded.Project.Shapes.Count);
+        for (var index = 0; index < project.Shapes.Count; index++)
+            Assert.Equal(project.Shapes[index], loaded.Project.Shapes[index]);
     }
 
     [Fact]
