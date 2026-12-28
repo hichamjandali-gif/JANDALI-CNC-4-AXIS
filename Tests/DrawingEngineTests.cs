@@ -113,7 +113,9 @@ public sealed class DrawingEngineTests
     {
         var line = DrawingShape.Create(DrawingShapeType.Line, new Point2D(0, 0), new Point2D(10, 0));
         var rotated = line.Rotate(90);
-        Assert.Equal(new Point2D(5, -5), rotated.Start, 8);
-        Assert.Equal(new Point2D(5, 5), rotated.End, 8);
+        Assert.Equal(5, rotated.Start.X, 8);
+        Assert.Equal(-5, rotated.Start.Y, 8);
+        Assert.Equal(5, rotated.End.X, 8);
+        Assert.Equal(5, rotated.End.Y, 8);
     }
 }
