@@ -22,6 +22,7 @@ public sealed class ToolpathSimulationOptions
 {
     public double RapidRate { get; init; } = 3000;
     public double MaximumInterpolationStep { get; init; } = 1;
+    public double MaximumRotaryInterpolationDegrees { get; init; } = 1;
     public double? HolderDiameter { get; init; }
     public double? HolderLength { get; init; }
     public double? HolderStartAfterFlute { get; init; }
@@ -69,6 +70,7 @@ public static class ToolpathSimulator
         }
         if (!double.IsFinite(options.RapidRate) || options.RapidRate <= 0 ||
             !double.IsFinite(options.MaximumInterpolationStep) || options.MaximumInterpolationStep <= 0 ||
+            !double.IsFinite(options.MaximumRotaryInterpolationDegrees) || options.MaximumRotaryInterpolationDegrees <= 0 ||
             !double.IsFinite(options.RapidARateDegreesPerMinute) || options.RapidARateDegreesPerMinute <= 0 ||
             !double.IsFinite(options.FeedARateDegreesPerMinute) || options.FeedARateDegreesPerMinute <= 0)
         {
@@ -152,8 +154,9 @@ public static class ToolpathSimulator
                 rotary += rotaryDistance;
                 elapsed += seconds;
 
-                var steps = Math.Max(1, (int)Math.Ceiling(Math.Max(linearDistance,
-                    rotaryDistance / 360.0 * options.MaximumInterpolationStep) / options.MaximumInterpolationStep));
+                var steps = Math.Max(1, Math.Max(
+                    (int)Math.Ceiling(linearDistance / options.MaximumInterpolationStep),
+                    (int)Math.Ceiling(rotaryDistance / options.MaximumRotaryInterpolationDegrees)));
                 CheckSweptSegment(previous.Position, current.Position, radius, fluteLength,
                     options, originX, originY, originZ, stockLength, stockWidth, stockHeight,
                     current.Kind, findings, path.OperationId, i);
