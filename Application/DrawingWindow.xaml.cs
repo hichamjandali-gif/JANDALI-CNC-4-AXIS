@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using JandaliCnc4Axis.Application.CamSetupWindow;
+using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Drawing;
 using JandaliCnc4Axis.Core.Projects;
 
@@ -51,6 +54,7 @@ public partial class DrawingWindow : Window
         SaveProjectButton.Content = _arabic ? "حفظ" : "Save";
         SaveAsProjectButton.Content = _arabic ? "حفظ باسم" : "Save As";
         RecoverProjectButton.Content = _arabic ? "استعادة نسخة احتياطية" : "Recover Backup";
+        CamSetupButton.Content = _arabic ? "إعداد CAM" : "CAM Setup";
         GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         SelectButton.Content = _arabic ? "تحديد" : "Select";
         LineButton.Content = _arabic ? "خط" : "Line";
@@ -83,9 +87,16 @@ public partial class DrawingWindow : Window
             var previousUnits = _lastUnits;
             var factor = previousUnits == "mm" ? 1.0 / 25.4 : 25.4;
             var nextSpacing = GridSpacing * factor;
-            var scaledTools = _project.Tools.Select(tool => (
-                Diameter: tool.Diameter * factor,
-                CuttingLength: ScaleOptional(tool.CuttingLength, factor))).ToArray();
+            var scaledTools = _project.Tools.Select(tool => new
+            {
+                Diameter = tool.Diameter * factor,
+                CuttingLength = ScaleOptional(tool.CuttingLength, factor),
+                CornerRadius = tool.CornerRadius * factor,
+                FeedRate = tool.FeedRate * factor,
+                PlungeRate = tool.PlungeRate * factor,
+                MaxStepDown = tool.MaxStepDown * factor,
+                MaxStepOver = tool.MaxStepOver * factor
+            }).ToArray();
             var scaledStock = _project.Stock is null ? null : new ProjectStock
             {
                 Material = _project.Stock.Material,
@@ -93,22 +104,58 @@ public partial class DrawingWindow : Window
                 Width = ScaleOptional(_project.Stock.Width, factor),
                 Height = ScaleOptional(_project.Stock.Height, factor)
             };
+            var scaledCam = _project.Cam is null ? null : new CamSetup
+            {
+                WorkOriginX = ScaleOptional(_project.Cam.WorkOriginX, factor),
+                WorkOriginY = ScaleOptional(_project.Cam.WorkOriginY, factor),
+                WorkOriginZ = ScaleOptional(_project.Cam.WorkOriginZ, factor),
+                ClearanceHeight = ScaleOptional(_project.Cam.ClearanceHeight, factor),
+                SafeHeight = ScaleOptional(_project.Cam.SafeHeight, factor)
+            };
+            var scaledOperations = _project.Operations.Select(operation => new
+            {
+                Depth = ScaleOptional(operation.Depth, factor),
+                StepDown = ScaleOptional(operation.StepDown, factor),
+                StepOver = ScaleOptional(operation.StepOver, factor),
+                PeckDepth = ScaleOptional(operation.PeckDepth, factor),
+                StockToLeave = ScaleOptional(operation.StockToLeave, factor)
+            }).ToArray();
             _loadingProject = true;
             try
             {
+                bool ValidPositive(double? value) => value is null || (double.IsFinite(value.Value) && value.Value > 0);
+                bool ValidNonNegative(double? value) => value is null || (double.IsFinite(value.Value) && value.Value >= 0);
                 if (!double.IsFinite(nextSpacing) || nextSpacing <= 0 ||
-                    scaledTools.Any(tool => !double.IsFinite(tool.Diameter) || tool.Diameter <= 0 ||
-                        (tool.CuttingLength is double length && (!double.IsFinite(length) || length <= 0))) ||
-                    (scaledStock is not null && new[] { scaledStock.Length, scaledStock.Width, scaledStock.Height }
-                        .Any(value => value is double dimension && (!double.IsFinite(dimension) || dimension <= 0))))
-                    throw new InvalidOperationException("Unit conversion would produce an invalid project dimension.");
+                    scaledTools.Any(tool => !ValidPositive(tool.Diameter) || !ValidPositive(tool.CuttingLength) ||
+                        !ValidNonNegative(tool.CornerRadius) || !ValidPositive(tool.FeedRate) ||
+                        !ValidPositive(tool.PlungeRate) || !ValidPositive(tool.MaxStepDown) || !ValidPositive(tool.MaxStepOver)) ||
+                    (scaledStock is not null && new[] { scaledStock.Length, scaledStock.Width, scaledStock.Height }.Any(value => !ValidPositive(value))) ||
+                    (scaledCam is not null && new[] { scaledCam.WorkOriginX, scaledCam.WorkOriginY, scaledCam.WorkOriginZ,
+                        scaledCam.ClearanceHeight, scaledCam.SafeHeight }.Any(value => value is double number && !double.IsFinite(number))) ||
+                    scaledOperations.Any(operation => !ValidPositive(operation.Depth) || !ValidPositive(operation.StepDown) ||
+                        !ValidPositive(operation.StepOver) || !ValidPositive(operation.PeckDepth) || !ValidNonNegative(operation.StockToLeave)))
+                    throw new InvalidOperationException("Unit conversion would produce an invalid CAM/project dimension.");
 
                 _document.ScaleAll(factor);
                 _project.Stock = scaledStock;
+                _project.Cam = scaledCam;
                 for (var index = 0; index < _project.Tools.Count; index++)
                 {
                     _project.Tools[index].Diameter = scaledTools[index].Diameter;
                     _project.Tools[index].CuttingLength = scaledTools[index].CuttingLength;
+                    _project.Tools[index].CornerRadius = scaledTools[index].CornerRadius;
+                    _project.Tools[index].FeedRate = scaledTools[index].FeedRate;
+                    _project.Tools[index].PlungeRate = scaledTools[index].PlungeRate;
+                    _project.Tools[index].MaxStepDown = scaledTools[index].MaxStepDown;
+                    _project.Tools[index].MaxStepOver = scaledTools[index].MaxStepOver;
+                }
+                for (var index = 0; index < _project.Operations.Count; index++)
+                {
+                    _project.Operations[index].Depth = scaledOperations[index].Depth;
+                    _project.Operations[index].StepDown = scaledOperations[index].StepDown;
+                    _project.Operations[index].StepOver = scaledOperations[index].StepOver;
+                    _project.Operations[index].PeckDepth = scaledOperations[index].PeckDepth;
+                    _project.Operations[index].StockToLeave = scaledOperations[index].StockToLeave;
                 }
                 var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
                     double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
@@ -382,6 +429,32 @@ public partial class DrawingWindow : Window
         UpdateWindowTitle();
         RenderScene();
         StatusText.Text = _arabic ? "تم فتح المشروع بنجاح." : "Project opened successfully.";
+    }
+
+    private void CamSetup_Click(object sender, RoutedEventArgs e)
+    {
+        ProjectDocument workingCopy;
+        try
+        {
+            workingCopy = JsonSerializer.Deserialize<ProjectDocument>(JsonSerializer.Serialize(_project))
+                ?? throw new InvalidOperationException("Could not create a safe CAM editing copy.");
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            MessageBox.Show(this, ex.Message, _arabic ? "تعذر فتح إعداد CAM" : "CAM setup unavailable",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var window = new CamSetupWindow(workingCopy, _arabic) { Owner = this };
+        if (window.ShowDialog() != true) return;
+        _project.Stock = workingCopy.Stock;
+        _project.Cam = workingCopy.Cam;
+        _project.Tools = workingCopy.Tools;
+        _project.Operations = workingCopy.Operations;
+        MarkDirty();
+        StatusText.Text = _arabic ? "تم تحديث إعدادات CAM في المشروع. احفظ المشروع لحفظ التغييرات." :
+            "CAM setup updated in the project. Save the project to persist changes.";
     }
 
     private void SaveProject_Click(object sender, RoutedEventArgs e)
