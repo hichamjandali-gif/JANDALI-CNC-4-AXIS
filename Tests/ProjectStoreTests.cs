@@ -54,7 +54,7 @@ public sealed class ProjectStoreTests
         Assert.Equal(12000, loaded.Project.Tools[0].SpindleSpeedRpm);
         Assert.Equal(0.1, loaded.Project.Operations[0].StepDown);
         Assert.Single(loaded.Project.Tools);
-        Assert.Equal(1, loaded.Project.Operations.Count);
+        Assert.Single(loaded.Project.Operations);
         Assert.Equal(tool.Id, loaded.Project.Operations[0].ToolId);
         Assert.Equal(project.Shapes.Count, loaded.Project.Shapes.Count);
         for (var index = 0; index < project.Shapes.Count; index++)
