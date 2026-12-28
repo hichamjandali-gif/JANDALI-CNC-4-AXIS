@@ -179,4 +179,19 @@ public sealed class ToolpathSimulatorTests
         });
         Assert.Contains(result.Verification.Findings, x => x.Code == "TOOL_STICKOUT_SHORTER_THAN_FLUTE");
     }
+
+    [Fact]
+    public void IndexedRotaryAxisIsInterpolatedAndTimedSeparately()
+    {
+        var (project, op) = Fixture();
+        var path = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(40, 30, 5, 0), 1000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(40, 30, 5, 90), 100));
+        var options = FullyConfigured();
+        var result = ToolpathSimulator.Simulate(project, new[] { path }, options);
+        Assert.Equal(90, result.RotaryTravelDegrees);
+        Assert.Equal(60, result.FeedTimeSeconds, 6);
+        Assert.Equal(90, result.Frames.Count);
+        Assert.Equal(90, result.Frames[^1].Position.A);
+    }
 }
