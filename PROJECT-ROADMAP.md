@@ -5,7 +5,6 @@
 **Current phase:** Phase 6 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-06-core-settings`  
 **Protected baseline:** `main` — do not modify directly.  
-**Latest branch head:** `45c8ce367b3713d4c2314d7bd9391ee58788aae1` (final report synchronization).  
 **Verified Phase 6 implementation commit:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`.  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
 
