@@ -7,6 +7,15 @@
     <DockPanel Margin="10">
         <Border DockPanel.Dock="Top" Background="#FF1E293B" CornerRadius="8" Padding="6" Margin="0,0,0,8">
             <WrapPanel>
+                <Button x:Name="NewProjectButton" Content="New" Click="NewProject_Click"/>
+                <Button x:Name="OpenProjectButton" Content="Open" Click="OpenProject_Click"/>
+                <Button x:Name="SaveProjectButton" Content="Save" Click="SaveProject_Click"/>
+                <Button x:Name="SaveAsProjectButton" Content="Save As" Click="SaveAsProject_Click"/>
+                <ComboBox x:Name="UnitsCombo" Width="68" Height="30" SelectedIndex="0" SelectionChanged="UnitsCombo_SelectionChanged">
+                    <ComboBoxItem Content="mm"/>
+                    <ComboBoxItem Content="inch"/>
+                </ComboBox>
+                <Separator Width="1" Margin="6,4" Background="#FF64748B"/>
                 <Button x:Name="SelectButton" Content="Select" Click="SelectTool_Click"/>
                 <Button x:Name="LineButton" Content="Line" Click="LineTool_Click"/>
                 <Button x:Name="RectangleButton" Content="Rectangle" Click="RectangleTool_Click"/>
