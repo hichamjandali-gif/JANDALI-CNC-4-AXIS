@@ -124,11 +124,12 @@ public partial class DrawingWindow : Window
             try
             {
                 bool ValidPositive(double? value) => value is null || (double.IsFinite(value.Value) && value.Value > 0);
+                bool ValidOptionalPositive(double value) => value == 0 || (double.IsFinite(value) && value > 0);
                 bool ValidNonNegative(double? value) => value is null || (double.IsFinite(value.Value) && value.Value >= 0);
                 if (!double.IsFinite(nextSpacing) || nextSpacing <= 0 ||
                     scaledTools.Any(tool => !ValidPositive(tool.Diameter) || !ValidPositive(tool.CuttingLength) ||
-                        !ValidNonNegative(tool.CornerRadius) || !ValidPositive(tool.FeedRate) ||
-                        !ValidPositive(tool.PlungeRate) || !ValidPositive(tool.MaxStepDown) || !ValidPositive(tool.MaxStepOver)) ||
+                        !ValidNonNegative(tool.CornerRadius) || !ValidOptionalPositive(tool.FeedRate) ||
+                        !ValidOptionalPositive(tool.PlungeRate) || !ValidOptionalPositive(tool.MaxStepDown) || !ValidOptionalPositive(tool.MaxStepOver)) ||
                     (scaledStock is not null && new[] { scaledStock.Length, scaledStock.Width, scaledStock.Height }.Any(value => !ValidPositive(value))) ||
                     (scaledCam is not null && new[] { scaledCam.WorkOriginX, scaledCam.WorkOriginY, scaledCam.WorkOriginZ,
                         scaledCam.ClearanceHeight, scaledCam.SafeHeight }.Any(value => value is double number && !double.IsFinite(number))) ||
