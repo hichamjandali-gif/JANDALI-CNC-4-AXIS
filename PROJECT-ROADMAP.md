@@ -5,7 +5,7 @@
 **Active working branch:** `phase-06-core-settings`  
 **Protected baseline:** `main` (must not be edited directly)  
 **Current phase:** Phase 6 — Core domain models, settings validation, and automated tests  
-**Next action:** Continue Phase 6 by adding a safe settings loader/persistence service and integrating core state into the UI. Phase 5 desktop runtime verification remains outstanding and must be completed before any merge/release.
+**Next action:** Verify Phase 6 Task 6.2 (Board Profiles Loader & Validator) on the latest CI head, then integrate the validated profile service and simulation core into the UI. Phase 5 desktop runtime verification remains outstanding and must be completed before any merge/release.
 
 > This file is the durable project handover. Update it after every meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
@@ -88,14 +88,16 @@ Implemented on branch `phase-05-main-window`:
 
 **Phase 5 is NOT fully complete yet:** CI compilation/publishing/JSON validation passed, but interactive runtime testing on a physical Windows desktop has not been performed.
 
-### Phase 6 — application core and settings architecture (CURRENT; first foundation task implemented)
-- Review the existing source before designing new classes; reuse working code.
-- Define clear models/services for app settings, axis state, machine state, board profile loading, units, and localization.
-- Validate settings/profile schemas and provide safe defaults plus clear error messages for invalid/missing files.
-- Persist user settings safely without overwriting profiles unexpectedly.
-- Add unit tests for parsing, validation, axis state, units, and limits.
-- Keep all motion simulation-only.
-
+### Phase 6 — application core and settings architecture (CURRENT; Tasks 6.1 and 6.2 implemented, latest verification pending)
+- Active branch: `phase-06-core-settings`; PR #2 is a draft and remains unmerged. `main` is unchanged.
+- Task 6.1 implemented core axis/machine models, settings models/validation, and a read-only settings loader. The loader never writes settings or silently substitutes defaults.
+- Run #25 passed the initial core foundation CI.
+- Run #29 passed on commit `ff5c64a0371140e0d3ff9d94f4153e506134edbd`, including Release build, core unit tests, self-contained Windows x64 publish, JSON validation, and artifact upload. This verifies the `System.IO` fix in `SettingsLoader.cs`.
+- Task 6.2 implemented `Core/Profiles/BoardProfile.cs`, `BoardProfileValidationResult.cs`, `BoardProfileValidator.cs`, and `BoardProfileLoader.cs`, plus tests.
+- Profile validity is deliberately separate from hardware readiness. A structurally valid profile is marked `Incomplete` or `Unverified`; `HardwareMotionAllowed` remains false. A profile with `safety.motionEnabled=true` is rejected.
+- Latest source CI at this checkpoint is run #35 on commit `2304344ce1fee3f19f5b5691d37925225330af3e`; its result must be checked before declaring Task 6.2 complete.
+- Next: after green CI, integrate profile loading into the UI, bind DRO/jog to `MachineState`, then implement explicit settings save with atomic backups and recovery tests.
+- Keep all motion simulation-only. Do not change existing settings/profile files automatically.
 ### Phase 7 — drawing and geometry foundation (planned; not started)
 - Define a clear 2D drawing workspace and editable primitives (line, rectangle, circle, arc) with select/move/resize/zoom/pan.
 - Add unit handling and coordinate transforms.
@@ -139,6 +141,6 @@ Implemented on branch `phase-05-main-window`:
 
 ## 6. Handover checkpoint
 
-**Stop point (live re-verified):** The latest verified PR head `c489a0d051efcbc095a6eaad9dbd2351652a9dfa` passed Windows CI run #14 and produced a standalone package. The workflow's restore, Release build, self-contained publish, JSON validation, and artifact upload steps all succeeded. Interactive runtime testing on a Windows desktop has NOT been performed. The next engineering task remains the desktop runtime checklist in Section 4, Phase 5. Phase 6 has NOT started.
+**Stop point (live re-verified):** Phase 6 is active on `phase-06-core-settings` with PR #2 open as a draft. Run #29 passed settings-loader build/tests/publish on commit `ff5c64a0371140e0d3ff9d94f4153e506134edbd`. Board profile loader/validator and tests are committed; run #35 on commit `2304344ce1fee3f19f5b5691d37925225330af3e` was pending at the last check. Phase 5 Windows desktop runtime testing remains outstanding. `main` remains unchanged; no hardware connection or motor motion is enabled.
 
 **Do not do next:** do not merge PR #1, do not connect a real CNC board, and do not start Phase 6 until Phase 5 runtime results have been recorded and the user has approved the next step.
