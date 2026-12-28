@@ -61,7 +61,7 @@ public sealed class ProjectUnitConverterTests
         Assert.Equal(1 / 25.4, converted.Operations[0].StepDown!.Value, 10);
         Assert.Equal(0.25 / 25.4, converted.Operations[0].StockToLeave!.Value, 10);
         Assert.Equal(4, converted.Operations[0].Parameters["legacyOpaqueDepth"]);
-        Assert.Equal(1, converted.Shapes[0].End.X / 25.4, 10);
+        Assert.Equal(1, converted.Shapes[0].End.X, 10);
         Assert.Equal("mm", source.Units);
         Assert.Equal(6, source.Tools[0].Diameter);
     }
@@ -70,13 +70,14 @@ public sealed class ProjectUnitConverterTests
     public void InvalidConversionLeavesSourceProjectUnchanged()
     {
         var source = BuildProject();
+        source.Units = "inch";
         source.Tools[0].FeedRate = double.MaxValue;
 
         var result = ProjectUnitConverter.Convert(source, "inch");
 
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
-        Assert.Equal("mm", source.Units);
+        Assert.Equal("inch", source.Units);
         Assert.Equal(6, source.Tools[0].Diameter);
         Assert.Equal(double.MaxValue, source.Tools[0].FeedRate);
     }
