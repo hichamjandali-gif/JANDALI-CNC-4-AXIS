@@ -1,3 +1,4 @@
+using JandaliCnc4Axis.Core.Cam;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -225,6 +226,7 @@ public static class ProjectStore
                 }
             }
         }
+        errors.AddRange(CamValidator.Validate(project).Errors);
         return errors;
     }
 
