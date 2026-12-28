@@ -143,7 +143,7 @@ public static class ToolpathSimulator
 
                 var linearDistance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
                 var rotaryDistance = Math.Abs(da);
-                var isRapid = current.Kind is ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract;
+                var isRapid = current.Kind == ToolpathMoveKind.Rapid;
                 var rate = isRapid ? options.RapidRate : current.FeedRate;
                 var linearSeconds = linearDistance / rate * 60;
                 var angularRate = isRapid ? options.RapidARateDegreesPerMinute : options.FeedARateDegreesPerMinute;
@@ -235,7 +235,7 @@ public static class ToolpathSimulator
             if (holderOverlapsStockZ && holderOverlapsXY)
                 findings.Add(new(SimulationSeverity.Error, "HOLDER_COLLISION", "Holder/collet swept envelope intersects the stock volume.", operationId, segment));
         }
-        if (kind is ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract)
+        if (kind == ToolpathMoveKind.Rapid)
         {
             var overlapsXY = p.X + radius > minX && p.X - radius < maxX &&
                 p.Y + radius > minY && p.Y - radius < maxY;
