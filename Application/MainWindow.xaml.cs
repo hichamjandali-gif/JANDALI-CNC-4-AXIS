@@ -19,13 +19,19 @@ public partial class MainWindow : Window
     private bool _updatingBoardList;
     private bool _settingsLoaded;
 
-    private string SettingsPath => Path.Combine(AppContext.BaseDirectory, "Application", "Settings", "Settings.json");
+    private string UserSettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "JandaliCnc4Axis", "Settings.json");
+
+    private string BundledSettingsPath => Path.Combine(
+        AppContext.BaseDirectory, "Application", "Settings", "Settings.json");
 
     public MainWindow()
     {
         InitializeComponent();
 
-        var settingsResult = SettingsLoader.LoadFromFile(SettingsPath);
+        var sourcePath = File.Exists(UserSettingsPath) ? UserSettingsPath : BundledSettingsPath;
+        var settingsResult = SettingsLoader.LoadFromFile(sourcePath);
         _settingsLoaded = settingsResult.IsSuccess;
         _settings = settingsResult.Settings ?? CreateSafeSimulationSettings();
         _arabic = _settings.Ui.Language == "ar";
@@ -196,6 +202,32 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SaveSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Ui.Language = _arabic ? "ar" : "en";
+        _settings.Simulation.JogStepMm = JogStep;
+        if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
+            _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
+
+        // This phase must never persist an enabled hardware-motion setting.
+        _settings.Controller.HardwareMotionEnabled = false;
+        _settings.Safety.RequireExternalHardwiredEStop = true;
+        _settings.Safety.AllowMotionWithoutVerifiedProfile = false;
+
+        var result = SettingsStore.SaveToFile(UserSettingsPath, _settings);
+        if (!result.IsSuccess)
+        {
+            SetStatus((_arabic ? "فشل حفظ الإعدادات: " : "Settings save failed: ")
+                + string.Join(" | ", result.Errors));
+            return;
+        }
+
+        _settingsLoaded = true;
+        SetStatus(result.BackupPath is null
+            ? (_arabic ? "تم حفظ الإعدادات في ملف المستخدم." : "Settings saved to your user profile.")
+            : (_arabic ? "تم حفظ الإعدادات وإنشاء نسخة احتياطية." : "Settings saved; previous settings were backed up."));
+    }
+
     private void LanguageButton_Click(object sender, RoutedEventArgs e)
     {
         _arabic = !_arabic;
@@ -255,6 +287,7 @@ public partial class MainWindow : Window
         JogStepLabel.Text = _arabic ? "خطوة التحريك (مم)" : "Jog step (mm)";
         ZeroButton.Content = _arabic ? "تصفير إحداثيات المحاكاة" : "Zero simulated coordinates";
         ResetEStopButton.Content = _arabic ? "إعادة ضبط الطوارئ (محاكاة)" : "Reset E-STOP (simulation)";
+        SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
         StatusHeading.Text = _arabic ? "الحالة" : "Status";
         SafetyNote.Text = _arabic
             ? "لا يوجد اتصال عتادي أو إرسال نبضات للمحركات في هذه النسخة."
