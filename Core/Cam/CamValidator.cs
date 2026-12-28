@@ -97,9 +97,15 @@ public static class CamValidator
                     errors.Add($"Tool '{tool.Name}' tip angle must be between 0 and 180 degrees.");
                 if (tool.Flutes < 1 || tool.Flutes > 16)
                     errors.Add($"Tool '{tool.Name}' flute count must be between 1 and 16.");
-                if (tool.CuttingLength is double cuttingLength &&
-                    (!double.IsFinite(cuttingLength) || cuttingLength <= 0))
+                if (hasEnabledOperations)
+                    RequirePositive(tool.CuttingLength, $"Tool '{tool.Name}' cutting length", errors);
+                else if (tool.CuttingLength is double cuttingLength && (!double.IsFinite(cuttingLength) || cuttingLength <= 0))
                     errors.Add($"Tool '{tool.Name}' cutting length must be finite and greater than zero.");
+                if (tool.CuttingLength is double fluteLength && double.IsFinite(fluteLength) &&
+                    double.IsFinite(tool.MaxStepDown) && tool.MaxStepDown > fluteLength)
+                    errors.Add($"Tool '{tool.Name}' maximum step-down cannot exceed its cutting length.");
+                if (string.Equals(tool.Type, "Drill", StringComparison.OrdinalIgnoreCase) && tool.TipAngleDegrees <= 0)
+                    errors.Add($"Drill '{tool.Name}' must have an explicit positive tip angle.");
             }
         }
 
@@ -135,8 +141,11 @@ public static class CamValidator
                 }
                 RequirePositive(operation.Depth, $"Operation '{operation.Name}' depth", errors);
                 RequirePositive(operation.StepDown, $"Operation '{operation.Name}' step-down", errors);
-                if (operation.Depth is double depth && operation.StepDown is double stepDown &&
-                    double.IsFinite(depth) && double.IsFinite(stepDown) && stepDown > depth)
+                if (operation.Depth is double depth && double.IsFinite(depth) &&
+                    project.Stock?.Height is double stockHeight && double.IsFinite(stockHeight) && depth > stockHeight)
+                    errors.Add($"Operation '{operation.Name}' depth cannot exceed the defined stock height.");
+                if (operation.Depth is double depthForPass && operation.StepDown is double stepDown &&
+                    double.IsFinite(depthForPass) && double.IsFinite(stepDown) && stepDown > depthForPass)
                     errors.Add($"Operation '{operation.Name}' step-down cannot exceed total depth.");
                 if (operation.StepDown is double requestedStepDown && double.IsFinite(requestedStepDown) &&
                     double.IsFinite(tool.MaxStepDown) && tool.MaxStepDown > 0 && requestedStepDown > tool.MaxStepDown)
