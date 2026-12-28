@@ -73,7 +73,7 @@ public sealed class ProjectUnitConverterTests
         source.Units = "inch";
         source.Tools[0].FeedRate = double.MaxValue;
 
-        var result = ProjectUnitConverter.Convert(source, "inch");
+        var result = ProjectUnitConverter.Convert(source, "mm");
 
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
