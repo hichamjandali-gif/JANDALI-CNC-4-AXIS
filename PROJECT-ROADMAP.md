@@ -146,7 +146,8 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - All emitted coordinates are checked for finite values and stock XY/Z bounds; Safe/Clearance heights come from validated CAM setup.
 - A-axis support is limited to an explicitly supplied indexed A angle with optional min/max bounds. Continuous rotary motion, wrapping and rotary kinematics are not implemented or inferred.
 - Added 15 focused toolpath tests, including actual LeadIn/LeadOut emission and distinct PeckDepth-vs-StepDown behavior; CI Runs #147 (push) and #148 (PR) passed all 77 tests (0 failed, 0 skipped).
-- CI Run #147 (push): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290026612.\n- CI Run #148 (PR): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290027401; exact tested source/workflow head `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`.
+- CI Run #147 (push): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290026612.
+- CI Run #148 (PR): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290027401; exact tested source/workflow head `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`.
 - Restore, Release build, self-contained Windows x64 publish, JSON validation and artifact upload all passed; no compiler warnings from the new toolpath source.
 - Artifact ID `18049050166`, 67,481,389 bytes; SHA-256 `b09aaf2499d51aa2d6af9eba47c7b9aa095e1881eaeba634af71e2e8f2f8fb7f`.
 - No cutter-radius compensation, swept-volume collision checking, stock-removal simulation, G-code, postprocessor, controller communication or physical movement.
