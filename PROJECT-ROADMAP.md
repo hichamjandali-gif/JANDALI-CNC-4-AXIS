@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 10 — toolpath generation implementation committed; automated CI verification in progress.  
+**Current phase:** Phase 10 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-10-toolpath-generation`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -133,7 +133,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 10 — Toolpath generation
 
-<badge color="warning">Implementation committed — CI verification in progress</badge>
+<badge color="success">Implementation and CI complete — Run #140</badge>
 
 - Branch: `phase-10-toolpath-generation`, based on approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`.
 - Report: [Documentation/PHASE-10-REPORT.md](Documentation/PHASE-10-REPORT.md).
@@ -145,11 +145,11 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Profile supports explicit LeadLength with LeadIn/LeadOut moves; invalid or out-of-stock leads are rejected.
 - All emitted coordinates are checked for finite values and stock XY/Z bounds; Safe/Clearance heights come from validated CAM setup.
 - A-axis support is limited to an explicitly supplied indexed A angle with optional min/max bounds. Continuous rotary motion, wrapping and rotary kinematics are not implemented or inferred.
-- Added 15 focused toolpath tests; CI run is pending final verification.
+- Added focused toolpath tests; CI Run #140 passed all 75 tests (0 failed, 0 skipped).\n- CI Run #140: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820; exact tested source/workflow head `eb84185afae5c81ece6d606ce61731fa5533036e`.\n- Restore, Release build, self-contained Windows x64 publish, JSON validation and artifact upload all passed; no compiler warnings from the new toolpath source.\n- Artifact ID `18046982648`, 67,481,466 bytes; SHA-256 `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.
 - No cutter-radius compensation, swept-volume collision checking, stock-removal simulation, G-code, postprocessor, controller communication or physical movement.
 - Manual Windows desktop runtime verification remains outstanding.
 
-**Exit gate:** deterministic toolpath output and all boundary/reference tests pass on the exact final source/workflow head, Release build and Windows x64 publish succeed, and limitations are documented.
+**Exit gate:** met for automated implementation and CI. Manual Windows desktop runtime verification remains outstanding.
 
 ### Phase 11 — Toolpath simulation and verification
 
