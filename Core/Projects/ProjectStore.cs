@@ -39,17 +39,16 @@ public static class ProjectStore
         if (validation.Count > 0)
             return new ProjectSaveResult(false, null, validation);
 
-        var fullPath = Path.GetFullPath(path);
-        var directory = Path.GetDirectoryName(fullPath);
-        if (string.IsNullOrWhiteSpace(directory))
-            return SaveFailure("Project directory could not be determined.");
-
+        string? fullPath = null;
         string? temporaryPath = null;
         string? backupTemporaryPath = null;
         try
         {
+            fullPath = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(fullPath);
+            if (string.IsNullOrWhiteSpace(directory))
+                return SaveFailure("Project directory could not be determined.");
             Directory.CreateDirectory(directory);
-            project!.ModifiedUtc = DateTimeOffset.UtcNow;
             project!.ModifiedUtc = DateTimeOffset.UtcNow;
             var json = JsonSerializer.Serialize(project, JsonOptions);
             var bytes = new UTF8Encoding(false).GetBytes(json);
@@ -82,7 +81,7 @@ public static class ProjectStore
         {
             return SaveFailure("Project save failed; the original file was not intentionally replaced: " + ex.Message);
         }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or PathTooLongException)
         {
             return SaveFailure("Project could not be serialized: " + ex.Message);
         }
