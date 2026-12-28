@@ -114,7 +114,7 @@ public sealed class DrawingDocument
     public void Add(DrawingShape shape)
     {
         ArgumentNullException.ThrowIfNull(shape);
-        if (!IsValid(shape)) throw new ArgumentException("Shape coordinates must be finite and have a non-zero size.", nameof(shape));
+        if (!IsValidShape(shape)) throw new ArgumentException("Shape coordinates must be finite and have a non-zero size.", nameof(shape));
         if (_shapes.Any(existing => existing.Id == shape.Id)) throw new InvalidOperationException("Shape ID already exists.");
         SaveUndo();
         _shapes.Add(shape);
@@ -180,7 +180,7 @@ public sealed class DrawingDocument
     {
         ArgumentNullException.ThrowIfNull(shapes);
         var replacement = shapes.ToArray();
-        if (replacement.Any(shape => !IsValid(shape)))
+        if (replacement.Any(shape => !IsValidShape(shape)))
             throw new ArgumentException("Project contains invalid drawing geometry.", nameof(shapes));
         if (replacement.Select(shape => shape.Id).Distinct().Count() != replacement.Length)
             throw new ArgumentException("Project contains duplicate shape IDs.", nameof(shapes));
