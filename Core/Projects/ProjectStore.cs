@@ -64,12 +64,12 @@ public static class ProjectStore
             {
                 backupPath = fullPath + ".bak";
                 backupTemporaryPath = backupPath + ".tmp-" + Guid.NewGuid().ToString("N");
-                File.Copy(fullPath, backupTemporaryPath, overwrite: false);
+                File.Copy(fullPath!, backupTemporaryPath, overwrite: false);
                 File.Move(backupTemporaryPath, backupPath, overwrite: true);
                 backupTemporaryPath = null;
             }
 
-            File.Move(temporaryPath, fullPath, overwrite: true);
+            File.Move(temporaryPath, fullPath!, overwrite: true);
             temporaryPath = null;
             return new ProjectSaveResult(true, backupPath, Array.Empty<string>());
         }
@@ -81,7 +81,7 @@ public static class ProjectStore
         {
             return SaveFailure("Project save failed; the original file was not intentionally replaced: " + ex.Message);
         }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or InvalidOperationException or System.Security.SecurityException)
         {
             return SaveFailure("Project could not be serialized: " + ex.Message);
         }
