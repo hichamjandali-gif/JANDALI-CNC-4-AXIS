@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
+        UpdateDro();
 
         if (!_settingsLoaded)
             SetStatus((_arabic ? "تعذر تحميل الإعدادات؛ تعمل الواجهة بإعدادات محاكاة آمنة مؤقتة: " : "Settings could not be loaded; safe in-memory simulation settings are active: ")
@@ -87,11 +88,12 @@ public partial class MainWindow : Window
         var maximum = usesInches
             ? LengthUnitConverter.Convert(limits.Maximum, LengthUnit.Millimeter, LengthUnit.Inch)
             : limits.Maximum;
+        var rotaryLimits = settings.Simulation.SoftLimitsDegrees;
         var axes = settings.Machine.ActiveAxes
             .Select(name => Enum.Parse<AxisId>(name, ignoreCase: true))
-            .Select(axis => new AxisState(axis,
-                minimum: minimum,
-                maximum: maximum));
+            .Select(axis => axis == AxisId.A
+                ? new AxisState(axis, minimum: rotaryLimits.Minimum, maximum: rotaryLimits.Maximum)
+                : new AxisState(axis, minimum: minimum, maximum: maximum));
         return new MachineState(axes, isSimulation: true);
     }
 
