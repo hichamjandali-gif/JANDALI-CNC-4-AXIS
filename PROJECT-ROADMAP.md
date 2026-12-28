@@ -72,16 +72,20 @@ Implemented on `phase-05-main-window`:
 
 ### Phase 7 — 2D drawing workspace and geometry engine
 
-<badge color="success">Implementation and automated CI complete — Run #79</badge>
+<badge color="success">Complete — CI Run #79</badge>
 
 - Report: [Documentation/PHASE-07-REPORT.md](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/blob/phase-07-2d-drawing/Documentation/PHASE-07-REPORT.md)
-- Branch: `phase-07-2d-drawing`; PR #3 remains open as draft and unmerged.
-- Exact verified code/workflow head: `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
-- CI Run #79: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52275651529
-- All 34 unit tests passed; Release build, Windows x64 self-contained publish, JSON validation, and artifact upload passed.
+- Branch: `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`.
+- Separate WPF drawing window with Arabic/English UI.
+- World/screen coordinate transform, cursor-anchored zoom, pan, reset view.
+- Line, rectangle, circle, and 90-degree arc drawing.
+- Grid visibility and configurable spacing, snapping, selection, move, rotate, delete, undo/redo.
+- Pure geometry engine and unit tests added.
+- No CAM, G-code, controller communication, or physical motion.
+- GitHub Actions Run #79 passed on code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`: restore, Release build, all 34 tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
 - Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18042141678`, 67,448,089 bytes.
-- Manual Windows desktop runtime verification remains outstanding. No CAM, G-code, controller communication, or physical movement was added.
-- User reviewed the report and explicitly approved closing Phase 7 on 2026-12-28.
+- Report: [Documentation/PHASE-07-REPORT.md](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/blob/phase-07-2d-drawing/Documentation/PHASE-07-REPORT.md).
+- Manual desktop testing on Windows 10/11 remains a separate pre-release check.
 
 
 
@@ -89,23 +93,16 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 8 — Project files and document management
 
-- Define a versioned project file format.
-- Create, open, save, Save As, and recover projects.
-- Persist geometry, units, stock setup, tool definitions, and CAM operations.
-- Add safe backups and clear handling of invalid or older project files.
-- Test round-trip save/load and corrupted-file recovery.
-
-**Exit gate:** project files round-trip without losing geometry or settings.
-
-### Phase 8 — Project files and document management
-
 <badge color="info">Implementation in progress — CI pending</badge>
 
-- Branch: `phase-08-project-files`, based on the verified Phase 7 code/workflow commit `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
-- Project format: `.jcnc`, schema version 1, JSON with named geometry enums.
+- Branch: `phase-08-project-files`, based on verified Phase 7 code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
+- Report: [Documentation/PHASE-08-REPORT.md](Documentation/PHASE-08-REPORT.md).
+- Format specification: [Documentation/PROJECT-FILE-FORMAT-V1.md](Documentation/PROJECT-FILE-FORMAT-V1.md).
+- Project format: `.jcnc`, schema version 1, UTF-8 JSON with named geometry enums.
 - Persisted data model: drawing geometry, units, grid/snap settings, optional stock/material dimensions, tool definitions, and CAM operation parameter records.
 - Added validated document replacement, New/Open/Save/Save As, dirty-state prompts, automatic `.bak` snapshots on overwrite, and explicit backup recovery that requires Save As rather than overwriting the damaged source.
-- Added round-trip, invalid/future schema, geometry validation, backup, corruption recovery, and non-overwrite tests.
+- Changing units converts geometry, grid spacing, stock dimensions, and tool dimensions to preserve physical size. Operation parameter maps remain unchanged until their CAM-specific dimensional meaning is formally defined.
+- Added round-trip, invalid/future schema, geometry validation, backup, corruption recovery, unit-conversion, and non-overwrite tests.
 - CI verification is pending. Do not close Phase 8 until all workflow steps pass on the final implementation head.
 - No CAM generation, G-code, controller connection, or physical machine movement is included.
 
@@ -250,8 +247,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 7 is being implemented on `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`. The geometry engine, drawing window, toolbar, and unit tests have been committed. Early CI identified build errors; fixes are being applied and the complete workflow must pass on the final branch head before acceptance.
+**Current stop point:** Phase 7 implementation is complete on `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`. GitHub Actions Run #79 passed on code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`, including all 34 tests and Windows x64 artifact upload. The user review is pending.
 
-**Next project action:** complete and verify Phase 7 on its isolated feature branch, then present the report and CI artifact for user review. Do not merge PR #1, PR #2, or any later PR unless explicitly approved.
+**Next project action:** user reviews Phase 7 report, branch, draft PR #3, and CI artifact. After approval, begin Phase 8 on a new branch. Do not merge PR #1, PR #2, PR #3, or any later PR unless explicitly approved.
 
 **Still outstanding:** final Phase 7 CI and manual desktop checks for the drawing workspace, plus previously noted Phase 5/6 runtime checks on Windows 10/11. No physical CNC board has been connected and no motor movement has been tested or enabled.
