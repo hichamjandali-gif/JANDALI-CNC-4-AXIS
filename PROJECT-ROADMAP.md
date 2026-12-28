@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 9 — CAM setup, stock, tools and 2D operation data (implementation in progress).  
+**Current phase:** Phase 9 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-09-cam-foundation`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -111,7 +111,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 9 — CAM setup, stock, tools, and operations
 
-<badge color="info">Implementation in progress — CI pending</badge>
+<badge color="success">Implementation and CI complete — Runs #119 and #120</badge>
 
 - Branch: `phase-09-cam-foundation`, created from approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`.
 - Report: [Documentation/PHASE-09-REPORT.md](Documentation/PHASE-09-REPORT.md).
@@ -122,8 +122,11 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - CAM editor integrated into drawing workspace; Cancel discards edits, Save validates the in-memory project data.
 - Supports Profile/Contour, Pocket, Drilling and Facing operation records, tool references, enabled state, unique order, depth, step-down, step-over, peck depth and stock-to-leave.
 - Deterministic depth-pass planner includes exact final depth. This is operation planning data, not toolpath generation.
-- Added CAM safety, tool geometry/feed/speed, operation, ordering, depth-pass and project round-trip tests.
-- CI verification pending. Do not close Phase 9 until all workflow steps pass on the final implementation head.
+- Added atomic mm/inch project conversion covering drawing geometry, stock, datum, safe heights, tool dimensions, linear feeds and operation passes; RPM and opaque parameter maps remain unchanged.
+- Added CAM safety, tool geometry/feed/speed, operation, ordering, depth-pass, unit-conversion and project round-trip tests.
+- CI Runs #119 (push) and #120 (PR) both passed on exact source/workflow head `09ca2074deeb96cc5da7c2d246cc75b6778eeb32`: restore, Release build, all 62 tests, self-contained Windows x64 publish, JSON validation and artifact upload.
+- Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18044662437`, 67,471,373 bytes; SHA-256 `a03d85359a29aa4bc124a6dca4955b3b29375a4b3e3e3137cf6503381b1f2c88`.
+- Manual Windows desktop runtime verification remains outstanding; Phase 9 awaits user review.
 - No toolpath geometry generation, G-code, controller communication or physical machine movement.
 
 **Exit gate:** CAM parameters validate and produce deterministic operation data with explicit safety-critical inputs.
@@ -259,8 +262,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 8 is approved closed by the user. Phase 9 is under implementation on `phase-09-cam-foundation`, based on approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`. CI and manual verification are pending.
+**Current stop point:** Phase 8 is approved closed by the user. Phase 9 implementation and automated CI are complete on `phase-09-cam-foundation`, based on approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`. CI Runs #119 and #120 passed on `09ca2074deeb96cc5da7c2d246cc75b6778eeb32` with all 62 tests. Manual Windows desktop runtime verification remains outstanding; user review is next.
 
-**Next project action:** complete Phase 9, run the full Windows CI workflow on its final source/workflow head, document exact test and artifact evidence, then present the report for user review. Do not merge PR #1, #2, #3, #4 or any later PR unless explicitly approved.
+**Next project action:** user reviews the Phase 9 report, CAM specification, draft PR #5 and CI artifact. After approval, begin Phase 10 on a new branch. Do not merge PR #1, #2, #3, #4, #5 or any later PR unless explicitly approved.
 
 **Still outstanding:** final Phase 7 CI and manual desktop checks for the drawing workspace, plus previously noted Phase 5/6 runtime checks on Windows 10/11. No physical CNC board has been connected and no motor movement has been tested or enabled.
