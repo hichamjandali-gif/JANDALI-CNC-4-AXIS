@@ -1,146 +1,241 @@
-# JANDALI CNC 4 AXIS — Project Roadmap & Handover
+# JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-28 (live repository re-check)  
+**Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
+**Current phase:** Phase 6 — implementation and automated CI complete; awaiting user review.  
 **Active working branch:** `phase-06-core-settings`  
-**Protected baseline:** `main` (must not be edited directly)  
-**Current phase:** Phase 6 — Core domain models, settings validation, and automated tests  
-**Next action:** Verify Phase 6 Task 6.2 (Board Profiles Loader & Validator) on the latest CI head, then integrate the validated profile service and simulation core into the UI. Phase 5 desktop runtime verification remains outstanding and must be completed before any merge/release.
+**Protected baseline:** `main` — do not modify directly.  
+**Phase 6 head:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`  
+**Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
 
-> This file is the durable project handover. Update it after every meaningful implementation, test, or decision. Never mark a task complete without evidence.
+> This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
 ---
 
 ## 1. Product definition and fixed decisions
 
-- Desktop CNC/CAM application for Windows 10/11, implemented in C# WPF on .NET 8.
-- UI languages: Arabic and English, with correct RTL/LTR behavior.
-- Four-axis target interface: X, Y, Z, A. The code/design may be prepared for a future B axis, but do not claim five-axis motion is implemented.
-- Controller/board configurations are JSON profiles.
-- GRBL is the intended first open controller integration, subject to confirming the exact board/firmware and axis capabilities.
-- LPT Green, LPT Blue, USB RnR Red, USB AKZ250, and Custom profile files exist. A profile file is not proof of working hardware support.
-- USB RnR Red and AKZ250 require a supported Mach3/plugin integration; no such integration is implemented.
-- Standard Arduino Uno GRBL is generally three-axis; do not claim A-axis support unless the exact controller and firmware prove it.
-- Simulation first. No real motor pulses or hardware motion until the controller layer, limits, interlocks, and physical safety chain are separately designed and tested.
-- Software E-STOP is only a simulated UI state. It is not a physical emergency-stop circuit and must never be represented as one.
+- Windows 10/11 desktop CNC/CAM application using C# WPF and .NET 8.
+- Arabic and English UI with correct RTL/LTR behavior.
+- Four-axis target: X, Y, Z, A. B is reserved as a future prepared axis; do not claim five-axis motion.
+- Simulation-first development. A profile file is not proof of working hardware support.
+- GRBL is the intended first controller integration, only after confirming the exact board, firmware, axis capabilities, electrical interface, and safety chain.
+- Standard Arduino Uno GRBL is generally three-axis. Do not claim A-axis support unless the exact firmware/controller proves it.
+- LPT Green, LPT Blue, USB RnR Red, USB AKZ250, and Custom profile files are descriptive configurations only until physically verified.
+- USB RnR Red and AKZ250 require an appropriate supported vendor/Mach3 plugin integration. Do not invent a direct USB protocol.
+- Software E-STOP is only a simulated UI state. It is not a physical emergency-stop circuit.
+- No real motor pulses or hardware movement until controller support, limits, interlocks, and independent physical safety are separately designed, reviewed, and tested.
 
-## 2. What has actually been implemented
+## 2. Verified implementation status
 
-### Earlier foundation work (Phases 1–4)
-The user previously approved the plan and decisions for Phases 1–4. This handover does not invent a detailed completion checklist for those phases where source evidence is not recorded here. Their exact implementation status must be reconciled against repository files before relying on any feature.
+### Phases 1–4 — historical foundation
+
+Earlier work was approved and discussed, but this handover does not invent a detailed completion checklist where source evidence is not recorded. Reconcile exact source behavior before relying on any earlier feature.
 
 ### Phase 5 — Main Window Foundation
-Implemented on branch `phase-05-main-window`:
-- Corrected `App.xaml` startup URI to `Application/MainWindow.xaml`.
-- Corrected board-profile loading to use the repository's actual `BoardProfiles/` root.
-- Added Arabic/English board display names and UI direction switching.
-- Added/retained simulated Jog, zero, soft-limit behavior, status display, and simulated E-STOP lockout/reset behavior.
-- Added the missing `Application/Settings/Settings.json`.
-- Kept motion simulation-only; no serial, USB, LPT, plugin, step-pulse, or real motion code was added.
-- Fixed the WPF application namespace collision in `App.xaml.cs`.
-- Added GitHub Actions Windows build workflow at `.github/workflows/windows-build.yml`.
-- Workflow restores, builds Release, publishes a self-contained Windows x64 package, validates Settings/BoardProfiles JSON, and uploads an artifact.
 
-### Verified automated results
-- GitHub Actions run on the exact current branch head: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52165682305
-- Run ID: `52165682305`, run number `14`, head SHA `c489a0d051efcbc095a6eaad9dbd2351652a9dfa`.
-- Run result: completed successfully (Windows runner); all build, publish, JSON-validation, and artifact-upload steps passed.
-- The earlier run `52161386279` also passed on parent code commit `726796078e9bb90c47560591e799024d29184da5`.
-- .NET SDK installed: 8.0.428 (recorded in Phase 5 report).
-- `dotnet restore JandaliCnc4Axis.sln`: passed.
-- `dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore`: passed.
-- `dotnet publish` self-contained Windows x64: passed.
-- Settings and all six board profile JSON files: parsed successfully.
-- Latest artifact: `JANDALI-CNC-4-AXIS-Windows-x64` (artifact ID `17997110538`, 67,438,681 bytes; expires `2027-01-10T19:46:33Z`).
-- The ZIP was retrieved and its contents inspected: executable plus `Application/Settings/Settings.json` and all six `BoardProfiles/*.json` files are present at the expected relative paths.
-- The earlier downloaded ZIP checksum belongs to the previously inspected artifact and is not asserted as the checksum of run #14.
+Implemented on `phase-05-main-window`:
+- WPF startup and main window foundation.
+- Board profile discovery from the correct `BoardProfiles/` directory.
+- Arabic/English UI direction and labels.
+- Simulated Jog, zeroing, soft-limit behavior, simulated E-STOP lockout/reset.
+- Bundled settings file.
+- Windows GitHub Actions workflow for restore, Release build, self-contained Windows x64 publish, JSON validation, and artifact upload.
 
-## 3. Git safety and current repository state
+**Verification:** Phase 5 CI passed. Interactive runtime testing on a Windows 10/11 desktop remains outstanding. Do not treat successful compilation/publishing as proof that the application was manually tested.
 
-- Baseline `main` at the last comparison: `4ab52606be96df95768b98e957ab270a10cbcfef`.
-- Working branch: `phase-05-main-window`.
-- The branch was verified ahead of `main` by eight commits and behind by zero at commit `c489a0d051efcbc095a6eaad9dbd2351652a9dfa`. Documentation synchronization commits may increase this count; re-check before any merge.
-- Latest branch / PR head verified live before this documentation refresh: `c489a0d051efcbc095a6eaad9dbd2351652a9dfa`.
-- Key recorded commits:
-  - `70ca5cad3a9d01570339abd24a224b17aa9a7210` — initial Phase 5 main-window stabilization.
-  - `0248827aede534f6e7bb7beef607ec59f4a3553c` — WPF Application namespace collision fix.
-  - `4dbac8e5b811ce20f7cf062e417c8c617390ade2` — Phase 5 report update after CI verification.
-  - `726796078e9bb90c47560591e799024d29184da5` — Windows standalone publish workflow update (parent of the roadmap commit).
-  - `3d8a2ce859babaff4d968b6a33a9632dd3c628a0` — initial project roadmap and handover documentation.
-  - `d8c5afe...` — subsequent roadmap documentation refresh (short SHA recorded in prior handover).
-  - `c489a0d051efcbc095a6eaad9dbd2351652a9dfa` — latest verified PR head before this refresh; documentation-only follow-up.
-- Pull Request #1: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/1
-- Live re-check: PR remains open, draft, and unmerged. Its head at the latest pre-refresh check was `c489a0d051efcbc095a6eaad9dbd2351652a9dfa`.
-- Do not merge PR #1 or modify `main` without explicit user approval after review.
-- Keep commits small and descriptive. After each code change, build/test and update this roadmap and the relevant phase report.
+### Phase 6 — Core, Settings, Board Profiles, and Simulation UI
 
-## 4. Work remaining — exact next steps
+<badge color="success">Implementation and CI complete — Run #63</badge>
 
-### Phase 5 — finish verification (CURRENT; do not skip)
-1. On a Windows 10/11 desktop, download and extract the standalone ZIP.
-2. Launch `JandaliCnc4Axis.exe`; record whether the main window opens and whether any runtime error appears.
-3. Switch English ↔ Arabic; verify labels, alignment, and RTL/LTR.
-4. Select each of the six JSON board profiles; verify names and loaded values in the UI.
-5. Test simulated Jog for X/Y/Z/A, zeroing, positive/negative soft-limit rejection, E-STOP lockout, and reset.
-6. Confirm no hardware movement or controller connection is attempted.
-7. Record exact outcomes, screenshots/logs if available, and update `Documentation/PHASE-05-REPORT.md` and this file.
-8. Only after these checks decide whether Phase 5 is complete and ask/obtain user approval before merging PR #1.
+- Report: [Documentation/PHASE-06-REPORT.md](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/blob/phase-06-core-settings/Documentation/PHASE-06-REPORT.md)
+- Exact verified head: `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`.
+- CI Run #63: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52273374954
+- All steps passed: restore, Release build, unit tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
+- Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, artifact ID `18039563744`, 67,459,538 bytes.
+- Implemented core machine/axis state, typed settings and validation, read-only settings loader, board profile loader/validator, simulation UI integration, separate linear and rotary jog steps/limits, explicit settings saving, atomic backup creation, and validated backup recovery.
+- Tests load all six actual board profiles and the bundled settings file. They cover simulation safety, soft limits, E-STOP, invalid profile pin values, settings persistence, backup recovery, and unsafe write rejection.
+- No real controller connection, motor pulse, spindle command, or physical movement exists.
+- Phase 6 manual desktop runtime verification is still required before merge/release.
 
-**Phase 5 is NOT fully complete yet:** CI compilation/publishing/JSON validation passed, but interactive runtime testing on a physical Windows desktop has not been performed.
+### Repository safety checkpoint
 
-### Phase 6 — application core and settings architecture (CURRENT; Tasks 6.1 and 6.2 implemented, latest verification pending)
-- Active branch: `phase-06-core-settings`; PR #2 is a draft and remains unmerged. `main` is unchanged.
-- Task 6.1 implemented core axis/machine models, settings models/validation, and a read-only settings loader. The loader never writes settings or silently substitutes defaults.
-- Run #25 passed the initial core foundation CI.
-- Run #29 passed on commit `ff5c64a0371140e0d3ff9d94f4153e506134edbd`, including Release build, core unit tests, self-contained Windows x64 publish, JSON validation, and artifact upload. This verifies the `System.IO` fix in `SettingsLoader.cs`.
-- Task 6.2 implemented `Core/Profiles/BoardProfile.cs`, `BoardProfileValidationResult.cs`, `BoardProfileValidator.cs`, and `BoardProfileLoader.cs`, plus tests.
-- Profile validity is deliberately separate from hardware readiness. A structurally valid profile is marked `Incomplete` or `Unverified`; `HardwareMotionAllowed` remains false. A profile with `safety.motionEnabled=true` is rejected.
-- Latest source CI at this checkpoint is run #35 on commit `2304344ce1fee3f19f5b5691d37925225330af3e`; its result must be checked before declaring Task 6.2 complete.
-- Next: after green CI, integrate profile loading into the UI, bind DRO/jog to `MachineState`, then implement explicit settings save with atomic backups and recovery tests.
-- Keep all motion simulation-only. Do not change existing settings/profile files automatically.
-### Phase 7 — drawing and geometry foundation (planned; not started)
-- Define a clear 2D drawing workspace and editable primitives (line, rectangle, circle, arc) with select/move/resize/zoom/pan.
-- Add unit handling and coordinate transforms.
-- Save/load project files with versioned schema and backups.
-- Validate geometry and provide undo/redo.
-- No machine output yet.
+- `main` remains at `4ab52606be96df95768b98e957ab270a10cbcfef`; it was not modified.
+- Phase 5 branch remains at `0acd410be5ebc2b673ef78d4b7fc3fe887b09b7b`.
+- Phase 6 is isolated on `phase-06-core-settings`.
+- PR #1 remains open as draft and unmerged.
+- PR #2 remains open as draft and unmerged, based on `phase-05-main-window`.
+- No PR merge or change to `main` without explicit user approval.
 
-### Phase 8 — CAM and toolpath simulation (planned; not started)
-- Add material, stock, tool, work-zero, safe-Z, feeds/speeds, and operation settings with explicit validation.
-- Generate toolpaths only from explicit user settings; never infer safety-critical stock dimensions silently.
-- Preview toolpaths in simulation, show bounds and warnings, and test known geometry cases.
-- Add G-code generation only after independent tests and clear postprocessor selection.
-- Do not send generated code to hardware.
+---
 
-### Phase 9 — controller abstraction and offline controller testing (planned; not started)
-- Design a controller interface separate from UI and CAM.
-- Implement a mock/offline controller first and test state transitions, alarms, limits, connection loss, and cancellation.
-- Add GRBL communication only after verifying the exact controller board, firmware, supported axes, electrical interface, and command behavior.
-- Treat each LPT/USB profile as unverified until matched against exact hardware revision, driver, plugin, firmware, and authoritative pinout.
-- Do not implement proprietary USB motion by guessing or bypassing vendor/plugin requirements.
+## 3. Remaining project phases — from Phase 7 to final release
 
-### Phase 10 — safety validation, machine integration, and release (planned; not started)
-- Document a real physical E-stop chain, limit switches, homing, travel limits, interlocks, spindle controls, and safe recovery behavior with hardware-level review.
-- Keep physical E-stop independent of the PC/software.
-- Perform staged tests: static review, unit tests, simulation, controller disconnected, then controlled hardware tests by a qualified operator.
-- Produce installer/portable release, versioned changelog, checksums, backups, and user documentation.
-- No claim of production readiness until hardware tests are documented.
+The following sequence is the full planned path. The exact subtasks may be refined after inspecting the implementation at the start of each phase, without weakening the product goals or safety rules.
 
-## 5. Engineering rules
+### Phase 7 — Drawing workspace and geometry engine
+
+- Build the 2D drawing canvas and coordinate system.
+- Add line, polyline, rectangle, circle, arc, and basic text/geometry primitives.
+- Implement select, move, resize, rotate, delete, duplicate, zoom, and pan.
+- Support snapping, grid, origin, dimensions, and selection feedback.
+- Add undo/redo and geometry validation.
+- Keep this phase independent of machine communication and G-code output.
+
+**Exit gate:** drawing operations behave predictably; geometry tests pass; no machine output is possible.
+
+### Phase 8 — Project files and document management
+
+- Define a versioned project file format.
+- Create, open, save, Save As, and recover projects.
+- Persist geometry, units, stock setup, tool definitions, and CAM operations.
+- Add safe backups and clear handling of invalid or older project files.
+- Test round-trip save/load and corrupted-file recovery.
+
+**Exit gate:** project files round-trip without losing geometry or settings.
+
+### Phase 9 — CAM setup, stock, tools, and operations
+
+- Define stock/material dimensions, work origin, tool library, tool geometry, feeds, speeds, and safe heights.
+- Require explicit stock dimensions and user-entered safety-critical values.
+- Support initial 2D operations such as profile/contour, pocket, drilling, and facing where appropriate.
+- Add operation ordering, depth passes, step-down, step-over, and validation.
+- Never infer safety-critical stock dimensions silently from an imported model.
+
+**Exit gate:** CAM parameters validate and produce deterministic operation data.
+
+### Phase 10 — Toolpath generation
+
+- Generate toolpaths from the validated geometry and CAM operations.
+- Support linear and rotary axis planning for the intended four-axis workflow.
+- Handle lead-in/lead-out, retracts, clearance, depth passes, and coordinate transforms.
+- Keep toolpath calculation independent of any physical controller.
+- Add known-case and boundary-condition tests.
+
+**Exit gate:** toolpath output is deterministic and validated against reference cases.
+
+### Phase 11 — Toolpath simulation and verification
+
+- Add 2D/3D toolpath preview and stock visualization.
+- Show tool position, cutting/non-cutting moves, axis coordinates, and operation progress.
+- Detect out-of-stock moves, soft-limit violations, unsafe retracts, and likely collisions.
+- Add warnings and require explicit acknowledgement for non-blocking issues.
+- Test simulation against known geometries and boundary cases.
+
+**Exit gate:** simulation accurately represents the generated path and blocks known unsafe cases.
+
+### Phase 12 — G-code generation and validation
+
+- Generate G-code from verified toolpaths.
+- Support X/Y/Z/A semantics, units, work offsets, arcs where supported, safe retracts, and spindle commands as postprocessor capabilities permit.
+- Validate numeric ranges, unsupported commands, axis availability, and output structure.
+- Provide code preview and line-by-line mapping to the toolpath.
+- Do not send code to a controller in this phase.
+
+**Exit gate:** G-code passes parser/validation tests and matches the simulated toolpath.
+
+### Phase 13 — Post-processors
+
+- Define a versioned postprocessor interface.
+- Build a generic safe baseline postprocessor.
+- Add machine/controller-specific postprocessors only from verified documentation and test fixtures.
+- Clearly identify unsupported commands and axis limitations.
+- Add golden-file tests for each postprocessor.
+
+**Exit gate:** every listed postprocessor has documented compatibility and passing output tests.
+
+### Phase 14 — Controller abstraction and offline controller testing
+
+- Create a controller interface separate from UI, CAM, and G-code generation.
+- Add a mock/offline controller for connection state, alarms, status, feed hold, reset, and cancellation tests.
+- Model connection loss, timeouts, partial responses, and recovery.
+- Keep all physical commands disabled by default.
+- Do not guess proprietary USB or LPT protocols.
+
+**Exit gate:** controller state behavior is testable offline and cannot bypass the safety layer.
+
+### Phase 15 — GRBL integration
+
+- Confirm the exact board revision, firmware build, supported axes, serial settings, command behavior, and electrical interface.
+- Implement serial connection and protocol parsing only for the confirmed GRBL target.
+- Add status polling, alarms, feed hold, reset, homing, limits, and error handling.
+- Enforce profile compatibility: unsupported axes must not be sent.
+- Treat A-axis support as unavailable until proven by the actual firmware/controller combination.
+
+**Exit gate:** protocol tests and controlled disconnected/bench tests pass; no unverified board is enabled.
+
+### Phase 16 — Physical safety architecture and machine bring-up
+
+- Document and review the independent hardwired E-STOP chain.
+- Verify limit switches, homing, travel limits, interlocks, spindle controls, and safe recovery.
+- Ensure emergency stop does not depend on Windows, the application, USB, or network availability.
+- Add hardware permission gates requiring a verified profile and explicit operator action.
+- Perform staged tests: static review, offline tests, controller disconnected, then controlled hardware tests by a qualified operator.
+- Do not bypass vendor plugins or electrical protections.
+
+**Exit gate:** physical safety design and controller compatibility are documented and independently reviewed before any motor test.
+
+### Phase 17 — Calibration, reliability, and quality assurance
+
+- Calibrate linear steps/mm, rotary steps/degree, direction, backlash, and travel.
+- Validate work offsets and homing repeatability.
+- Test long-running jobs, pauses, alarms, disconnects, power interruption, and restart recovery.
+- Add logs, diagnostics, error reporting, performance checks, and regression tests.
+- Record machine-specific settings and backups.
+
+**Exit gate:** documented repeatable machine tests and stable recovery behavior.
+
+### Phase 18 — Documentation, packaging, and final release
+
+- Complete Arabic and English translations and RTL/LTR review.
+- Write installation, setup, controller compatibility, CAM, troubleshooting, and safety guides.
+- Build a versioned Windows installer/portable package.
+- Include checksums, release notes, backups, and a known-limitations list.
+- Verify clean installation and upgrade behavior on Windows 10/11.
+- Publish only after all desktop and hardware acceptance gates pass.
+
+**Exit gate:** reproducible release artifact, documented tests, and truthful hardware support matrix.
+
+---
+
+## 4. Mandatory acceptance gates
+
+Before any phase is declared complete:
+1. All planned tasks for that phase are implemented.
+2. Unit/integration tests are added and pass.
+3. Windows Release build and publish pass.
+4. JSON/configuration validation passes.
+5. Any CI failure is investigated and fixed on the working branch.
+6. The final successful CI run must match the latest branch head SHA.
+7. The phase report and this roadmap are updated with commit SHA, CI run, artifact, tests, and limitations.
+8. User receives a clear completion statement and reviews the phase before the next phase begins.
+
+Before merge/release:
+- Complete Phase 5 and Phase 6 manual desktop runtime checks.
+- Review PRs and obtain explicit user approval.
+- Keep `main` untouched until approval.
+- Do not claim hardware support without exact-board and machine-level verification.
+
+---
+
+## 5. Engineering and safety rules
 
 1. Truthful status only: distinguish implemented, simulated, CI-verified, desktop-tested, hardware-tested, and unverified.
-2. One bounded task at a time; inspect before editing.
-3. Preserve `main`; use feature branches and reviewable commits.
-4. Never alter user data, profiles, or machine settings without explicit approval.
-5. No real machine motion until safety and controller work is separately reviewed and approved.
-6. Do not guess board pins, axis counts, firmware capabilities, or plugin compatibility.
-7. Every phase ends with evidence: commit SHA, tests run, results, known limitations, and next action.
-8. After resuming work, read this file and the latest phase report first; verify the live branch/PR state before making changes.
+2. One phase at a time; complete all of its tasks and tests before asking for review.
+3. Fix CI errors automatically on the same feature branch; do not leave a phase half-finished.
+4. Use small, descriptive commits and preserve branch history.
+5. Do not alter user data, settings, board profiles, or machine configuration without explicit approval.
+6. No real machine motion until controller support and physical safety are separately reviewed and approved.
+7. Never guess board pins, axis counts, firmware capabilities, plugin compatibility, or safe travel.
+8. A profile being valid JSON or structurally valid does not make the hardware verified.
+9. Keep backups and record commit hashes and test evidence.
+10. After each phase, present the exact result and wait for the user's review before starting the next phase.
 
 ---
 
 ## 6. Handover checkpoint
 
-**Stop point (live re-verified):** Phase 6 is active on `phase-06-core-settings` with PR #2 open as a draft. Run #29 passed settings-loader build/tests/publish on commit `ff5c64a0371140e0d3ff9d94f4153e506134edbd`. Board profile loader/validator and tests are committed; run #35 on commit `2304344ce1fee3f19f5b5691d37925225330af3e` was pending at the last check. Phase 5 Windows desktop runtime testing remains outstanding. `main` remains unchanged; no hardware connection or motor motion is enabled.
+**Current stop point:** Phase 6 implementation is complete on `phase-06-core-settings`. The latest branch head `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8` passed GitHub Actions Run #63, including build, tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
 
-**Do not do next:** do not merge PR #1, do not connect a real CNC board, and do not start Phase 6 until Phase 5 runtime results have been recorded and the user has approved the next step.
+**Next project action:** user reviews the Phase 6 report and draft PR #2. After approval, begin Phase 7 on a new feature branch. Do not merge PR #1 or PR #2 unless explicitly approved.
+
+**Still outstanding:** manual runtime checks on a Windows 10/11 desktop for Phase 5/6. No physical CNC board has been connected and no motor movement has been tested or enabled.
