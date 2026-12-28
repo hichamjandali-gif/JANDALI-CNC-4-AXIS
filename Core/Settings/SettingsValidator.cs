@@ -56,6 +56,15 @@ public static class SettingsValidator
             else if (settings.Simulation.SoftLimitsMm.Minimum > 0 ||
                 settings.Simulation.SoftLimitsMm.Maximum < 0)
                 errors.Add("Simulation soft limits must include zero for the zero-coordinate operation.");
+
+            if (settings.Simulation.SoftLimitsDegrees is null ||
+                !double.IsFinite(settings.Simulation.SoftLimitsDegrees.Minimum) ||
+                !double.IsFinite(settings.Simulation.SoftLimitsDegrees.Maximum) ||
+                settings.Simulation.SoftLimitsDegrees.Minimum >= settings.Simulation.SoftLimitsDegrees.Maximum)
+                errors.Add("Rotary soft-limit minimum must be finite and lower than maximum.");
+            else if (settings.Simulation.SoftLimitsDegrees.Minimum > 0 ||
+                settings.Simulation.SoftLimitsDegrees.Maximum < 0)
+                errors.Add("Rotary soft limits must include zero for the zero-coordinate operation.");
         }
 
         if (settings.Safety is null)
