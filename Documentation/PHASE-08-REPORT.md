@@ -21,7 +21,7 @@
 - The active file name and unsaved-change marker are shown in the window title.
 - New/Open/close prompts protect unsaved changes.
 - Opening validates the complete project before replacing the in-memory drawing.
-- Grid visibility, snap state, grid spacing, and units are restored from the project.
+- Grid visibility, snap state, grid spacing, and units are restored from the project. Changing units converts geometry, grid spacing, stock dimensions, and tool dimensions to preserve physical size; operation parameters remain opaque until their CAM-specific units are defined.
 - The drawing document supports validated replacement of all shapes and clears undo/redo history after a successful project load.
 
 ## 3. Safe save and recovery
@@ -35,6 +35,7 @@
 ## 4. Automated test coverage added
 
 - Full JSON round-trip of line, rectangle, circle, and arc geometry, including IDs, rotation, and sweep angle.
+- Unit conversion of geometry with validation and history reset.
 - Units, grid settings, stock/material dimensions, tool definitions, and CAM operation parameter persistence.
 - Malformed JSON and unsupported schema-version rejection.
 - Invalid geometry and invalid stock-dimension rejection.
