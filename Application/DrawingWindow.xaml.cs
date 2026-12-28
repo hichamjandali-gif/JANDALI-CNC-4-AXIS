@@ -54,6 +54,7 @@ public partial class DrawingWindow : Window
         SaveAsProjectButton.Content = _arabic ? "حفظ باسم" : "Save As";
         RecoverProjectButton.Content = _arabic ? "استعادة نسخة احتياطية" : "Recover Backup";
         CamSetupButton.Content = _arabic ? "إعداد CAM" : "CAM Setup";
+        ToolpathSimulationButton.Content = _arabic ? "محاكاة مسارات القطع" : "Toolpath Simulation";
         GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         SelectButton.Content = _arabic ? "تحديد" : "Select";
         LineButton.Content = _arabic ? "خط" : "Line";
@@ -400,6 +401,21 @@ public partial class DrawingWindow : Window
         MarkDirty();
         StatusText.Text = _arabic ? "تم تحديث إعدادات CAM في المشروع. احفظ المشروع لحفظ التغييرات." :
             "CAM setup updated in the project. Save the project to persist changes.";
+    }
+
+    private void ToolpathSimulation_Click(object sender, RoutedEventArgs e)
+    {
+        _project.Shapes = _document.Shapes.ToList();
+        var generated = ToolpathGenerator.Generate(_project);
+        if (!generated.IsValid)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, generated.Errors),
+                _arabic ? "تعذر توليد مسارات المحاكاة" : "Toolpath generation failed",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = this };
+        window.ShowDialog();
     }
 
     private void SaveProject_Click(object sender, RoutedEventArgs e)
