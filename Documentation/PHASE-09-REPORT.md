@@ -1,10 +1,10 @@
 # Phase 9 — CAM Setup, Stock, Tool Library and 2D Operations
 
-**Status:** Implementation committed; automated Windows CI verification pending.  
+**Status:** Implementation and automated Windows CI complete — Runs #119 (push) and #120 (pull request). Manual Windows desktop runtime verification remains outstanding.  
 **Date:** 2026-12-28  
 **Branch:** `phase-09-cam-foundation`  
 **Base:** approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`  
-**PR:** Draft review only; do not merge without explicit user approval.
+**PR:** [#5](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/5), open as draft and unmerged; do not merge without explicit user approval.
 
 ## 1. Stock, work origin and safety heights
 
@@ -43,6 +43,7 @@ A deterministic depth-pass helper splits total depth into step-down increments a
 ## 4. Project persistence and unit conversion
 
 - CAM setup, tool data and operation data are persisted in the existing versioned `.jcnc` JSON project format.
+- Added atomic project unit conversion tested independently: all typed linear dimensions and linear feed rates are scaled; spindle RPM and opaque parameter maps remain unchanged. The source project is not mutated if conversion validation fails.
 - Added a CAM Setup entry point in the drawing window.
 - CAM editing uses a working copy; Cancel discards edits, Save validates before applying them to the in-memory project.
 - Save the project separately to persist CAM edits to disk.
@@ -57,10 +58,21 @@ A deterministic depth-pass helper splits total depth into step-down increments a
 - Tool geometry, feed, plunge, RPM, corner radius, flute length, max step-down and max step-over validation.
 - Operation depth, step-down, step-over, stock-height bounds, drilling peck depth and order validation.
 - Disabled operations are excluded from execution ordering.
+- Drill tools do not require a lateral step-over limit; geometry-specific constraints are applied.
 - Deterministic depth-pass calculation and invalid numeric rejection.
 - Project JSON round-trip includes CAM setup, tool cutting data and operation pass values.
 
-**CI status:** Pending. Record final workflow run, exact tested head SHA, test count, publish result and artifact details only after a successful Windows CI run.
+**CI verification — successful:**
+- GitHub Actions Run #119 (push): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52283220975
+- GitHub Actions Run #120 (pull request): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52283229645
+- Exact tested source/workflow head: `09ca2074deeb96cc5da7c2d246cc75b6778eeb32`.
+- Restore and Release build passed.
+- All 62 unit tests passed (62 passed, 0 failed, 0 skipped).
+- Self-contained Windows x64 publish passed.
+- JSON configuration validation passed.
+- Artifact upload passed: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18044662437`, 67,471,373 bytes.
+- Artifact SHA-256: `a03d85359a29aa4bc124a6dca4955b3b29375a4b3e3e3137cf6503381b1f2c88`.
+- The final source/workflow head is the same SHA for both successful push and PR runs.
 
 ## 6. Scope and safety limits
 
