@@ -1,10 +1,14 @@
+using System.ComponentModel;
 using System.Globalization;
+using System.IO;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using JandaliCnc4Axis.Core.Drawing;
+using JandaliCnc4Axis.Core.Projects;
 
 namespace JandaliCnc4Axis.Application.DrawingWindow;
 
@@ -13,6 +17,11 @@ public partial class DrawingWindow : Window
     private enum Tool { Select, Line, Rectangle, Circle, Arc, Pan }
     private readonly DrawingDocument _document = new();
     private readonly ViewportTransform _viewport = new();
+    private ProjectDocument _project = new();
+    private string? _currentProjectPath;
+    private bool _isDirty;
+    private bool _loadingProject;
+    private string CurrentUnits => UnitsCombo.SelectedIndex == 1 ? "inch" : "mm";
     private Tool _tool = Tool.Select;
     private readonly bool _arabic;
     private Point2D? _dragStart;
@@ -28,6 +37,7 @@ public partial class DrawingWindow : Window
         InitializeComponent();
         _arabic = arabic;
         ApplyLanguage();
+        UpdateWindowTitle();
         RenderScene();
     }
 
@@ -35,6 +45,11 @@ public partial class DrawingWindow : Window
     {
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Title = _arabic ? "جندالي — مساحة الرسم ثنائية الأبعاد" : "JANDALI — 2D Drawing";
+        NewProjectButton.Content = _arabic ? "مشروع جديد" : "New";
+        OpenProjectButton.Content = _arabic ? "فتح" : "Open";
+        SaveProjectButton.Content = _arabic ? "حفظ" : "Save";
+        SaveAsProjectButton.Content = _arabic ? "حفظ باسم" : "Save As";
+        GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         SelectButton.Content = _arabic ? "تحديد" : "Select";
         LineButton.Content = _arabic ? "خط" : "Line";
         RectangleButton.Content = _arabic ? "مستطيل" : "Rectangle";
@@ -47,12 +62,23 @@ public partial class DrawingWindow : Window
         DeleteButton.Content = _arabic ? "حذف" : "Delete";
         GridCheck.Content = _arabic ? "الشبكة" : "Grid";
         SnapCheck.Content = _arabic ? "التقاط" : "Snap";
-        GridLabel.Text = _arabic ? "حجم الشبكة مم" : "Grid mm";
         ResetViewButton.Content = _arabic ? "إعادة ضبط العرض" : "Fit / Reset view";
         StatusText.Text = _arabic ? "جاهز | رسم ثنائي الأبعاد — لا يوجد اتصال بالآلة" : "Ready | 2D workspace — drawing only, no machine output";
     }
 
-    private void GridOptions_Changed(object sender, RoutedEventArgs e) => RenderScene();
+    private void GridOptions_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkDirty();
+        RenderScene();
+    }
+
+    private void UnitsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        if (GridLabel is not null)
+            GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
+        MarkDirty();
+    }
 
     private double GridSpacing => GridSpacingCombo.SelectedItem is ComboBoxItem item &&
         double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0
@@ -158,7 +184,7 @@ public partial class DrawingWindow : Window
         {
             var end = Snap(ToWorld(e.GetPosition(DrawingSurface)));
             var delta = end - origin;
-            if (delta.X != 0 || delta.Y != 0) _document.Move(id, delta);
+            if (delta.X != 0 || delta.Y != 0) { _document.Move(id, delta); MarkDirty(); }
             _moving = false;
             _movingPreview = null;
         }
@@ -167,7 +193,10 @@ public partial class DrawingWindow : Window
             var end = Snap(ToWorld(e.GetPosition(DrawingSurface)));
             var completed = DrawingShape.Create(preview.Type, preview.Start, end);
             if (completed.Start.DistanceTo(completed.End) > 0.001)
+            {
                 _document.Add(completed);
+                MarkDirty();
+            }
             _preview = null;
         }
         _dragStart = null;
@@ -187,25 +216,25 @@ public partial class DrawingWindow : Window
 
     private void Undo_Click(object sender, RoutedEventArgs e)
     {
-        if (_document.Undo()) _selectedId = null;
+        if (_document.Undo()) { _selectedId = null; MarkDirty(); }
         RenderScene();
     }
 
     private void Redo_Click(object sender, RoutedEventArgs e)
     {
-        if (_document.Redo()) _selectedId = null;
+        if (_document.Redo()) { _selectedId = null; MarkDirty(); }
         RenderScene();
     }
 
     private void Rotate_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedId is Guid id) _document.Rotate(id, 15);
+        if (_selectedId is Guid id && _document.Rotate(id, 15)) MarkDirty();
         RenderScene();
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedId is Guid id) _document.Remove(id);
+        if (_selectedId is Guid id && _document.Remove(id)) MarkDirty();
         _selectedId = null;
         RenderScene();
     }
@@ -214,6 +243,174 @@ public partial class DrawingWindow : Window
     {
         _viewport.Reset();
         RenderScene();
+    }
+
+
+    private void NewProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmSaveChanges()) return;
+        _document.ReplaceAll(Array.Empty<DrawingShape>());
+        _project = new ProjectDocument();
+        _currentProjectPath = null;
+        _loadingProject = true;
+        UnitsCombo.SelectedIndex = 0;
+        GridCheck.IsChecked = true;
+        SnapCheck.IsChecked = true;
+        GridSpacingCombo.SelectedIndex = 1;
+        _loadingProject = false;
+        _selectedId = null;
+        _isDirty = false;
+        _viewport.Reset();
+        UpdateWindowTitle();
+        RenderScene();
+        StatusText.Text = _arabic ? "تم إنشاء مشروع جديد." : "New project created.";
+    }
+
+    private void OpenProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmSaveChanges()) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = _arabic ? "مشروع جندالي (*.jcnc)|*.jcnc|كل الملفات (*.*)|*.*" : "JANDALI project (*.jcnc)|*.jcnc|All files (*.*)|*.*",
+            DefaultExt = ProjectStore.FileExtension,
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        var result = ProjectStore.LoadFromFile(dialog.FileName);
+        if (!result.IsSuccess || result.Project is null)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+                _arabic ? "تعذر فتح المشروع" : "Project could not be opened",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            _document.ReplaceAll(result.Project.Shapes);
+        }
+        catch (ArgumentException ex)
+        {
+            MessageBox.Show(this, ex.Message, _arabic ? "ملف مشروع غير صالح" : "Invalid project",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _project = result.Project;
+        _currentProjectPath = dialog.FileName;
+        _loadingProject = true;
+        UnitsCombo.SelectedIndex = _project.Units == "inch" ? 1 : 0;
+        GridCheck.IsChecked = _project.Grid.Visible;
+        SnapCheck.IsChecked = _project.Grid.Snap;
+        var spacing = _project.Grid.Spacing;
+        var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+            double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+            Math.Abs(value - spacing) < 0.0000001);
+        if (spacingItem is null)
+        {
+            spacingItem = new ComboBoxItem { Content = spacing.ToString("0.########", CultureInfo.InvariantCulture) };
+            GridSpacingCombo.Items.Add(spacingItem);
+        }
+        GridSpacingCombo.SelectedItem = spacingItem;
+        _loadingProject = false;
+        _selectedId = null;
+        _isDirty = false;
+        UpdateWindowTitle();
+        RenderScene();
+        StatusText.Text = _arabic ? "تم فتح المشروع بنجاح." : "Project opened successfully.";
+    }
+
+    private void SaveProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_currentProjectPath))
+        {
+            SaveAsProject_Click(sender, e);
+            return;
+        }
+        SaveProjectToPath(_currentProjectPath);
+    }
+
+    private void SaveAsProject_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = _arabic ? "مشروع جندالي (*.jcnc)|*.jcnc" : "JANDALI project (*.jcnc)|*.jcnc",
+            DefaultExt = ProjectStore.FileExtension,
+            AddExtension = true,
+            FileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? "Untitled" : Path.GetFileNameWithoutExtension(_currentProjectPath)
+        };
+        if (dialog.ShowDialog(this) == true)
+            SaveProjectToPath(dialog.FileName);
+    }
+
+    private bool SaveProjectToPath(string path)
+    {
+        _project.Units = CurrentUnits;
+        _project.Grid = new ProjectGridSettings
+        {
+            Visible = GridCheck.IsChecked == true,
+            Snap = SnapCheck.IsChecked == true,
+            Spacing = GridSpacing
+        };
+        _project.Shapes = _document.Shapes.ToList();
+        _project.ModifiedUtc = DateTimeOffset.UtcNow;
+        var result = ProjectStore.SaveToFile(path, _project);
+        if (!result.IsSuccess)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+                _arabic ? "فشل حفظ المشروع" : "Project save failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
+
+        _currentProjectPath = path;
+        _isDirty = false;
+        UpdateWindowTitle();
+        StatusText.Text = result.BackupPath is null
+            ? (_arabic ? "تم حفظ المشروع." : "Project saved.")
+            : (_arabic ? "تم حفظ المشروع وإنشاء نسخة احتياطية." : "Project saved; previous version backed up.");
+        return true;
+    }
+
+    private bool ConfirmSaveChanges()
+    {
+        if (!_isDirty) return true;
+        var answer = MessageBox.Show(this,
+            _arabic ? "توجد تغييرات غير محفوظة. هل تريد حفظها قبل المتابعة؟" : "There are unsaved changes. Save them before continuing?",
+            _arabic ? "تغييرات غير محفوظة" : "Unsaved changes",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Cancel) return false;
+        if (answer == MessageBoxResult.No) return true;
+        if (string.IsNullOrWhiteSpace(_currentProjectPath))
+            SaveAsProject_Click(this, new RoutedEventArgs());
+        else
+            SaveProjectToPath(_currentProjectPath);
+        return !_isDirty;
+    }
+
+    private void MarkDirty()
+    {
+        if (_loadingProject || !IsLoaded) return;
+        _isDirty = true;
+        UpdateWindowTitle();
+    }
+
+    private void UpdateWindowTitle()
+    {
+        var baseTitle = _arabic ? "جندالي — مساحة الرسم ثنائية الأبعاد" : "JANDALI — 2D Drawing";
+        var fileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? (_arabic ? "مشروع جديد" : "Untitled") : Path.GetFileName(_currentProjectPath);
+        Title = $"{baseTitle} — {fileName}{(_isDirty ? " *" : string.Empty)}";
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!ConfirmSaveChanges())
+        {
+            e.Cancel = true;
+            return;
+        }
+        base.OnClosing(e);
     }
 
     private string ToolArabic(Tool tool) => tool switch
