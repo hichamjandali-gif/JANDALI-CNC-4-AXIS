@@ -295,7 +295,7 @@ public partial class DrawingWindow : Window
             case DrawingShapeType.Circle:
             {
                 var center = Screen(shape.Start); var edge = Screen(shape.End);
-                var radius = center.DistanceTo(edge);
+                var radius = Math.Sqrt(Math.Pow(center.X - edge.X, 2) + Math.Pow(center.Y - edge.Y, 2));
                 var ellipse = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = Brushes.Transparent };
                 Canvas.SetLeft(ellipse, center.X - radius); Canvas.SetTop(ellipse, center.Y - radius);
                 visual = ellipse;
@@ -304,7 +304,7 @@ public partial class DrawingWindow : Window
             case DrawingShapeType.Arc:
             {
                 var center = Screen(shape.Start); var edge = Screen(shape.End);
-                var radius = center.DistanceTo(edge);
+                var radius = Math.Sqrt(Math.Pow(center.X - edge.X, 2) + Math.Pow(center.Y - edge.Y, 2));
                 var angle = Math.Atan2(edge.Y - center.Y, edge.X - center.X) * 180 / Math.PI - shape.RotationDegrees;
                 var endAngle = (angle + shape.SweepAngleDegrees) * Math.PI / 180;
                 var start = new Point(center.X + radius * Math.Cos(angle * Math.PI / 180), center.Y + radius * Math.Sin(angle * Math.PI / 180));
