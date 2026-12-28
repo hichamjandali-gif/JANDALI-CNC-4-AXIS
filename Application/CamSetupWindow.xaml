@@ -24,7 +24,7 @@
                         <TextBlock x:Name="UnitsText" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Foreground="#FF94A3B8"/>
                     </Grid>
                 </GroupBox>
-                <GroupBox x:Name="OriginGroup" Header="Work Origin & Safe Heights" Foreground="White" Margin="0,4">
+                <GroupBox x:Name="OriginGroup" Header="Work Origin &amp; Safe Heights" Foreground="White" Margin="0,4">
                     <Grid Margin="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="4"><TextBlock x:Name="OriginXLabel" Text="Origin X"/><TextBox x:Name="OriginXBox"/></StackPanel>
