@@ -84,90 +84,38 @@ public partial class DrawingWindow : Window
         if (!_loadingProject && !string.Equals(nextUnits, _lastUnits, StringComparison.Ordinal))
         {
             var previousUnits = _lastUnits;
-            var factor = previousUnits == "mm" ? 1.0 / 25.4 : 25.4;
-            var nextSpacing = GridSpacing * factor;
-            var scaledTools = _project.Tools.Select(tool => new
-            {
-                Diameter = tool.Diameter * factor,
-                CuttingLength = ScaleOptional(tool.CuttingLength, factor),
-                CornerRadius = tool.CornerRadius * factor,
-                FeedRate = tool.FeedRate * factor,
-                PlungeRate = tool.PlungeRate * factor,
-                MaxStepDown = tool.MaxStepDown * factor,
-                MaxStepOver = tool.MaxStepOver * factor
-            }).ToArray();
-            var scaledStock = _project.Stock is null ? null : new ProjectStock
-            {
-                Material = _project.Stock.Material,
-                Length = ScaleOptional(_project.Stock.Length, factor),
-                Width = ScaleOptional(_project.Stock.Width, factor),
-                Height = ScaleOptional(_project.Stock.Height, factor)
-            };
-            var scaledCam = _project.Cam is null ? null : new CamSetup
-            {
-                WorkOriginX = ScaleOptional(_project.Cam.WorkOriginX, factor),
-                WorkOriginY = ScaleOptional(_project.Cam.WorkOriginY, factor),
-                WorkOriginZ = ScaleOptional(_project.Cam.WorkOriginZ, factor),
-                ClearanceHeight = ScaleOptional(_project.Cam.ClearanceHeight, factor),
-                SafeHeight = ScaleOptional(_project.Cam.SafeHeight, factor)
-            };
-            var scaledOperations = _project.Operations.Select(operation => new
-            {
-                Depth = ScaleOptional(operation.Depth, factor),
-                StepDown = ScaleOptional(operation.StepDown, factor),
-                StepOver = ScaleOptional(operation.StepOver, factor),
-                PeckDepth = ScaleOptional(operation.PeckDepth, factor),
-                StockToLeave = ScaleOptional(operation.StockToLeave, factor)
-            }).ToArray();
             _loadingProject = true;
             try
             {
-                bool ValidPositive(double? value) => value is null || (double.IsFinite(value.Value) && value.Value > 0);
-                bool ValidOptionalPositive(double value) => value == 0 || (double.IsFinite(value) && value > 0);
-                bool ValidNonNegative(double? value) => value is null || (double.IsFinite(value.Value) && value.Value >= 0);
-                if (!double.IsFinite(nextSpacing) || nextSpacing <= 0 ||
-                    scaledTools.Any(tool => !ValidPositive(tool.Diameter) || !ValidPositive(tool.CuttingLength) ||
-                        !ValidNonNegative(tool.CornerRadius) || !ValidOptionalPositive(tool.FeedRate) ||
-                        !ValidOptionalPositive(tool.PlungeRate) || !ValidOptionalPositive(tool.MaxStepDown) || !ValidOptionalPositive(tool.MaxStepOver)) ||
-                    (scaledStock is not null && new[] { scaledStock.Length, scaledStock.Width, scaledStock.Height }.Any(value => !ValidPositive(value))) ||
-                    (scaledCam is not null && new[] { scaledCam.WorkOriginX, scaledCam.WorkOriginY, scaledCam.WorkOriginZ,
-                        scaledCam.ClearanceHeight, scaledCam.SafeHeight }.Any(value => value is double number && !double.IsFinite(number))) ||
-                    scaledOperations.Any(operation => !ValidPositive(operation.Depth) || !ValidPositive(operation.StepDown) ||
-                        !ValidPositive(operation.StepOver) || !ValidPositive(operation.PeckDepth) || !ValidNonNegative(operation.StockToLeave)))
-                    throw new InvalidOperationException("Unit conversion would produce an invalid CAM/project dimension.");
+                var conversionSource = JsonSerializer.Deserialize<ProjectDocument>(JsonSerializer.Serialize(_project))
+                    ?? throw new InvalidOperationException("Could not create project conversion copy.");
+                conversionSource.Shapes = _document.Shapes.ToList();
+                conversionSource.Grid = new ProjectGridSettings
+                {
+                    Visible = GridCheck.IsChecked == true,
+                    Snap = SnapCheck.IsChecked == true,
+                    Spacing = GridSpacing
+                };
+                var result = ProjectUnitConverter.Convert(conversionSource, nextUnits);
+                if (!result.IsSuccess || result.Project is null)
+                    throw new InvalidOperationException(string.Join(Environment.NewLine, result.Errors));
 
-                _document.ScaleAll(factor);
-                _project.Stock = scaledStock;
-                _project.Cam = scaledCam;
-                for (var index = 0; index < _project.Tools.Count; index++)
-                {
-                    _project.Tools[index].Diameter = scaledTools[index].Diameter;
-                    _project.Tools[index].CuttingLength = scaledTools[index].CuttingLength;
-                    _project.Tools[index].CornerRadius = scaledTools[index].CornerRadius;
-                    _project.Tools[index].FeedRate = scaledTools[index].FeedRate;
-                    _project.Tools[index].PlungeRate = scaledTools[index].PlungeRate;
-                    _project.Tools[index].MaxStepDown = scaledTools[index].MaxStepDown;
-                    _project.Tools[index].MaxStepOver = scaledTools[index].MaxStepOver;
-                }
-                for (var index = 0; index < _project.Operations.Count; index++)
-                {
-                    _project.Operations[index].Depth = scaledOperations[index].Depth;
-                    _project.Operations[index].StepDown = scaledOperations[index].StepDown;
-                    _project.Operations[index].StepOver = scaledOperations[index].StepOver;
-                    _project.Operations[index].PeckDepth = scaledOperations[index].PeckDepth;
-                    _project.Operations[index].StockToLeave = scaledOperations[index].StockToLeave;
-                }
+                _document.ReplaceAll(result.Project.Shapes);
+                _project = result.Project;
+                GridCheck.IsChecked = _project.Grid.Visible;
+                SnapCheck.IsChecked = _project.Grid.Snap;
+                var spacing = _project.Grid.Spacing;
                 var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
                     double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
-                    Math.Abs(value - nextSpacing) < 0.0000001);
+                    Math.Abs(value - spacing) < 0.0000001);
                 if (spacingItem is null)
                 {
-                    spacingItem = new ComboBoxItem { Content = nextSpacing.ToString("0.########", CultureInfo.InvariantCulture) };
+                    spacingItem = new ComboBoxItem { Content = spacing.ToString("0.########", CultureInfo.InvariantCulture) };
                     GridSpacingCombo.Items.Add(spacingItem);
                 }
                 GridSpacingCombo.SelectedItem = spacingItem;
             }
-            catch (Exception ex) when (ex is ArgumentOutOfRangeException or InvalidOperationException)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or JsonException or NotSupportedException)
             {
                 UnitsCombo.SelectedIndex = previousUnits == "inch" ? 1 : 0;
                 MessageBox.Show(this, ex.Message,
@@ -186,9 +134,6 @@ public partial class DrawingWindow : Window
         MarkDirty();
         RenderScene();
     }
-
-    private static double? ScaleOptional(double? value, double factor) =>
-        value is null ? null : value.Value * factor;
 
     private double GridSpacing => GridSpacingCombo.SelectedItem is ComboBoxItem item &&
         double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0
