@@ -1,43 +1,85 @@
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using JandaliCnc4Axis.Core.Models;
+using JandaliCnc4Axis.Core.Profiles;
+using JandaliCnc4Axis.Core.Settings;
 
 namespace JandaliCnc4Axis.Application.MainWindow;
 
 public partial class MainWindow : Window
 {
-    private readonly Dictionary<string, double> _positions = new()
-    {
-        ["X"] = 0, ["Y"] = 0, ["Z"] = 0, ["A"] = 0
-    };
+    private sealed record BoardItem(string FileName, BoardProfile Profile);
 
+    private readonly List<BoardItem> _boards = new();
+    private ApplicationSettings _settings = new();
+    private MachineState _machineState = MachineState.CreateFourAxisSimulation();
     private bool _arabic;
-    private bool _estop;
     private bool _updatingBoardList;
-    private const double MinPosition = -1000;
-    private const double MaxPosition = 1000;
+    private bool _settingsLoaded;
 
-    private sealed record BoardItem(string FileName, string EnglishName, string ArabicName);
-
-    private readonly List<BoardItem> _boards = new()
-    {
-        new("GRBL.json", "GRBL Arduino Uno", "GRBL أردوينو أونو"),
-        new("LPT-Green-5Axis.json", "LPT Green 5 Axis", "لوحة LPT خضراء - 5 محاور"),
-        new("LPT-Blue.json", "LPT Blue", "لوحة LPT زرقاء"),
-        new("USB-RnR-Red.json", "USB RnR Red", "لوحة USB الحمراء RnR"),
-        new("USB-AKZ250.json", "USB AKZ250", "لوحة USB AKZ250"),
-        new("Custom.json", "Custom", "تعريف مخصص")
-    };
+    private string SettingsPath => Path.Combine(AppContext.BaseDirectory, "Application", "Settings", "Settings.json");
 
     public MainWindow()
     {
         InitializeComponent();
+
+        var settingsResult = SettingsLoader.LoadFromFile(SettingsPath);
+        _settingsLoaded = settingsResult.IsSuccess;
+        _settings = settingsResult.Settings ?? CreateSafeSimulationSettings();
+        _arabic = _settings.Ui.Language == "ar";
+        _machineState = CreateSimulationState(_settings);
+
+        ConfigureJogStep(_settings.Simulation.JogStepMm);
+        LoadBoardProfiles();
         RefreshBoardList();
-        JogStepCombo.SelectedIndex = 1;
-        UpdateDro();
         ApplyLanguage();
+
+        if (!_settingsLoaded)
+            SetStatus((_arabic ? "تعذر تحميل الإعدادات؛ تعمل الواجهة بإعدادات محاكاة آمنة مؤقتة: " : "Settings could not be loaded; safe in-memory simulation settings are active: ")
+                + string.Join(" | ", settingsResult.Errors));
+        else
+            SetStatus(_arabic ? "جاهز — وضع المحاكاة" : "Ready — simulation mode");
+    }
+
+    private static ApplicationSettings CreateSafeSimulationSettings() => new()
+    {
+        SchemaVersion = 1,
+        Ui = new UiSettings { Language = "en", Theme = "dark" },
+        Machine = new MachineSettings
+        {
+            Units = "mm",
+            ActiveAxes = new() { "X", "Y", "Z", "A" },
+            PreparedAxes = new() { "X", "Y", "Z", "A", "B" }
+        },
+        Controller = new ControllerSettings
+        {
+            SelectedProfile = "GRBL.json",
+            HardwareMotionEnabled = false
+        },
+        Simulation = new SimulationSettings
+        {
+            Enabled = true,
+            JogStepMm = 1.0,
+            SoftLimitsMm = new SoftLimitSettings { Minimum = -1000, Maximum = 1000 }
+        },
+        Safety = new SafetySettings
+        {
+            RequireExternalHardwiredEStop = true,
+            AllowMotionWithoutVerifiedProfile = false
+        }
+    };
+
+    private static MachineState CreateSimulationState(ApplicationSettings settings)
+    {
+        var limits = settings.Simulation.SoftLimitsMm;
+        var axes = settings.Machine.ActiveAxes
+            .Select(name => Enum.Parse<AxisId>(name, ignoreCase: true))
+            .Select(axis => new AxisState(axis,
+                minimum: limits.Minimum,
+                maximum: limits.Maximum));
+        return new MachineState(axes, isSimulation: true);
     }
 
     private double JogStep
@@ -45,66 +87,113 @@ public partial class MainWindow : Window
         get
         {
             if (JogStepCombo.SelectedItem is ComboBoxItem item &&
-                double.TryParse(item.Content?.ToString(), CultureInfo.InvariantCulture, out var value))
+                double.TryParse(item.Content?.ToString(), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out var value) &&
+                double.IsFinite(value) && value > 0)
                 return value;
-            return 1.0;
+            return _settings.Simulation.JogStepMm;
+        }
+    }
+
+    private void ConfigureJogStep(double value)
+    {
+        var item = JogStepCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(candidate =>
+            double.TryParse(candidate.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var candidateValue) &&
+            Math.Abs(candidateValue - value) < 0.0000001);
+
+        if (item is null)
+        {
+            item = new ComboBoxItem { Content = value.ToString("0.###", CultureInfo.InvariantCulture) };
+            JogStepCombo.Items.Add(item);
+        }
+
+        JogStepCombo.SelectedItem = item;
+    }
+
+    private void LoadBoardProfiles()
+    {
+        _boards.Clear();
+        var directory = Path.Combine(AppContext.BaseDirectory, "BoardProfiles");
+        if (!Directory.Exists(directory))
+            return;
+
+        foreach (var path in Directory.GetFiles(directory, "*.json").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+        {
+            var result = BoardProfileLoader.LoadFromFile(path);
+            if (result.IsValid && result.Profile is not null)
+                _boards.Add(new BoardItem(Path.GetFileName(path), result.Profile));
         }
     }
 
     private void RefreshBoardList()
     {
-        var selectedIndex = BoardCombo.SelectedIndex;
+        var selectedFile = BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count
+            ? _boards[BoardCombo.SelectedIndex].FileName
+            : _settings.Controller.SelectedProfile;
+
         _updatingBoardList = true;
         BoardCombo.ItemsSource = _boards
-            .Select(board => _arabic ? board.ArabicName : board.EnglishName)
+            .Select(board => _arabic ? board.Profile.ArabicName : board.Profile.EnglishName)
             .ToList();
-        BoardCombo.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+
+        var selectedIndex = _boards.FindIndex(board =>
+            string.Equals(board.FileName, selectedFile, StringComparison.OrdinalIgnoreCase));
+        BoardCombo.SelectedIndex = selectedIndex >= 0 ? selectedIndex : (_boards.Count > 0 ? 0 : -1);
         _updatingBoardList = false;
         LoadSelectedBoardProfile();
     }
 
     private void JogButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_estop)
-        {
-            SetStatus(_arabic ? "إيقاف الطوارئ مفعل. أعد الضبط أولاً." : "E-STOP is active. Reset it first.");
+        if (sender is not Button button || button.Tag is not string tag)
             return;
-        }
 
-        if (sender is not Button button || button.Tag is not string tag) return;
         var parts = tag.Split(',');
-        if (parts.Length != 2 || !_positions.ContainsKey(parts[0]) ||
-            !int.TryParse(parts[1], out var direction)) return;
+        if (parts.Length != 2 ||
+            !Enum.TryParse<AxisId>(parts[0], ignoreCase: true, out var axis) ||
+            !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var direction) ||
+            direction is not (-1 or 1))
+            return;
 
-        var next = _positions[parts[0]] + (JogStep * direction);
-        if (next < MinPosition || next > MaxPosition)
+        if (!_machineState.TryJog(axis, JogStep * direction, out var next))
         {
-            SetStatus(_arabic ? "تم منع الحركة: حد المحاكاة." : "Move blocked: simulation soft limit.");
+            var message = _machineState.IsEmergencyStopActive
+                ? (_arabic ? "إيقاف الطوارئ الافتراضي مفعل. أعد الضبط أولاً." : "Simulated E-STOP is active. Reset it first.")
+                : (_arabic ? "تم منع الحركة: المحور أو حد المحاكاة." : "Jog blocked: axis unavailable or simulation soft limit reached.");
+            SetStatus(message);
             return;
         }
 
-        _positions[parts[0]] = next;
+        _machineState = next;
         UpdateDro();
         SetStatus(_arabic ? "تم تحديث إحداثيات المحاكاة فقط." : "Simulation coordinates updated only.");
     }
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
-        _estop = true;
+        _machineState = _machineState.SetEmergencyStop(true);
         SetStatus(_arabic ? "إيقاف الطوارئ الافتراضي مفعل." : "Simulated E-STOP is active.");
     }
 
     private void ResetEStopButton_Click(object sender, RoutedEventArgs e)
     {
-        _estop = false;
+        _machineState = _machineState.SetEmergencyStop(false);
         SetStatus(_arabic ? "تمت إعادة ضبط إيقاف المحاكاة." : "Simulation E-STOP reset.");
     }
 
     private void ZeroButton_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var axis in _positions.Keys.ToList()) _positions[axis] = 0;
-        UpdateDro();
-        SetStatus(_arabic ? "تم تصفير إحداثيات المحاكاة." : "Simulated coordinates zeroed.");
+        try
+        {
+            _machineState = _machineState.ZeroAll();
+            UpdateDro();
+            SetStatus(_arabic ? "تم تصفير إحداثيات المحاكاة." : "Simulated coordinates zeroed.");
+        }
+        catch (InvalidOperationException)
+        {
+            SetStatus(_arabic ? "لا يمكن التصفير: الصفر خارج حدود أحد المحاور." : "Zero rejected: zero is outside an axis soft limit.");
+        }
     }
 
     private void LanguageButton_Click(object sender, RoutedEventArgs e)
@@ -121,45 +210,34 @@ public partial class MainWindow : Window
 
     private void LoadSelectedBoardProfile()
     {
-        if (BoardCombo.SelectedIndex < 0 || BoardCombo.SelectedIndex >= _boards.Count) return;
-
-        var item = _boards[BoardCombo.SelectedIndex];
-        var path = Path.Combine(AppContext.BaseDirectory, "BoardProfiles", item.FileName);
-        if (!File.Exists(path))
+        if (BoardCombo.SelectedIndex < 0 || BoardCombo.SelectedIndex >= _boards.Count)
         {
-            BoardStatus.Text = _arabic ? "ملف التعريف غير موجود" : "Profile file not found";
+            BoardStatus.Text = _arabic ? "لا توجد ملفات تعريف صالحة" : "No valid board profiles found";
             return;
         }
 
-        try
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            var root = doc.RootElement;
-            var connection = root.GetProperty("connection");
-            var connectionType = connection.TryGetProperty("type", out var typeValue)
-                ? typeValue.GetString() ?? "unknown"
-                : "unknown";
-            var status = connection.TryGetProperty("status", out var statusValue)
-                ? statusValue.GetString() ?? "unknown"
-                : "unknown";
+        var profile = _boards[BoardCombo.SelectedIndex].Profile;
+        var readiness = profile.Readiness == BoardProfileReadiness.Incomplete
+            ? (_arabic ? "غير مكتمل" : "Incomplete")
+            : (_arabic ? "غير متحقق عتادياً" : "Hardware unverified");
 
-            BoardStatus.Text = _arabic
-                ? $"تم تحميل ملف التعريف: {connectionType} — {status} — محاكاة فقط"
-                : $"Profile loaded: {connectionType} — {status} — simulation only";
-        }
-        catch (Exception ex)
-        {
-            BoardStatus.Text = (_arabic ? "خطأ في ملف التعريف: " : "Profile error: ") + ex.Message;
-        }
+        BoardStatus.Text = _arabic
+            ? $"{profile.ConnectionType} — {readiness} — محاكاة فقط"
+            : $"{profile.ConnectionType} — {readiness} — simulation only";
     }
 
     private void UpdateDro()
     {
-        XValue.Text = _positions["X"].ToString("F3", CultureInfo.InvariantCulture);
-        YValue.Text = _positions["Y"].ToString("F3", CultureInfo.InvariantCulture);
-        ZValue.Text = _positions["Z"].ToString("F3", CultureInfo.InvariantCulture);
-        AValue.Text = _positions["A"].ToString("F3", CultureInfo.InvariantCulture);
+        XValue.Text = ReadAxis(AxisId.X);
+        YValue.Text = ReadAxis(AxisId.Y);
+        ZValue.Text = ReadAxis(AxisId.Z);
+        AValue.Text = ReadAxis(AxisId.A);
     }
+
+    private string ReadAxis(AxisId axis) =>
+        _machineState.Axes.TryGetValue(axis, out var state)
+            ? state.Position.ToString("F3", CultureInfo.InvariantCulture)
+            : "—";
 
     private void SetStatus(string message) => StatusText.Text = message;
 
@@ -188,6 +266,5 @@ public partial class MainWindow : Window
             ? "JANDALI CNC 4 AXIS | الإصدار التأسيسي 0.1.0 | محاكاة فقط"
             : "JANDALI CNC 4 AXIS | Foundation build 0.1.0 | Simulation only";
         RefreshBoardList();
-        SetStatus(_arabic ? "جاهز — وضع المحاكاة" : "Ready — simulation mode");
     }
 }
