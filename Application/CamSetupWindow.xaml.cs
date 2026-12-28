@@ -149,15 +149,15 @@ public partial class CamSetupWindow : Window
     {
         var error = string.Empty;
         var name = ToolNameBox.Text.Trim();
+        var type = SelectedType(ToolTypeCombo) ?? "EndMill";
         if (name.Length == 0 || !TryNumber(ToolDiameterBox.Text, "Diameter", out var diameter, out error) ||
             !int.TryParse(ToolFlutesBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var flutes) ||
             !TryNumber(FeedRateBox.Text, "Feed rate", out var feed, out error) ||
             !TryNumber(PlungeRateBox.Text, "Plunge rate", out var plunge, out error) ||
             !int.TryParse(SpindleBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rpm) ||
-            !TryNumber(MaxStepDownBox.Text, "Maximum step-down", out var maxDown, out error) ||
-            !TryNumber(MaxStepOverBox.Text, "Maximum step-over", out var maxOver, out error))
+            !TryNumber(MaxStepDownBox.Text, "Maximum step-down", out var maxDown, out error))
         {
-            ShowError(error.Length == 0 ? "Complete the tool name, diameter, flute count, feed/plunge rates, spindle RPM and maximum step values." : error);
+            ShowError(error.Length == 0 ? "Complete the tool name, diameter, flute count, feed/plunge rates, spindle RPM and maximum step-down." : error);
             return;
         }
         if (!TryOptional(CuttingLengthBox, "Cutting length", out var cuttingLength, out error) ||
@@ -167,10 +167,19 @@ public partial class CamSetupWindow : Window
             ShowError(error);
             return;
         }
+        var maxOver = 0d;
+        if (type != "Drill" || !string.IsNullOrWhiteSpace(MaxStepOverBox.Text))
+        {
+            if (!TryNumber(MaxStepOverBox.Text, "Maximum step-over", out maxOver, out error))
+            {
+                ShowError(error);
+                return;
+            }
+        }
         var tool = new ProjectTool
         {
             Name = name,
-            Type = SelectedType(ToolTypeCombo) ?? "EndMill",
+            Type = type,
             Diameter = diameter,
             Flutes = flutes,
             CuttingLength = cuttingLength,
