@@ -145,7 +145,10 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Profile supports explicit LeadLength with LeadIn/LeadOut moves; invalid or out-of-stock leads are rejected.
 - All emitted coordinates are checked for finite values and stock XY/Z bounds; Safe/Clearance heights come from validated CAM setup.
 - A-axis support is limited to an explicitly supplied indexed A angle with optional min/max bounds. Continuous rotary motion, wrapping and rotary kinematics are not implemented or inferred.
-- Added focused toolpath tests; CI Run #140 passed all 75 tests (0 failed, 0 skipped).\n- CI Run #140: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820; exact tested source/workflow head `eb84185afae5c81ece6d606ce61731fa5533036e`.\n- Restore, Release build, self-contained Windows x64 publish, JSON validation and artifact upload all passed; no compiler warnings from the new toolpath source.\n- Artifact ID `18046982648`, 67,481,466 bytes; SHA-256 `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.
+- Added focused toolpath tests; CI Run #140 passed all 75 tests (0 failed, 0 skipped).
+- CI Run #140: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820; exact tested source/workflow head `eb84185afae5c81ece6d606ce61731fa5533036e`.
+- Restore, Release build, self-contained Windows x64 publish, JSON validation and artifact upload all passed; no compiler warnings from the new toolpath source.
+- Artifact ID `18046982648`, 67,481,466 bytes; SHA-256 `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.
 - No cutter-radius compensation, swept-volume collision checking, stock-removal simulation, G-code, postprocessor, controller communication or physical movement.
 - Manual Windows desktop runtime verification remains outstanding.
 
