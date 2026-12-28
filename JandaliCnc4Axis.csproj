@@ -9,6 +9,9 @@
     <AssemblyName>JandaliCnc4Axis</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Tests\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="Application\Settings\Settings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="BoardProfiles\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
