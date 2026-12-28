@@ -41,8 +41,8 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture();
         var path = Path(op,
-            new(ToolpathMoveKind.Rapid, new(50, 40, 5), 1000),
-            new(ToolpathMoveKind.Rapid, new(50, 40, -2), 1000));
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(50, 40, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(50, 40, -2), 1000));
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.True(result.Verification.HasErrors);
         Assert.Contains(result.Verification.Findings, x => x.Code == "RAPID_THROUGH_STOCK");
@@ -53,8 +53,8 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture();
         var path = Path(op,
-            new(ToolpathMoveKind.Cutting, new(1, 20, -1), 100),
-            new(ToolpathMoveKind.Cutting, new(20, 20, -1), 100));
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(1, 20, -1), 100),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(20, 20, -1), 100));
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Contains(result.Verification.Findings, x =>
             x.Code is "CUTTER_OUTSIDE_STOCK" or "SWEPT_CUTTER_OUTSIDE_STOCK");
@@ -65,8 +65,8 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture(flute: 4);
         var path = Path(op,
-            new(ToolpathMoveKind.Cutting, new(30, 30, -1), 100),
-            new(ToolpathMoveKind.Cutting, new(40, 30, -8), 100));
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(30, 30, -1), 100),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(40, 30, -8), 100));
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Contains(result.Verification.Findings, x => x.Code == "FLUTE_LENGTH_EXCEEDED");
     }
@@ -76,9 +76,9 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture();
         var path = Path(op,
-            new(ToolpathMoveKind.Rapid, new(20, 20, 5), 1000),
-            new(ToolpathMoveKind.Rapid, new(30, 20, 5), 1000),
-            new(ToolpathMoveKind.Cutting, new(40, 20, 5), 100));
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(30, 20, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(40, 20, 5), 100));
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Equal(10, result.RapidDistance, 6);
         Assert.Equal(10, result.FeedDistance, 6);
@@ -92,8 +92,8 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture();
         var path = Path(op,
-            new(ToolpathMoveKind.Rapid, new(10, 10, 5), 1000),
-            new(ToolpathMoveKind.Cutting, new(14, 10, 5), 100));
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(10, 10, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(14, 10, 5), 100));
         var first = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         var second = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Equal(first.Frames, second.Frames);
@@ -106,7 +106,7 @@ public sealed class ToolpathSimulatorTests
     public void MissingHolderDimensionsAndMachineLimitsAreWarningsNotSilentPasses()
     {
         var (project, op) = Fixture();
-        var path = Path(op, new(ToolpathMoveKind.Rapid, new(20, 20, 10), 1000));
+        var path = Path(op, new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 10), 1000));
         var result = ToolpathSimulator.Simulate(project, new[] { path },
             new ToolpathSimulationOptions { RapidRate = 1000, MaximumInterpolationStep = 1 });
         Assert.True(result.Verification.HasWarnings);
@@ -119,7 +119,7 @@ public sealed class ToolpathSimulatorTests
     {
         var (project, op) = Fixture();
         var path = Path(op,
-            new(ToolpathMoveKind.Rapid, new(20, 20, 10, 190), 1000));
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 10, 190), 1000));
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Contains(result.Verification.Findings, x => x.Code == "MACHINE_TRAVEL_LIMIT");
     }
