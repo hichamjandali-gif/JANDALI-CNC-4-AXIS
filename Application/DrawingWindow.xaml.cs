@@ -401,7 +401,7 @@ public partial class DrawingWindow : Window
             Filter = _arabic ? "مشروع جندالي (*.jcnc)|*.jcnc" : "JANDALI project (*.jcnc)|*.jcnc",
             DefaultExt = ProjectStore.FileExtension,
             AddExtension = true,
-            FileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? "Untitled" : Path.GetFileNameWithoutExtension(_currentProjectPath)
+            FileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? "Untitled" : System.IO.Path.GetFileNameWithoutExtension(_currentProjectPath)
         };
         if (dialog.ShowDialog(this) == true)
             SaveProjectToPath(dialog.FileName);
@@ -519,7 +519,7 @@ public partial class DrawingWindow : Window
     private void UpdateWindowTitle()
     {
         var baseTitle = _arabic ? "جندالي — مساحة الرسم ثنائية الأبعاد" : "JANDALI — 2D Drawing";
-        var fileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? (_arabic ? "مشروع جديد" : "Untitled") : Path.GetFileName(_currentProjectPath);
+        var fileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? (_arabic ? "مشروع جديد" : "Untitled") : System.IO.Path.GetFileName(_currentProjectPath);
         Title = $"{baseTitle} — {fileName}{(_isDirty ? " *" : string.Empty)}";
     }
 
