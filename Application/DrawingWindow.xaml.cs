@@ -80,31 +80,58 @@ public partial class DrawingWindow : Window
         var nextUnits = CurrentUnits;
         if (!_loadingProject && !string.Equals(nextUnits, _lastUnits, StringComparison.Ordinal))
         {
-            var factor = _lastUnits == "mm" ? 1.0 / 25.4 : 25.4;
+            var previousUnits = _lastUnits;
+            var factor = previousUnits == "mm" ? 1.0 / 25.4 : 25.4;
             var nextSpacing = GridSpacing * factor;
+            var scaledTools = _project.Tools.Select(tool => (
+                Diameter: tool.Diameter * factor,
+                CuttingLength: ScaleOptional(tool.CuttingLength, factor))).ToArray();
+            var scaledStock = _project.Stock is null ? null : new ProjectStock
+            {
+                Material = _project.Stock.Material,
+                Length = ScaleOptional(_project.Stock.Length, factor),
+                Width = ScaleOptional(_project.Stock.Width, factor),
+                Height = ScaleOptional(_project.Stock.Height, factor)
+            };
             _loadingProject = true;
-            _document.ScaleAll(factor);
-            if (_project.Stock is not null)
+            try
             {
-                _project.Stock.Length = ScaleOptional(_project.Stock.Length, factor);
-                _project.Stock.Width = ScaleOptional(_project.Stock.Width, factor);
-                _project.Stock.Height = ScaleOptional(_project.Stock.Height, factor);
+                if (!double.IsFinite(nextSpacing) || nextSpacing <= 0 ||
+                    scaledTools.Any(tool => !double.IsFinite(tool.Diameter) || tool.Diameter <= 0 ||
+                        (tool.CuttingLength is double length && (!double.IsFinite(length) || length <= 0))) ||
+                    (scaledStock is not null && new[] { scaledStock.Length, scaledStock.Width, scaledStock.Height }
+                        .Any(value => value is double dimension && (!double.IsFinite(dimension) || dimension <= 0))))
+                    throw new InvalidOperationException("Unit conversion would produce an invalid project dimension.");
+
+                _document.ScaleAll(factor);
+                _project.Stock = scaledStock;
+                for (var index = 0; index < _project.Tools.Count; index++)
+                {
+                    _project.Tools[index].Diameter = scaledTools[index].Diameter;
+                    _project.Tools[index].CuttingLength = scaledTools[index].CuttingLength;
+                }
+                var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+                    double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+                    Math.Abs(value - nextSpacing) < 0.0000001);
+                if (spacingItem is null)
+                {
+                    spacingItem = new ComboBoxItem { Content = nextSpacing.ToString("0.########", CultureInfo.InvariantCulture) };
+                    GridSpacingCombo.Items.Add(spacingItem);
+                }
+                GridSpacingCombo.SelectedItem = spacingItem;
             }
-            foreach (var tool in _project.Tools)
+            catch (Exception ex) when (ex is ArgumentOutOfRangeException or InvalidOperationException)
             {
-                tool.Diameter *= factor;
-                tool.CuttingLength = ScaleOptional(tool.CuttingLength, factor);
+                UnitsCombo.SelectedIndex = previousUnits == "inch" ? 1 : 0;
+                MessageBox.Show(this, ex.Message,
+                    _arabic ? "تعذر تغيير الوحدات" : "Unit conversion rejected",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
             }
-            var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
-                double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
-                Math.Abs(value - nextSpacing) < 0.0000001);
-            if (spacingItem is null)
+            finally
             {
-                spacingItem = new ComboBoxItem { Content = nextSpacing.ToString("0.########", CultureInfo.InvariantCulture) };
-                GridSpacingCombo.Items.Add(spacingItem);
+                _loadingProject = false;
             }
-            GridSpacingCombo.SelectedItem = spacingItem;
-            _loadingProject = false;
         }
         _lastUnits = nextUnits;
         if (GridLabel is not null)
