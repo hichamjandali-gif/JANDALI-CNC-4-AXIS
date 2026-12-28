@@ -7,27 +7,27 @@
     <DockPanel Margin="10">
         <Border DockPanel.Dock="Top" Background="#FF1E293B" CornerRadius="8" Padding="6" Margin="0,0,0,8">
             <WrapPanel>
-                <Button Content="Select" Click="SelectTool_Click"/>
-                <Button Content="Line" Click="LineTool_Click"/>
-                <Button Content="Rectangle" Click="RectangleTool_Click"/>
-                <Button Content="Circle" Click="CircleTool_Click"/>
-                <Button Content="Arc (90°)" Click="ArcTool_Click"/>
+                <Button x:Name="SelectButton" Content="Select" Click="SelectTool_Click"/>
+                <Button x:Name="LineButton" Content="Line" Click="LineTool_Click"/>
+                <Button x:Name="RectangleButton" Content="Rectangle" Click="RectangleTool_Click"/>
+                <Button x:Name="CircleButton" Content="Circle" Click="CircleTool_Click"/>
+                <Button x:Name="ArcButton" Content="Arc (90°)" Click="ArcTool_Click"/>
                 <Separator Width="1" Margin="6,4" Background="#FF64748B"/>
-                <Button Content="Pan" Click="PanTool_Click"/>
-                <Button Content="Undo" Click="Undo_Click"/>
-                <Button Content="Redo" Click="Redo_Click"/>
-                <Button Content="Rotate 15°" Click="Rotate_Click"/>
-                <Button Content="Delete" Click="Delete_Click"/>
-                <CheckBox x:Name="GridCheck" Content="Grid" IsChecked="True" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
-                <CheckBox x:Name="SnapCheck" Content="Snap" IsChecked="True" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
-                <TextBlock Text="Grid mm" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
-                <ComboBox x:Name="GridSpacingCombo" Width="72" SelectedIndex="1" Height="30" VerticalAlignment="Center">
+                <Button x:Name="PanButton" Content="Pan" Click="PanTool_Click"/>
+                <Button x:Name="UndoButton" Content="Undo" Click="Undo_Click"/>
+                <Button x:Name="RedoButton" Content="Redo" Click="Redo_Click"/>
+                <Button x:Name="RotateButton" Content="Rotate 15°" Click="Rotate_Click"/>
+                <Button x:Name="DeleteButton" Content="Delete" Click="Delete_Click"/>
+                <CheckBox x:Name="GridCheck" Content="Grid" IsChecked="True" Checked="GridOptions_Changed" Unchecked="GridOptions_Changed" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
+                <CheckBox x:Name="SnapCheck" Content="Snap" IsChecked="True" Checked="GridOptions_Changed" Unchecked="GridOptions_Changed" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
+                <TextBlock x:Name="GridLabel" Text="Grid mm" Foreground="White" VerticalAlignment="Center" Margin="8,4"/>
+                <ComboBox x:Name="GridSpacingCombo" Width="72" SelectedIndex="1" Height="30" VerticalAlignment="Center" SelectionChanged="GridOptions_Changed">
                     <ComboBoxItem Content="1"/>
                     <ComboBoxItem Content="5"/>
                     <ComboBoxItem Content="10"/>
                     <ComboBoxItem Content="25"/>
                 </ComboBox>
-                <Button Content="Fit / Reset view" Click="ResetView_Click"/>
+                <Button x:Name="ResetViewButton" Content="Fit / Reset view" Click="ResetView_Click"/>
             </WrapPanel>
         </Border>
         <Border DockPanel.Dock="Bottom" Background="#FF111827" CornerRadius="6" Padding="8" Margin="0,8,0,0">
