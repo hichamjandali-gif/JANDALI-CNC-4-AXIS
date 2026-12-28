@@ -141,7 +141,7 @@ public sealed class CamValidatorTests
     {
         var project = ValidProject();
         project.Operations[0].StepDown = 4;
-        project.Operations[1].StepOver = 6;
+        project.Operations[1].StepOver = 7;
         project.Operations[2].Order = 0;
         project.Operations[2].PeckDepth = 9;
 
