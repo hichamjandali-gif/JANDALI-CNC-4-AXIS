@@ -8,6 +8,7 @@ on:
       - phase-07-2d-drawing
       - phase-08-project-files
       - phase-09-cam-foundation
+      - phase-10-toolpath-generation
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
