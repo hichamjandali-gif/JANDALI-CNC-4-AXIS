@@ -148,7 +148,6 @@ public sealed class CoreModelTests
         Assert.Contains(result.Errors, error => error.Contains("not found"));
     }
 
-
     [Fact]
     public void BoardProfileValidator_AcceptsValidProfileButKeepsHardwareMotionDisabled()
     {
@@ -260,4 +259,25 @@ public sealed class CoreModelTests
         Assert.Contains(result.Errors, error => error.Contains("JSON is invalid"));
     }
 
+    [Fact]
+    public void BoardProfileLoader_ValidatesEveryBundledBoardProfileWithoutAuthorizingMotion()
+    {
+        var directory = Path.Combine(AppContext.BaseDirectory, "BoardProfiles");
+        var files = Directory.GetFiles(directory, "*.json");
+
+        Assert.Equal(6, files.Length);
+
+        foreach (var file in files)
+        {
+            var result = BoardProfileLoader.LoadFromFile(file);
+            Assert.True(result.IsValid, $"{Path.GetFileName(file)}: {string.Join("; ", result.Errors)}");
+            Assert.False(result.HardwareMotionAllowed);
+            Assert.False(result.Profile!.HardwareMotionAllowed);
+            Assert.Contains(result.Profile.Readiness,
+                new[] { BoardProfileReadiness.Incomplete, BoardProfileReadiness.Unverified });
+        }
+
+        var grbl = BoardProfileLoader.LoadFromFile(Path.Combine(directory, "GRBL.json"));
+        Assert.Equal(new[] { "X", "Y", "Z" }, grbl.Profile!.SupportedAxes);
+    }
 }
