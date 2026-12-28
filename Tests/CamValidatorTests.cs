@@ -130,6 +130,17 @@ public sealed class CamValidatorTests
     }
 
     [Fact]
+    public void OperationDepthCannotExceedExplicitStockHeight()
+    {
+        var project = ValidProject();
+        project.Operations[0].Depth = 13;
+
+        var result = CamValidator.Validate(project);
+
+        Assert.Contains(result.Errors, error => error.Contains("depth cannot exceed the defined stock height"));
+    }
+
+    [Fact]
     public void EnabledOperationOrderMustBeUnique()
     {
         var project = ValidProject();
