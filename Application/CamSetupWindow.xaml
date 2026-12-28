@@ -79,7 +79,7 @@
                             <StackPanel Grid.Column="1" Margin="3"><TextBlock x:Name="StockLeaveLabel" Text="Stock to leave"/><TextBox x:Name="StockLeaveBox"/></StackPanel>
                             <Button x:Name="AddOperationButton" Grid.Column="2" Content="Add Operation" Margin="3,18,3,3" Click="AddOperation_Click"/>
                         </Grid>
-                        <ListBox x:Name="OperationList" Height="145" Margin="3"/>
+                        <ListBox x:Name="OperationList" Height="145" Margin="3" SelectionChanged="OperationList_SelectionChanged"/>
                         <WrapPanel>
                             <Button x:Name="MoveUpButton" Content="Move up" Margin="3" Click="MoveOperationUp_Click"/>
                             <Button x:Name="MoveDownButton" Content="Move down" Margin="3" Click="MoveOperationDown_Click"/>
