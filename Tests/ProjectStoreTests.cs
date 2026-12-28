@@ -103,11 +103,12 @@ public sealed class ProjectStoreTests
             Assert.True(saved.IsSuccess, string.Join("; ", saved.Errors));
             Assert.Equal(path + ".bak", saved.BackupPath);
 
+            File.WriteAllText(path, "{ damaged project file");
             var current = ProjectStore.LoadFromFile(path);
             var backup = ProjectStore.LoadBackup(path);
-            Assert.True(current.IsSuccess);
+            Assert.False(current.IsSuccess);
             Assert.True(backup.IsSuccess);
-            Assert.Equal("inch", current.Project!.Units);
+            Assert.Contains(current.Errors, error => error.Contains("invalid", StringComparison.OrdinalIgnoreCase));
             Assert.Equal("mm", backup.Project!.Units);
             Assert.Single(backup.Project.Shapes);
             Assert.Equal(DrawingShapeType.Line, backup.Project.Shapes[0].Type);
