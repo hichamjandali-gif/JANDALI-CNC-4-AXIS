@@ -131,6 +131,20 @@ public sealed class CoreModelTests
         Assert.False(result.Settings.Controller.HardwareMotionEnabled);
     }
 
+
+    [Fact]
+    public void SettingsLoader_LoadsTheBundledSettingsFileAndRotaryDefaults()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Application", "Settings", "Settings.json");
+
+        var result = SettingsLoader.LoadFromFile(path);
+
+        Assert.True(result.IsSuccess, string.Join("; ", result.Errors));
+        Assert.Equal(1.0, result.Settings!.Simulation.JogStepDegrees);
+        Assert.Equal(-360.0, result.Settings.Simulation.SoftLimitsDegrees.Minimum);
+        Assert.Equal(360.0, result.Settings.Simulation.SoftLimitsDegrees.Maximum);
+    }
+
     [Fact]
     public void SettingsLoader_ReportsMalformedJson()
     {
