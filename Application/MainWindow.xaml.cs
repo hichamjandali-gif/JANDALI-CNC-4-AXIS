@@ -37,7 +37,7 @@ public partial class MainWindow : Window
         _arabic = _settings.Ui.Language == "ar";
         _machineState = CreateSimulationState(_settings);
 
-        ConfigureJogStep(_settings.Simulation.JogStepMm);
+        ConfigureJogStep(GetDisplayJogStepFromSettings());
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
@@ -80,11 +80,18 @@ public partial class MainWindow : Window
     private static MachineState CreateSimulationState(ApplicationSettings settings)
     {
         var limits = settings.Simulation.SoftLimitsMm;
+        var usesInches = string.Equals(settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        var minimum = usesInches
+            ? LengthUnitConverter.Convert(limits.Minimum, LengthUnit.Millimeter, LengthUnit.Inch)
+            : limits.Minimum;
+        var maximum = usesInches
+            ? LengthUnitConverter.Convert(limits.Maximum, LengthUnit.Millimeter, LengthUnit.Inch)
+            : limits.Maximum;
         var axes = settings.Machine.ActiveAxes
             .Select(name => Enum.Parse<AxisId>(name, ignoreCase: true))
             .Select(axis => new AxisState(axis,
-                minimum: limits.Minimum,
-                maximum: limits.Maximum));
+                minimum: minimum,
+                maximum: maximum));
         return new MachineState(axes, isSimulation: true);
     }
 
@@ -97,9 +104,14 @@ public partial class MainWindow : Window
                     CultureInfo.InvariantCulture, out var value) &&
                 double.IsFinite(value) && value > 0)
                 return value;
-            return _settings.Simulation.JogStepMm;
+            return GetDisplayJogStepFromSettings();
         }
     }
+
+    private double GetDisplayJogStepFromSettings() =>
+        string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
+            ? LengthUnitConverter.Convert(_settings.Simulation.JogStepMm, LengthUnit.Millimeter, LengthUnit.Inch)
+            : _settings.Simulation.JogStepMm;
 
     private void ConfigureJogStep(double value)
     {
@@ -162,7 +174,8 @@ public partial class MainWindow : Window
             direction is not (-1 or 1))
             return;
 
-        if (!_machineState.TryJog(axis, JogStep * direction, out var next))
+        var step = axis == AxisId.A ? _settings.Simulation.JogStepDegrees : JogStep;
+        if (!_machineState.TryJog(axis, step * direction, out var next))
         {
             var message = _machineState.IsEmergencyStopActive
                 ? (_arabic ? "إيقاف الطوارئ الافتراضي مفعل. أعد الضبط أولاً." : "Simulated E-STOP is active. Reset it first.")
@@ -205,7 +218,10 @@ public partial class MainWindow : Window
     private void SaveSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         _settings.Ui.Language = _arabic ? "ar" : "en";
-        _settings.Simulation.JogStepMm = JogStep;
+        _settings.Simulation.JogStepMm = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
+            ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
+            : JogStep;
+        _settings.Simulation.JogStepDegrees = JogStep;
         if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
             _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
 
@@ -226,6 +242,18 @@ public partial class MainWindow : Window
         SetStatus(result.BackupPath is null
             ? (_arabic ? "تم حفظ الإعدادات في ملف المستخدم." : "Settings saved to your user profile.")
             : (_arabic ? "تم حفظ الإعدادات وإنشاء نسخة احتياطية." : "Settings saved; previous settings were backed up."));
+    }
+
+    private void JogStepCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized)
+            return;
+
+        _settings.Simulation.JogStepMm = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
+            ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
+            : JogStep;
+        _settings.Simulation.JogStepDegrees = JogStep;
+        UpdateSimulationReadout();
     }
 
     private void LanguageButton_Click(object sender, RoutedEventArgs e)
@@ -260,16 +288,29 @@ public partial class MainWindow : Window
 
     private void UpdateDro()
     {
-        XValue.Text = ReadAxis(AxisId.X);
-        YValue.Text = ReadAxis(AxisId.Y);
-        ZValue.Text = ReadAxis(AxisId.Z);
-        AValue.Text = ReadAxis(AxisId.A);
+        var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
+        XValue.Text = ReadAxis(AxisId.X, linearUnit);
+        YValue.Text = ReadAxis(AxisId.Y, linearUnit);
+        ZValue.Text = ReadAxis(AxisId.Z, linearUnit);
+        AValue.Text = ReadAxis(AxisId.A, "°");
     }
 
-    private string ReadAxis(AxisId axis) =>
+    private string ReadAxis(AxisId axis, string suffix) =>
         _machineState.Axes.TryGetValue(axis, out var state)
-            ? state.Position.ToString("F3", CultureInfo.InvariantCulture)
+            ? state.Position.ToString("F3", CultureInfo.InvariantCulture) + suffix
             : "—";
+
+    private void UpdateSimulationReadout()
+    {
+        var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
+            ? "inch" : "mm";
+        JogStepLabel.Text = _arabic
+            ? $"خطوة التحريك ({(linearUnit == "inch" ? "إنش" : "مم")} / درجات للمحور A)"
+            : $"Jog step ({linearUnit} / degrees for A)";
+        SimulationReadout.Text = _arabic
+            ? $"خطوة التحريك: {JogStep:F3} {(linearUnit == "inch" ? "إنش" : "مم")} | المحور A بالدرجات | محاكاة فقط"
+            : $"Jog step: {JogStep:F3} {linearUnit} | A axis in degrees | simulation only";
+    }
 
     private void SetStatus(string message) => StatusText.Text = message;
 
@@ -284,7 +325,7 @@ public partial class MainWindow : Window
         BoardLabel.Text = _arabic ? "لوحة التحكم" : "Control board";
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "Digital Readout (DRO)";
         ControlHeading.Text = _arabic ? "أدوات التحكم" : "Machine controls";
-        JogStepLabel.Text = _arabic ? "خطوة التحريك (مم)" : "Jog step (mm)";
+        UpdateSimulationReadout();
         ZeroButton.Content = _arabic ? "تصفير إحداثيات المحاكاة" : "Zero simulated coordinates";
         ResetEStopButton.Content = _arabic ? "إعادة ضبط الطوارئ (محاكاة)" : "Reset E-STOP (simulation)";
         SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
@@ -292,9 +333,7 @@ public partial class MainWindow : Window
         SafetyNote.Text = _arabic
             ? "لا يوجد اتصال عتادي أو إرسال نبضات للمحركات في هذه النسخة."
             : "No hardware connection or motor pulses are possible in this build.";
-        SimulationReadout.Text = _arabic
-            ? $"خطوة التحريك: {JogStep:F3} مم | إحداثيات محاكاة فقط"
-            : $"Jog step: {JogStep:F3} mm | Simulated coordinates only";
+
         FooterText.Text = _arabic
             ? "JANDALI CNC 4 AXIS | الإصدار التأسيسي 0.1.0 | محاكاة فقط"
             : "JANDALI CNC 4 AXIS | Foundation build 0.1.0 | Simulation only";
