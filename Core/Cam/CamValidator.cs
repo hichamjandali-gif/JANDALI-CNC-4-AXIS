@@ -15,7 +15,7 @@ public static class CamValidator
             return new CamValidationResult(new[] { "Project is required." });
 
         var hasEnabledOperations = project.Operations?.Any(operation => operation is not null && operation.Enabled) == true;
-        if (!hasEnabledOperations && project.Cam is null && project.Stock is null)
+        if (!hasEnabledOperations && project.Cam is null && project.Stock is null && (project.Tools is null || project.Tools.Count == 0))
             return new CamValidationResult(errors);
 
         if (project.Stock is null)
