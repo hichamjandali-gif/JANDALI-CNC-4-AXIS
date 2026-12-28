@@ -21,9 +21,14 @@
   "simulation": {
     "enabled": true,
     "jogStepMm": 1.0,
+    "jogStepDegrees": 1.0,
     "softLimitsMm": {
       "minimum": -1000.0,
       "maximum": 1000.0
+    },
+    "softLimitsDegrees": {
+      "minimum": -360.0,
+      "maximum": 360.0
     }
   },
   "safety": {
