@@ -168,8 +168,8 @@ public partial class ToolpathSimulationWindow : Window
         PreviewCanvas.Children.Clear();
         var stock = _project.Stock;
         var cam = _project.Cam;
-        if (stock?.Length is not double length || stock.Width is not double width ||
-            cam?.WorkOriginX is not double ox || cam.WorkOriginY is not double oy) return;
+        if (stock is null || stock.Length is not double length || stock.Width is not double width ||
+            cam is null || cam.WorkOriginX is not double ox || cam.WorkOriginY is not double oy) return;
         var w = PreviewCanvas.ActualWidth;
         var h = PreviewCanvas.ActualHeight;
         if (w < 20 || h < 20 || length <= 0 || width <= 0) return;
@@ -178,14 +178,15 @@ public partial class ToolpathSimulationWindow : Window
         var top = (h - width * scale) / 2;
         Point Screen(ToolpathPosition p) => new(left + (p.X - ox) * scale, top + (width - (p.Y - oy)) * scale);
 
-        PreviewCanvas.Children.Add(new Rectangle
+        var stockOutline = new Rectangle
         {
             Width = length * scale, Height = width * scale,
             Stroke = Brushes.WhiteSmoke, StrokeThickness = 2,
             Fill = new SolidColorBrush(Color.FromArgb(22, 148, 163, 184))
-        });
-        Canvas.SetLeft(PreviewCanvas.Children[^1], left);
-        Canvas.SetTop(PreviewCanvas.Children[^1], top);
+        };
+        Canvas.SetLeft(stockOutline, left);
+        Canvas.SetTop(stockOutline, top);
+        PreviewCanvas.Children.Add(stockOutline);
 
         var origin = new Ellipse { Width = 9, Height = 9, Fill = Brushes.LimeGreen };
         Canvas.SetLeft(origin, left - 4.5); Canvas.SetTop(origin, top + width * scale - 4.5);
