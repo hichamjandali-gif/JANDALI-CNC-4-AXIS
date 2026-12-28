@@ -27,7 +27,7 @@ Each `tools[]` record additionally stores:
 - `spindleSpeedRpm`
 - `maxStepDown`, `maxStepOver`
 
-Geometry type must be one of `EndMill`, `BallNose`, `Drill`, or `FaceMill`. Enabled operations require valid positive cutting length, feed, plunge, RPM, max step-down and max step-over. Max step-down cannot exceed cutting length; max step-over cannot exceed diameter.
+Geometry type must be one of `EndMill`, `BallNose`, `Drill`, or `FaceMill`. Enabled operations require valid positive cutting length, feed, plunge, RPM and max step-down. Profile, Pocket and Facing tools additionally require max step-over; a Drill tool does not require lateral step-over. Max step-down cannot exceed cutting length; max step-over cannot exceed diameter.
 
 ### Operation additions
 
@@ -49,4 +49,4 @@ Phase 9 stores and validates CAM setup/operation data and provides deterministic
 
 ## Unit conversion
 
-When project units change between mm and inch, geometry, stock, work-origin coordinates, safe heights, tool dimensions, linear feed/plunge rates, and operation depth/pass dimensions are scaled. Spindle RPM and opaque operation parameter maps are retained unchanged. Opaque parameters remain unchanged because their dimensional meaning is not typed yet.
+When project units change between mm and inch, a converted project copy is built and validated before replacing the active project, so a failed conversion leaves the source unchanged. Geometry, stock, work-origin coordinates, safe heights, tool dimensions, linear feed/plunge rates, and operation depth/pass dimensions are scaled. Spindle RPM and opaque operation parameter maps are retained unchanged. Opaque parameters remain unchanged because their dimensional meaning is not typed yet.
