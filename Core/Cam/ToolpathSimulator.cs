@@ -288,9 +288,39 @@ public static class ToolpathSimulator
         var maxY = Math.Max(from.Y, to.Y) + radius;
         var overlapsStockZ = Math.Min(from.Z, to.Z) <= oz + Epsilon &&
             Math.Max(from.Z, to.Z) >= oz - height - Epsilon;
+        var overlapsStockXY = maxX > ox && minX < ox + length && maxY > oy && minY < oy + width;
         if (overlapsStockZ && (minX < ox - Epsilon || maxX > ox + length + Epsilon ||
             minY < oy - Epsilon || maxY > oy + width + Epsilon))
             findings.Add(new(SimulationSeverity.Error, "SWEPT_CUTTER_OUTSIDE_STOCK", "Interpolated cutter swept volume crosses the stock XY boundary.", operationId, segment));
+
+        if (kind == ToolpathMoveKind.Rapid && overlapsStockZ && overlapsStockXY)
+            findings.Add(new(SimulationSeverity.Error, "RAPID_THROUGH_STOCK", "Rapid segment swept volume intersects the stock.", operationId, segment));
+
+        if (kind is ToolpathMoveKind.Cutting or ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut)
+        {
+            var maximumDepth = oz - Math.Min(from.Z, to.Z);
+            if (maximumDepth > fluteLength + Epsilon)
+                findings.Add(new(SimulationSeverity.Error, "FLUTE_LENGTH_EXCEEDED", "Interpolated cutting segment exceeds the configured flute length.", operationId, segment));
+            if (maximumDepth > height + Epsilon)
+                findings.Add(new(SimulationSeverity.Error, "STOCK_DEPTH_EXCEEDED", "Interpolated cutting segment penetrates below the stock bottom.", operationId, segment));
+        }
+
+        if (options.HolderDiameter is double holderDiameter && options.HolderLength is double holderLength &&
+            options.ToolStickout is double stickout)
+        {
+            var holderRadius = holderDiameter / 2;
+            var holderMinX = Math.Min(from.X, to.X) - holderRadius;
+            var holderMaxX = Math.Max(from.X, to.X) + holderRadius;
+            var holderMinY = Math.Min(from.Y, to.Y) - holderRadius;
+            var holderMaxY = Math.Max(from.Y, to.Y) + holderRadius;
+            var holderBottomMin = Math.Min(from.Z, to.Z) + stickout;
+            var holderTopMax = Math.Max(from.Z, to.Z) + stickout + holderLength;
+            var holderOverlapsStockZ = holderBottomMin < oz - Epsilon && holderTopMax > oz - height + Epsilon;
+            var holderOverlapsStockXY = holderMaxX > ox && holderMinX < ox + length &&
+                holderMaxY > oy && holderMinY < oy + width;
+            if (holderOverlapsStockZ && holderOverlapsStockXY)
+                findings.Add(new(SimulationSeverity.Error, "HOLDER_COLLISION", "Swept holder/collet envelope intersects the stock volume.", operationId, segment));
+        }
 
         var samples = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(to.X-from.X,2) +
             Math.Pow(to.Y-from.Y,2) + Math.Pow(to.Z-from.Z,2)) / options.MaximumInterpolationStep));
