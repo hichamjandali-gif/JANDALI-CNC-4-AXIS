@@ -147,4 +147,116 @@ public sealed class CoreModelTests
         Assert.Contains(result.Errors, error => error.Contains("not found"));
     }
 
+
+    [Fact]
+    public void BoardProfileValidator_AcceptsValidProfileButKeepsHardwareMotionDisabled()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "test-board",
+          "displayName": { "en": "Test Board", "ar": "لوحة اختبار" },
+          "connection": { "type": "Serial", "status": "profile_only_not_connected" },
+          "controller": { "supportedAxes": ["X", "Y", "Z"] },
+          "pins": {
+            "axes": {
+              "X": { "step": "D2", "dir": "D5" },
+              "Y": { "step": "D3", "dir": "D6" },
+              "Z": { "step": "D4", "dir": "D7" }
+            }
+          },
+          "safety": { "motionEnabled": false }
+        }
+        """;
+
+        var result = BoardProfileValidator.Validate(json);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(BoardProfileReadiness.Unverified, result.Profile!.Readiness);
+        Assert.False(result.HardwareMotionAllowed);
+        Assert.False(result.Profile.HardwareMotionAllowed);
+    }
+
+    [Fact]
+    public void BoardProfileValidator_AcceptsIncompletePinMapAsProfileOnly()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "template-board",
+          "displayName": { "en": "Template", "ar": "قالب" },
+          "connection": { "type": "USB", "status": "profile_only_no_plugin" },
+          "controller": { "supportedAxes": ["X", "Y", "Z", "A"] },
+          "pins": {
+            "axes": {
+              "X": { "step": null, "dir": null },
+              "Y": { "step": null, "dir": null },
+              "Z": { "step": null, "dir": null },
+              "A": { "step": null, "dir": null }
+            }
+          },
+          "safety": { "motionEnabled": false }
+        }
+        """;
+
+        var result = BoardProfileValidator.Validate(json);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(BoardProfileReadiness.Incomplete, result.Profile!.Readiness);
+        Assert.False(result.HardwareMotionAllowed);
+    }
+
+    [Fact]
+    public void BoardProfileValidator_RejectsHardwareMotionEnabled()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "unsafe",
+          "displayName": { "en": "Unsafe", "ar": "غير آمن" },
+          "connection": { "type": "Serial", "status": "verified" },
+          "controller": { "supportedAxes": ["X"] },
+          "pins": { "axes": { "X": { "step": 2, "dir": 5 } } },
+          "safety": { "motionEnabled": true }
+        }
+        """;
+
+        var result = BoardProfileValidator.Validate(json);
+
+        Assert.False(result.IsValid);
+        Assert.False(result.HardwareMotionAllowed);
+        Assert.Contains(result.Errors, error => error.Contains("motionEnabled"));
+    }
+
+    [Fact]
+    public void BoardProfileValidator_RejectsUnknownAndDuplicateAxes()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "bad-axes",
+          "displayName": { "en": "Bad axes", "ar": "محاور خاطئة" },
+          "connection": { "type": "Serial", "status": "profile_only" },
+          "controller": { "supportedAxes": ["X", "Q", "X"] },
+          "pins": { "axes": { "X": { "step": 2, "dir": 5 } } },
+          "safety": { "motionEnabled": false }
+        }
+        """;
+
+        var result = BoardProfileValidator.Validate(json);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("Unknown supported axis"));
+        Assert.Contains(result.Errors, error => error.Contains("Duplicate supported axis"));
+    }
+
+    [Fact]
+    public void BoardProfileValidator_RejectsMalformedJson()
+    {
+        var result = BoardProfileValidator.Validate("{ broken");
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("JSON is invalid"));
+    }
+
 }
