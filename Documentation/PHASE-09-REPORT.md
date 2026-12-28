@@ -24,7 +24,7 @@ Each tool stores:
 - Feed rate, plunge rate, spindle RPM.
 - Maximum axial step-down and radial step-over.
 
-Enabled CAM operations require complete positive feed/plunge rates, spindle RPM, cutting length, maximum step-down and maximum step-over. Step-over cannot exceed tool diameter; maximum step-down cannot exceed cutting length. Drill geometry requires an explicit positive tip angle.
+Enabled CAM operations require complete positive feed/plunge rates, spindle RPM, cutting length and maximum step-down. Profile, Pocket and Facing operations additionally require a maximum step-over; Drilling does not use a lateral step-over limit. Step-over cannot exceed tool diameter; maximum step-down cannot exceed cutting length. Drill geometry requires an explicit positive tip angle.
 
 Linear dimensions and feed rates use the project units (mm/min or inch/min); spindle speed remains RPM.
 
