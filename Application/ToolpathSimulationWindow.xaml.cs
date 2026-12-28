@@ -114,7 +114,7 @@ public partial class ToolpathSimulationWindow : Window
             !TryLimits(AMinBox, AMaxBox, "A", out var a) ||
             !TryOptional(HolderDiameterBox, out var holderDiameter) ||
             !TryOptional(HolderLengthBox, out var holderLength) ||
-            !TryOptional(HolderOffsetBox, out var holderOffset) ||
+            !TryOptional(ToolStickoutBox, out var holderOffset) ||
             !TryPositive(RapidRateBox, out var rapidRate))
         {
             MessageBox.Show(this, _arabic ? "تحقق من القيم الرقمية. يجب إدخال الحدين معاً لكل محور." :
