@@ -11,17 +11,19 @@ public sealed class ProjectStoreTests
     {
         var tool = new ProjectTool
         {
-            Name = "6 mm End Mill", Type = "EndMill", Diameter = 6, Flutes = 2, CuttingLength = 18
+            Name = "6 mm End Mill", Type = "EndMill", Diameter = 6, Flutes = 2, CuttingLength = 18,
+            FeedRate = 600, PlungeRate = 180, SpindleSpeedRpm = 12000, MaxStepDown = 2, MaxStepOver = 3
         };
         var project = new ProjectDocument
         {
             Units = "inch",
             Grid = new ProjectGridSettings { Visible = false, Snap = true, Spacing = 0.125 },
             Stock = new ProjectStock { Material = "Aluminium", Length = 4, Width = 2, Height = 0.5 },
+            Cam = new JandaliCnc4Axis.Core.Cam.CamSetup { WorkOriginX = 0, WorkOriginY = 0, WorkOriginZ = 0, ClearanceHeight = 5, SafeHeight = 10 },
             Tools = new List<ProjectTool> { tool },
             Operations = new List<ProjectOperation>
             {
-                new() { Name = "Roughing", Type = "Pocket", ToolId = tool.Id, Parameters = new() { ["stepOver"] = 0.4, ["depth"] = 0.25 } }
+                new() { Name = "Roughing", Type = "Pocket", ToolId = tool.Id, Depth = 0.25, StepDown = 0.1, StepOver = 0.4, Order = 1, Parameters = new() { ["stepOver"] = 0.4, ["depth"] = 0.25 } }
             },
             Shapes = new List<DrawingShape>
             {
@@ -46,6 +48,11 @@ public sealed class ProjectStoreTests
         Assert.False(loaded.Project.Grid.Visible);
         Assert.Equal(0.125, loaded.Project.Grid.Spacing);
         Assert.Equal("Aluminium", loaded.Project.Stock!.Material);
+        Assert.Equal(0, loaded.Project.Cam!.WorkOriginX);
+        Assert.Equal(10, loaded.Project.Cam.SafeHeight);
+        Assert.Equal(600, loaded.Project.Tools[0].FeedRate);
+        Assert.Equal(12000, loaded.Project.Tools[0].SpindleSpeedRpm);
+        Assert.Equal(0.1, loaded.Project.Operations[0].StepDown);
         Assert.Single(loaded.Project.Tools);
         Assert.Equal(1, loaded.Project.Operations.Count);
         Assert.Equal(tool.Id, loaded.Project.Operations[0].ToolId);
