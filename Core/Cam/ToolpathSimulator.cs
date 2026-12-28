@@ -252,8 +252,10 @@ public static class ToolpathSimulator
         var maxX = Math.Max(from.X, to.X) + radius;
         var minY = Math.Min(from.Y, to.Y) - radius;
         var maxY = Math.Max(from.Y, to.Y) + radius;
-        if (minX < ox - Epsilon || maxX > ox + length + Epsilon ||
-            minY < oy - Epsilon || maxY > oy + width + Epsilon)
+        var overlapsStockZ = Math.Min(from.Z, to.Z) <= oz + Epsilon &&
+            Math.Max(from.Z, to.Z) >= oz - height - Epsilon;
+        if (overlapsStockZ && (minX < ox - Epsilon || maxX > ox + length + Epsilon ||
+            minY < oy - Epsilon || maxY > oy + width + Epsilon))
             findings.Add(new(SimulationSeverity.Error, "SWEPT_CUTTER_OUTSIDE_STOCK", "Interpolated cutter swept volume crosses the stock XY boundary.", operationId, segment));
 
         var samples = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(to.X-from.X,2) +
