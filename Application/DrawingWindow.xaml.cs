@@ -8,7 +8,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using JandaliCnc4Axis.Application.CamSetupWindow;
 using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Drawing;
 using JandaliCnc4Axis.Core.Projects;
@@ -447,7 +446,7 @@ public partial class DrawingWindow : Window
             return;
         }
 
-        var window = new CamSetupWindow(workingCopy, _arabic) { Owner = this };
+        var window = new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic) { Owner = this };
         if (window.ShowDialog() != true) return;
         _project.Stock = workingCopy.Stock;
         _project.Cam = workingCopy.Cam;
