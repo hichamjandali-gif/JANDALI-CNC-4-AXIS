@@ -25,7 +25,7 @@ public sealed class ToolpathSimulationOptions
     public double MaximumRotaryInterpolationDegrees { get; init; } = 1;
     public double? HolderDiameter { get; init; }
     public double? HolderLength { get; init; }
-    public double? HolderStartAfterFlute { get; init; }
+    public double? ToolStickout { get; init; }
     public SimulationAxisLimits? XLimits { get; init; }
     public SimulationAxisLimits? YLimits { get; init; }
     public SimulationAxisLimits? ZLimits { get; init; }
@@ -90,13 +90,17 @@ public static class ToolpathSimulator
         var tools = project.Tools.ToDictionary(t => t.Id);
         var operations = project.Operations.ToDictionary(o => o.Id);
         if (!IsValidOptionalPositive(options.HolderDiameter) || !IsValidOptionalPositive(options.HolderLength) ||
-            !IsValidOptionalNonNegative(options.HolderStartAfterFlute))
+            !IsValidOptionalPositive(options.ToolStickout))
         {
             findings.Add(new(SimulationSeverity.Error, "INVALID_HOLDER_GEOMETRY", "Holder dimensions must be finite and positive; holder offset must be finite and non-negative."));
             return Result();
         }
         if (options.HolderDiameter.HasValue != options.HolderLength.HasValue)
             findings.Add(new(SimulationSeverity.Error, "INCOMPLETE_HOLDER_GEOMETRY", "Holder diameter and length must be supplied together."));
+        if (options.HolderDiameter.HasValue && !options.ToolStickout.HasValue)
+            findings.Add(new(SimulationSeverity.Error, "TOOL_STICKOUT_REQUIRED", "Explicit tool stickout is required when holder geometry is supplied."));
+        if (!options.HolderDiameter.HasValue && options.ToolStickout.HasValue)
+            findings.Add(new(SimulationSeverity.Warning, "HOLDER_NOT_DEFINED", "Tool stickout is set but holder geometry is missing; holder collision cannot be verified."));
         if (!options.HolderDiameter.HasValue)
             findings.Add(new(SimulationSeverity.Warning, "HOLDER_NOT_DEFINED", "Holder/collet collision cannot be verified because holder diameter and length were not supplied."));
         CheckLimitConfiguration(options, findings, toolpaths.Any(p => p.Moves.Any(m => m.Position.A.HasValue)));
@@ -116,6 +120,8 @@ public static class ToolpathSimulator
                 continue;
             }
 
+            if (options.ToolStickout is double stickout && stickout + Epsilon < fluteLength)
+                findings.Add(new(SimulationSeverity.Error, "TOOL_STICKOUT_SHORTER_THAN_FLUTE", "Tool stickout cannot be shorter than the configured cutting/flute length.", path.OperationId));
             var radius = tool.Diameter / 2;
             for (var i = 0; i < path.Moves.Count; i++)
             {
@@ -236,7 +242,7 @@ public static class ToolpathSimulator
         }
         if (options.HolderDiameter is double holderDiameter && options.HolderLength is double holderLength)
         {
-            var holderBottom = p.Z + fluteLength + (options.HolderStartAfterFlute ?? 0);
+            var holderBottom = p.Z + (options.ToolStickout ?? fluteLength);
             var holderTop = holderBottom + holderLength;
             var holderOverlapsStockZ = holderBottom < oz - Epsilon && holderTop > oz - height + Epsilon;
             var holderOverlapsXY = p.X + holderDiameter / 2 > minX && p.X - holderDiameter / 2 < maxX &&
