@@ -147,8 +147,9 @@ public partial class CamSetupWindow : Window
 
     private void AddTool_Click(object sender, RoutedEventArgs e)
     {
+        var error = string.Empty;
         var name = ToolNameBox.Text.Trim();
-        if (name.Length == 0 || !TryNumber(ToolDiameterBox.Text, "Diameter", out var diameter, out var error) ||
+        if (name.Length == 0 || !TryNumber(ToolDiameterBox.Text, "Diameter", out var diameter, out error) ||
             !int.TryParse(ToolFlutesBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var flutes) ||
             !TryNumber(FeedRateBox.Text, "Feed rate", out var feed, out error) ||
             !TryNumber(PlungeRateBox.Text, "Plunge rate", out var plunge, out error) ||
@@ -209,6 +210,7 @@ public partial class CamSetupWindow : Window
 
     private void AddOperation_Click(object sender, RoutedEventArgs e)
     {
+        var error = string.Empty;
         if (string.IsNullOrWhiteSpace(OperationNameBox.Text) ||
             OperationToolCombo.SelectedItem is not ProjectTool tool ||
             !TryNumber(DepthBox.Text, "Depth", out var depth, out var error) ||
