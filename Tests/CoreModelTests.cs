@@ -81,4 +81,70 @@ public sealed class CoreModelTests
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error => error.Contains("Hardware motion"));
     }
+
+    [Fact]
+    public void SettingsLoader_LoadsAndValidatesCurrentJsonShape()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "application": { "name": "JANDALI CNC 4 AXIS", "version": "0.1.0", "target": "Windows 10/11" },
+          "ui": { "language": "en", "theme": "dark" },
+          "machine": { "units": "mm", "activeAxes": ["X", "Y", "Z", "A"], "preparedAxes": ["X", "Y", "Z", "A", "B"] },
+          "controller": { "selectedProfile": "GRBL.json", "hardwareMotionEnabled": false },
+          "simulation": { "enabled": true, "jogStepMm": 1.0, "softLimitsMm": { "minimum": -1000.0, "maximum": 1000.0 } },
+          "safety": { "requireExternalHardwiredEStop": true, "allowMotionWithoutVerifiedProfile": false }
+        }
+        """;
+
+        var result = SettingsLoader.LoadFromJson(json);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("GRBL.json", result.Settings!.Controller.SelectedProfile);
+        Assert.False(result.Settings.Controller.HardwareMotionEnabled);
+    }
+
+    [Fact]
+    public void SettingsLoader_ReportsMalformedJson()
+    {
+        var result = SettingsLoader.LoadFromJson("{ invalid json");
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Settings);
+        Assert.Contains(result.Errors, error => error.Contains("JSON is invalid"));
+    }
+
+    [Fact]
+    public void SettingsLoader_RejectsUnsafeSettingsInsteadOfReturningThem()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "ui": { "language": "en" },
+          "machine": { "units": "mm", "activeAxes": ["X"], "preparedAxes": ["X"] },
+          "controller": { "hardwareMotionEnabled": true },
+          "simulation": { "enabled": true, "jogStepMm": 1, "softLimitsMm": { "minimum": -10, "maximum": 10 } },
+          "safety": { "requireExternalHardwiredEStop": true, "allowMotionWithoutVerifiedProfile": false }
+        }
+        """;
+
+        var result = SettingsLoader.LoadFromJson(json);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Settings);
+        Assert.Contains(result.Errors, error => error.Contains("Hardware motion"));
+    }
+
+    [Fact]
+    public void SettingsLoader_ReportsMissingFileWithoutCreatingIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+
+        var result = SettingsLoader.LoadFromFile(path);
+
+        Assert.False(result.IsSuccess);
+        Assert.False(File.Exists(path));
+        Assert.Contains(result.Errors, error => error.Contains("not found"));
+    }
+
 }
