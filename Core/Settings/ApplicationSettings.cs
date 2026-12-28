@@ -41,6 +41,7 @@ public sealed class SimulationSettings
 {
     public bool Enabled { get; set; } = true;
     public double JogStepMm { get; set; } = 1.0;
+    public double JogStepDegrees { get; set; } = 1.0;
     public SoftLimitSettings SoftLimitsMm { get; set; } = new();
 }
 
