@@ -276,6 +276,28 @@ public sealed class CoreModelTests
         Assert.Contains(result.Errors, error => error.Contains("Duplicate supported axis"));
     }
 
+
+    [Fact]
+    public void BoardProfileValidator_RejectsInvalidPinValueTypes()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "invalid-pin",
+          "displayName": { "en": "Invalid pin", "ar": "دبوس غير صالح" },
+          "connection": { "type": "LPT", "status": "profile_only" },
+          "controller": { "supportedAxes": ["X"] },
+          "pins": { "axes": { "X": { "step": true, "dir": -2 } } },
+          "safety": { "motionEnabled": false }
+        }
+        """;
+
+        var result = BoardProfileValidator.Validate(json);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("step/dir pins must be strings"));
+    }
+
     [Fact]
     public void BoardProfileValidator_RejectsMalformedJson()
     {
