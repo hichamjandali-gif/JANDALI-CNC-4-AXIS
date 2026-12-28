@@ -213,7 +213,7 @@ public partial class CamSetupWindow : Window
         var error = string.Empty;
         if (string.IsNullOrWhiteSpace(OperationNameBox.Text) ||
             OperationToolCombo.SelectedItem is not ProjectTool tool ||
-            !TryNumber(DepthBox.Text, "Depth", out var depth, out var error) ||
+            !TryNumber(DepthBox.Text, "Depth", out var depth, out error) ||
             !TryNumber(StepDownBox.Text, "Step-down", out var stepDown, out error))
         {
             ShowError(error.Length == 0 ? "Enter an operation name, select a tool, and enter depth and step-down." : error);
