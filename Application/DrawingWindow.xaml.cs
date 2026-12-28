@@ -1,0 +1,290 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using JandaliCnc4Axis.Core.Drawing;
+
+namespace JandaliCnc4Axis.Application.DrawingWindow;
+
+public partial class DrawingWindow : Window
+{
+    private enum Tool { Select, Line, Rectangle, Circle, Arc, Pan }
+    private readonly DrawingDocument _document = new();
+    private readonly ViewportTransform _viewport = new();
+    private Tool _tool = Tool.Select;
+    private Point2D? _dragStart;
+    private Point2D? _lastScreen;
+    private Guid? _selectedId;
+    private DrawingShape? _preview;
+    private DrawingShape? _movingPreview;
+    private bool _moving;
+    private bool _panning;
+
+    public DrawingWindow()
+    {
+        InitializeComponent();
+        RenderScene();
+    }
+
+    private double GridSpacing => GridSpacingCombo.SelectedItem is ComboBoxItem item &&
+        double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0
+            ? value : 5;
+
+    private Point2D ToWorld(Point screen) =>
+        _viewport.ScreenToWorld(new Point2D(screen.X, screen.Y), DrawingSurface.ActualWidth, DrawingSurface.ActualHeight);
+
+    private Point2D Snap(Point2D point) => SnapEngine.SnapToGrid(point, GridSpacing, SnapCheck.IsChecked == true);
+
+    private void SetTool(Tool tool)
+    {
+        _tool = tool;
+        _preview = null;
+        _movingPreview = null;
+        _moving = false;
+        _panning = false;
+        DrawingSurface.Cursor = tool == Tool.Pan ? Cursors.Hand : tool == Tool.Select ? Cursors.Arrow : Cursors.Cross;
+        StatusText.Text = $"Tool: {tool} | Grid {GridSpacing:0.###} mm | simulation/drawing only";
+        RenderScene();
+    }
+
+    private void SelectTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Select);
+    private void LineTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Line);
+    private void RectangleTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Rectangle);
+    private void CircleTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Circle);
+    private void ArcTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Arc);
+    private void PanTool_Click(object sender, RoutedEventArgs e) => SetTool(Tool.Pan);
+
+    private void DrawingSurface_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        DrawingSurface.Focus();
+        var screen = e.GetPosition(DrawingSurface);
+        var world = Snap(ToWorld(screen));
+        if (e.ChangedButton == MouseButton.Right || _tool == Tool.Pan)
+        {
+            _panning = true;
+            _lastScreen = new Point2D(screen.X, screen.Y);
+            DrawingSurface.CaptureMouse();
+            return;
+        }
+
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (_tool == Tool.Select)
+        {
+            var hit = _document.Shapes.Reverse().FirstOrDefault(shape => shape.HitTest(world, 7 / _viewport.Scale));
+            _selectedId = hit?.Id;
+            _moving = hit is not null;
+            _dragStart = world;
+            _movingPreview = hit;
+            DrawingSurface.CaptureMouse();
+            RenderScene();
+            return;
+        }
+
+        if (_tool is Tool.Line or Tool.Rectangle or Tool.Circle or Tool.Arc)
+        {
+            _dragStart = world;
+            _preview = DrawingShape.Create(ToShapeType(_tool), world,
+                new Point2D(world.X + 0.0001, world.Y + 0.0001));
+            DrawingSurface.CaptureMouse();
+        }
+    }
+
+    private void DrawingSurface_MouseMove(object sender, MouseEventArgs e)
+    {
+        var screen = e.GetPosition(DrawingSurface);
+        var world = Snap(ToWorld(screen));
+        if (_panning && _lastScreen is Point2D last)
+        {
+            _viewport.Pan(new Point2D(screen.X - last.X, screen.Y - last.Y));
+            _lastScreen = new Point2D(screen.X, screen.Y);
+            RenderScene();
+        }
+        else if (_moving && _dragStart is Point2D origin && _selectedId is Guid id)
+        {
+            var original = _document.Shapes.FirstOrDefault(shape => shape.Id == id);
+            if (original is not null)
+                _movingPreview = original.Move(world - origin);
+            RenderScene();
+        }
+        else if (_preview is not null && _dragStart is Point2D start)
+        {
+            _preview = DrawingShape.Create(_preview.Type, start, world);
+            RenderScene();
+        }
+        StatusText.Text = $"X: {world.X.ToString("0.###", CultureInfo.InvariantCulture)} mm   Y: {world.Y.ToString("0.###", CultureInfo.InvariantCulture)} mm   | {_document.Shapes.Count} objects";
+    }
+
+    private void DrawingSurface_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Right || _panning)
+        {
+            _panning = false;
+            DrawingSurface.ReleaseMouseCapture();
+            return;
+        }
+        if (e.ChangedButton != MouseButton.Left) return;
+
+        if (_moving && _dragStart is Point2D origin && _selectedId is Guid id)
+        {
+            var end = Snap(ToWorld(e.GetPosition(DrawingSurface)));
+            var delta = end - origin;
+            if (delta.X != 0 || delta.Y != 0) _document.Move(id, delta);
+            _moving = false;
+            _movingPreview = null;
+        }
+        else if (_preview is DrawingShape preview)
+        {
+            var end = Snap(ToWorld(e.GetPosition(DrawingSurface)));
+            var completed = DrawingShape.Create(preview.Type, preview.Start, end);
+            if (completed.Start.DistanceTo(completed.End) > 0.001)
+                _document.Add(completed);
+            _preview = null;
+        }
+        _dragStart = null;
+        DrawingSurface.ReleaseMouseCapture();
+        RenderScene();
+    }
+
+    private void DrawingSurface_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var point = e.GetPosition(DrawingSurface);
+        _viewport.ZoomAt(new Point2D(point.X, point.Y), e.Delta > 0 ? 1.15 : 1 / 1.15,
+            DrawingSurface.ActualWidth, DrawingSurface.ActualHeight);
+        RenderScene();
+    }
+
+    private void DrawingSurface_SizeChanged(object sender, SizeChangedEventArgs e) => RenderScene();
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_document.Undo()) _selectedId = null;
+        RenderScene();
+    }
+
+    private void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_document.Redo()) _selectedId = null;
+        RenderScene();
+    }
+
+    private void Rotate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedId is Guid id) _document.Rotate(id, 15);
+        RenderScene();
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedId is Guid id) _document.Remove(id);
+        _selectedId = null;
+        RenderScene();
+    }
+
+    private void ResetView_Click(object sender, RoutedEventArgs e)
+    {
+        _viewport.Reset();
+        RenderScene();
+    }
+
+    private static DrawingShapeType ToShapeType(Tool tool) => tool switch
+    {
+        Tool.Line => DrawingShapeType.Line,
+        Tool.Rectangle => DrawingShapeType.Rectangle,
+        Tool.Circle => DrawingShapeType.Circle,
+        Tool.Arc => DrawingShapeType.Arc,
+        _ => throw new InvalidOperationException("The selected tool does not create geometry.")
+    };
+
+    private Point Screen(Point2D world)
+    {
+        var point = _viewport.WorldToScreen(world, DrawingSurface.ActualWidth, DrawingSurface.ActualHeight);
+        return new Point(point.X, point.Y);
+    }
+
+    private void RenderScene()
+    {
+        if (!IsInitialized || DrawingSurface.ActualWidth <= 0 || DrawingSurface.ActualHeight <= 0) return;
+        DrawingSurface.Children.Clear();
+        DrawGrid();
+        foreach (var shape in _document.Shapes)
+            DrawShape(shape, shape.Id == _selectedId);
+        if (_movingPreview is not null) DrawShape(_movingPreview, true);
+        if (_preview is not null) DrawShape(_preview, false, preview: true);
+    }
+
+    private void DrawGrid()
+    {
+        if (GridCheck.IsChecked != true) return;
+        var spacing = GridSpacing * _viewport.Scale;
+        if (spacing < 5) return;
+        var center = _viewport.WorldToScreen(new Point2D(0, 0), DrawingSurface.ActualWidth, DrawingSurface.ActualHeight);
+        var originX = center.X % spacing;
+        var originY = center.Y % spacing;
+        for (var x = originX; x < DrawingSurface.ActualWidth; x += spacing)
+            DrawingSurface.Children.Add(new Line { X1 = x, X2 = x, Y1 = 0, Y2 = DrawingSurface.ActualHeight, Stroke = new SolidColorBrush(Color.FromArgb(35, 148, 163, 184)), StrokeThickness = 1 });
+        for (var y = originY; y < DrawingSurface.ActualHeight; y += spacing)
+            DrawingSurface.Children.Add(new Line { X1 = 0, X2 = DrawingSurface.ActualWidth, Y1 = y, Y2 = y, Stroke = new SolidColorBrush(Color.FromArgb(35, 148, 163, 184)), StrokeThickness = 1 });
+        var xAxis = new Line { X1 = 0, X2 = DrawingSurface.ActualWidth, Y1 = center.Y, Y2 = center.Y, Stroke = Brushes.DarkGray, StrokeThickness = 1.2 };
+        var yAxis = new Line { X1 = center.X, X2 = center.X, Y1 = 0, Y2 = DrawingSurface.ActualHeight, Stroke = Brushes.DarkGray, StrokeThickness = 1.2 };
+        DrawingSurface.Children.Add(xAxis);
+        DrawingSurface.Children.Add(yAxis);
+    }
+
+    private void DrawShape(DrawingShape shape, bool selected, bool preview = false)
+    {
+        var stroke = selected ? Brushes.Orange : preview ? Brushes.LightGreen : Brushes.DeepSkyBlue;
+        var thickness = selected ? 2.8 : 2;
+        Shape visual;
+        switch (shape.Type)
+        {
+            case DrawingShapeType.Line:
+            {
+                var a = Screen(shape.Start); var b = Screen(shape.End);
+                visual = new Line { X1 = a.X, Y1 = a.Y, X2 = b.X, Y2 = b.Y };
+                break;
+            }
+            case DrawingShapeType.Rectangle:
+            {
+                var a = Screen(shape.Start); var b = Screen(shape.End);
+                var rect = new Rectangle { Width = Math.Abs(b.X - a.X), Height = Math.Abs(b.Y - a.Y), Fill = Brushes.Transparent };
+                Canvas.SetLeft(rect, Math.Min(a.X, b.X)); Canvas.SetTop(rect, Math.Min(a.Y, b.Y));
+                rect.RenderTransformOrigin = new Point(0.5, 0.5);
+                rect.RenderTransform = new RotateTransform(-shape.RotationDegrees);
+                visual = rect;
+                DrawingSurface.Children.Add(rect);
+                rect.Stroke = stroke; rect.StrokeThickness = thickness;
+                return;
+            }
+            case DrawingShapeType.Circle:
+            {
+                var center = Screen(shape.Start); var edge = Screen(shape.End);
+                var radius = center.DistanceTo(edge);
+                var ellipse = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = Brushes.Transparent };
+                Canvas.SetLeft(ellipse, center.X - radius); Canvas.SetTop(ellipse, center.Y - radius);
+                visual = ellipse;
+                break;
+            }
+            case DrawingShapeType.Arc:
+            {
+                var center = Screen(shape.Start); var edge = Screen(shape.End);
+                var radius = center.DistanceTo(edge);
+                var angle = Math.Atan2(edge.Y - center.Y, edge.X - center.X) * 180 / Math.PI - shape.RotationDegrees;
+                var endAngle = (angle + shape.SweepAngleDegrees) * Math.PI / 180;
+                var start = new Point(center.X + radius * Math.Cos(angle * Math.PI / 180), center.Y + radius * Math.Sin(angle * Math.PI / 180));
+                var end = new Point(center.X + radius * Math.Cos(endAngle), center.Y + radius * Math.Sin(endAngle));
+                var geometry = new PathGeometry();
+                var figure = new PathFigure { StartPoint = start, IsClosed = false };
+                figure.Segments.Add(new ArcSegment(end, new Size(radius, radius), 0, shape.SweepAngleDegrees > 180, SweepDirection.Clockwise, true));
+                geometry.Figures.Add(figure);
+                visual = new Path { Data = geometry, Fill = Brushes.Transparent };
+                break;
+            }
+            default: return;
+        }
+        visual.Stroke = stroke;
+        visual.StrokeThickness = thickness;
+        DrawingSurface.Children.Add(visual);
+    }
+}
