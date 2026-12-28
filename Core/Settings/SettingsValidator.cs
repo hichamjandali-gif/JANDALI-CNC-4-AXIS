@@ -23,8 +23,8 @@ public static class SettingsValidator
         {
             if (settings.Machine.Units is not ("mm" or "inch"))
                 errors.Add("Machine units must be 'mm' or 'inch'.");
-            ValidateAxes(settings.Machine.ActiveAxes, "activeAxes", errors);
-            ValidateAxes(settings.Machine.PreparedAxes, "preparedAxes", errors);
+            ValidateAxes(settings.Machine.ActiveAxes, "activeAxes", errors, allowFutureBAxis: false);
+            ValidateAxes(settings.Machine.PreparedAxes, "preparedAxes", errors, allowFutureBAxis: true);
             if (settings.Machine.ActiveAxes is not null && settings.Machine.PreparedAxes is not null)
             {
                 foreach (var axis in settings.Machine.ActiveAxes)
@@ -42,13 +42,20 @@ public static class SettingsValidator
             errors.Add("Simulation section is required.");
         else
         {
+            if (!settings.Simulation.Enabled)
+                errors.Add("Simulation must remain enabled in the Phase 6 safety foundation.");
             if (!double.IsFinite(settings.Simulation.JogStepMm) || settings.Simulation.JogStepMm <= 0)
                 errors.Add("Simulation jogStepMm must be a finite positive number.");
+            if (!double.IsFinite(settings.Simulation.JogStepDegrees) || settings.Simulation.JogStepDegrees <= 0)
+                errors.Add("Simulation jogStepDegrees must be a finite positive number.");
             if (settings.Simulation.SoftLimitsMm is null ||
                 !double.IsFinite(settings.Simulation.SoftLimitsMm.Minimum) ||
                 !double.IsFinite(settings.Simulation.SoftLimitsMm.Maximum) ||
                 settings.Simulation.SoftLimitsMm.Minimum >= settings.Simulation.SoftLimitsMm.Maximum)
                 errors.Add("Simulation soft-limit minimum must be finite and lower than maximum.");
+            else if (settings.Simulation.SoftLimitsMm.Minimum > 0 ||
+                settings.Simulation.SoftLimitsMm.Maximum < 0)
+                errors.Add("Simulation soft limits must include zero for the zero-coordinate operation.");
         }
 
         if (settings.Safety is null)
@@ -64,7 +71,8 @@ public static class SettingsValidator
         return new SettingsValidationResult(errors);
     }
 
-    private static void ValidateAxes(IReadOnlyCollection<string>? axes, string property, ICollection<string> errors)
+    private static void ValidateAxes(IReadOnlyCollection<string>? axes, string property,
+        ICollection<string> errors, bool allowFutureBAxis)
     {
         if (axes is null || axes.Count == 0)
         {
@@ -77,6 +85,8 @@ public static class SettingsValidator
         {
             if (string.IsNullOrWhiteSpace(axis) || !KnownAxes.Contains(axis))
                 errors.Add($"{property} contains an unknown axis '{axis}'.");
+            else if (string.Equals(axis, "B", StringComparison.OrdinalIgnoreCase) && !allowFutureBAxis)
+                errors.Add("B is a prepared future axis and cannot be active in the four-axis Phase 6 UI.");
             else if (!seen.Add(axis))
                 errors.Add($"{property} contains duplicate axis '{axis}'.");
         }
