@@ -280,4 +280,120 @@ public sealed class CoreModelTests
         var grbl = BoardProfileLoader.LoadFromFile(Path.Combine(directory, "GRBL.json"));
         Assert.Equal(new[] { "X", "Y", "Z" }, grbl.Profile!.SupportedAxes);
     }
+
+    [Fact]
+    public void SettingsStore_SaveCreatesFileAndReloadsValidatedSettings()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(directory, "Settings.json");
+        try
+        {
+            var settings = CreateValidSettings();
+            var saved = SettingsStore.SaveToFile(path, settings);
+
+            Assert.True(saved.IsSuccess, string.Join("; ", saved.Errors));
+            Assert.Null(saved.BackupPath);
+            var loaded = SettingsLoader.LoadFromFile(path);
+            Assert.True(loaded.IsSuccess);
+            Assert.Equal("GRBL.json", loaded.Settings!.Controller.SelectedProfile);
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SettingsStore_CreatesBackupAndCanRestoreItAfterCorruption()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(directory, "Settings.json");
+        try
+        {
+            var original = CreateValidSettings();
+            Assert.True(SettingsStore.SaveToFile(path, original).IsSuccess);
+
+            var changed = CreateValidSettings();
+            changed.Ui.Language = "ar";
+            var saved = SettingsStore.SaveToFile(path, changed);
+
+            Assert.True(saved.IsSuccess, string.Join("; ", saved.Errors));
+            Assert.NotNull(saved.BackupPath);
+            Assert.True(File.Exists(saved.BackupPath));
+
+            var backup = SettingsLoader.LoadFromFile(saved.BackupPath);
+            Assert.True(backup.IsSuccess);
+            Assert.Equal("en", backup.Settings!.Ui.Language);
+
+            File.WriteAllText(path, "{ corrupted");
+            var restored = SettingsStore.RestoreBackup(saved.BackupPath, path);
+
+            Assert.True(restored.IsSuccess, string.Join("; ", restored.Errors));
+            var final = SettingsLoader.LoadFromFile(path);
+            Assert.True(final.IsSuccess);
+            Assert.Equal("en", final.Settings!.Ui.Language);
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SettingsStore_RejectsUnsafeSettingsWithoutOverwritingExistingFile()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(directory, "Settings.json");
+        try
+        {
+            Assert.True(SettingsStore.SaveToFile(path, CreateValidSettings()).IsSuccess);
+            var before = File.ReadAllText(path);
+
+            var unsafeSettings = CreateValidSettings();
+            unsafeSettings.Controller.HardwareMotionEnabled = true;
+            var result = SettingsStore.SaveToFile(path, unsafeSettings);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(before, File.ReadAllText(path));
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static ApplicationSettings CreateValidSettings() => new()
+    {
+        SchemaVersion = 1,
+        Application = new ApplicationMetadata
+        {
+            Name = "JANDALI CNC 4 AXIS",
+            Version = "0.1.0",
+            Target = "Windows 10/11"
+        },
+        Ui = new UiSettings { Language = "en", Theme = "dark" },
+        Machine = new MachineSettings
+        {
+            Units = "mm",
+            ActiveAxes = new() { "X", "Y", "Z", "A" },
+            PreparedAxes = new() { "X", "Y", "Z", "A", "B" }
+        },
+        Controller = new ControllerSettings
+        {
+            SelectedProfile = "GRBL.json",
+            HardwareMotionEnabled = false
+        },
+        Simulation = new SimulationSettings
+        {
+            Enabled = true,
+            JogStepMm = 1.0,
+            SoftLimitsMm = new SoftLimitSettings { Minimum = -1000, Maximum = 1000 }
+        },
+        Safety = new SafetySettings
+        {
+            RequireExternalHardwiredEStop = true,
+            AllowMotionWithoutVerifiedProfile = false
+        }
+    };
+
 }
