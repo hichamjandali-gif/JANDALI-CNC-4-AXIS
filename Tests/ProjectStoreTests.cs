@@ -83,6 +83,30 @@ public sealed class ProjectStoreTests
         Assert.Contains(errors, error => error.Contains("stock.length"));
     }
 
+
+    [Fact]
+    public void ProjectStore_RejectsDuplicateShapeIdsAndUnknownToolReferences()
+    {
+        var shape = DrawingShape.Create(DrawingShapeType.Line, new Point2D(0, 0), new Point2D(5, 0));
+        var project = new ProjectDocument
+        {
+            Shapes = new() { shape, shape },
+            Tools = new()
+            {
+                new ProjectTool { Name = "Tool 1", Type = "EndMill", Diameter = 3, Flutes = 2 }
+            },
+            Operations = new()
+            {
+                new ProjectOperation { Name = "Cut", Type = "Profile", ToolId = Guid.NewGuid() }
+            }
+        };
+
+        var errors = ProjectStore.Validate(project);
+
+        Assert.Contains(errors, error => error.Contains("duplicate shape IDs"));
+        Assert.Contains(errors, error => error.Contains("tool that does not exist"));
+    }
+
     [Fact]
     public void ProjectStore_SaveCreatesBackupAndBackupCanBeRecovered()
     {
