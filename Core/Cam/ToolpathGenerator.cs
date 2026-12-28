@@ -8,7 +8,7 @@ public enum ToolpathMoveKind { Rapid, LeadIn, Cutting, LeadOut, Retract }
 /// <summary>Controller-neutral axis position. A is optional and is never inferred.</summary>
 public sealed record ToolpathPosition(double X, double Y, double Z, double? A = null);
 
-public sealed record ToolpathMove(ToolpathMoveKind Kind, ToolpathPosition Position, double FeedRate);
+public sealed record ToolpathMove(ToolpathMoveKind Kind, ToolpathPosition Position, double FeedRate, ToolpathPosition? ArcCenter = null, bool ArcClockwise = false);
 
 public sealed record GeneratedOperationToolpath(Guid OperationId, string OperationName,
     IReadOnlyList<ToolpathMove> Moves);
