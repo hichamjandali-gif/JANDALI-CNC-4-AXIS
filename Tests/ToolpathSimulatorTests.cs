@@ -30,7 +30,7 @@ public sealed class ToolpathSimulatorTests
         YLimits = new SimulationAxisLimits(0, 80),
         ZLimits = new SimulationAxisLimits(-20, 20),
         ALimits = new SimulationAxisLimits(-180, 180),
-        HolderDiameter = 12, HolderLength = 20, ToolStickout = 1
+        HolderDiameter = 12, HolderLength = 20, ToolStickout = 10
     };
 
     private static GeneratedOperationToolpath Path(ProjectOperation op, params ToolpathMove[] moves) =>
@@ -163,5 +163,20 @@ public sealed class ToolpathSimulatorTests
             XLimits = new SimulationAxisLimits(10, null)
         });
         Assert.Contains(result.Verification.Findings, x => x.Code == "INVALID_MACHINE_LIMITS");
+    }
+
+    [Fact]
+    public void ToolStickoutCannotBeShorterThanFluteLength()
+    {
+        var (project, op) = Fixture(flute: 10);
+        var path = Path(op, new ToolpathMove(ToolpathMoveKind.Rapid, new(40, 30, 5), 1000));
+        var result = ToolpathSimulator.Simulate(project, new[] { path }, new ToolpathSimulationOptions
+        {
+            RapidRate = 1000, MaximumInterpolationStep = 1,
+            XLimits = new SimulationAxisLimits(0, 100), YLimits = new SimulationAxisLimits(0, 80),
+            ZLimits = new SimulationAxisLimits(-20, 20), ALimits = new SimulationAxisLimits(-180, 180),
+            HolderDiameter = 12, HolderLength = 20, ToolStickout = 6
+        });
+        Assert.Contains(result.Verification.Findings, x => x.Code == "TOOL_STICKOUT_SHORTER_THAN_FLUTE");
     }
 }
