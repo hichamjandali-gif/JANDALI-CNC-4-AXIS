@@ -5,6 +5,7 @@ on:
     branches:
       - phase-05-main-window
       - phase-06-core-settings
+      - phase-07-2d-drawing
   pull_request:
     branches:
       - main
