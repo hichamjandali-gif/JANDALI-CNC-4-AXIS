@@ -156,7 +156,7 @@ public static class ToolpathGenerator
                     {
                         var x = GetRequiredParameter(operation, "X");
                         var y = GetRequiredParameter(operation, "Y");
-                        foreach (var depth in depthPasses)
+                        foreach (var depth in CamValidator.CalculateDepthPasses(operation.Depth!.Value, operation.PeckDepth!.Value))
                         {
                             Add(ToolpathMoveKind.Rapid, x, y, safeZ, feed);
                             Add(ToolpathMoveKind.Rapid, x, y, clearanceZ, feed);
