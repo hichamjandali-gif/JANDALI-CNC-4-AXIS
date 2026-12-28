@@ -1,0 +1,271 @@
+using JandaliCnc4Axis.Core.Projects;
+
+namespace JandaliCnc4Axis.Core.Cam;
+
+public enum SimulationSeverity { Pass, Warning, Error }
+
+public sealed record SimulationFinding(SimulationSeverity Severity, string Code, string Message,
+    Guid? OperationId = null, int? SegmentIndex = null);
+
+public sealed record SimulationFrame(int SegmentIndex, int StepIndex, int StepCount,
+    ToolpathPosition Position, double ElapsedSeconds, double FeedDistance, double RapidDistance);
+
+public sealed record SimulationAxisLimits(double? Minimum, double? Maximum)
+{
+    public bool IsConfigured => Minimum.HasValue && Maximum.HasValue &&
+        double.IsFinite(Minimum.Value) && double.IsFinite(Maximum.Value) && Minimum.Value <= Maximum.Value;
+    public bool Contains(double value) => IsConfigured &&
+        value >= Minimum!.Value - 1e-8 && value <= Maximum!.Value + 1e-8;
+}
+
+public sealed class ToolpathSimulationOptions
+{
+    public double RapidRate { get; init; } = 3000;
+    public double MaximumInterpolationStep { get; init; } = 1;
+    public double? HolderDiameter { get; init; }
+    public double? HolderLength { get; init; }
+    public double? HolderStartAfterFlute { get; init; }
+    public SimulationAxisLimits? XLimits { get; init; }
+    public SimulationAxisLimits? YLimits { get; init; }
+    public SimulationAxisLimits? ZLimits { get; init; }
+    public SimulationAxisLimits? ALimits { get; init; }
+    public double RapidARateDegreesPerMinute { get; init; } = 360;
+    public double FeedARateDegreesPerMinute { get; init; } = 90;
+}
+
+public sealed record ToolpathVerificationReport(IReadOnlyList<SimulationFinding> Findings)
+{
+    public bool HasErrors => Findings.Any(x => x.Severity == SimulationSeverity.Error);
+    public bool HasWarnings => Findings.Any(x => x.Severity == SimulationSeverity.Warning);
+    public bool IsSafeToReview => !HasErrors;
+    public SimulationSeverity Overall => HasErrors ? SimulationSeverity.Error :
+        HasWarnings ? SimulationSeverity.Warning : SimulationSeverity.Pass;
+}
+
+public sealed record ToolpathSimulationResult(IReadOnlyList<SimulationFrame> Frames,
+    ToolpathVerificationReport Verification, double FeedDistance, double RapidDistance,
+    double FeedTimeSeconds, double RapidTimeSeconds, double TotalTimeSeconds,
+    double RotaryTravelDegrees)
+{
+    public bool IsValid => Verification.IsSafeToReview;
+}
+
+public static class ToolpathSimulator
+{
+    private const double Epsilon = 1e-8;
+
+    public static ToolpathSimulationResult Simulate(ProjectDocument? project,
+        IReadOnlyList<GeneratedOperationToolpath>? toolpaths, ToolpathSimulationOptions? options = null)
+    {
+        options ??= new ToolpathSimulationOptions();
+        var findings = new List<SimulationFinding>();
+        var frames = new List<SimulationFrame>();
+        double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0, rotary = 0, elapsed = 0;
+
+        if (project is null || toolpaths is null)
+        {
+            findings.Add(new(SimulationSeverity.Error, "INPUT_REQUIRED", "Project and generated toolpaths are required."));
+            return Result();
+        }
+        if (!double.IsFinite(options.RapidRate) || options.RapidRate <= 0 ||
+            !double.IsFinite(options.MaximumInterpolationStep) || options.MaximumInterpolationStep <= 0 ||
+            !double.IsFinite(options.RapidARateDegreesPerMinute) || options.RapidARateDegreesPerMinute <= 0 ||
+            !double.IsFinite(options.FeedARateDegreesPerMinute) || options.FeedARateDegreesPerMinute <= 0)
+        {
+            findings.Add(new(SimulationSeverity.Error, "INVALID_SIMULATION_OPTIONS", "Simulation rates and interpolation step must be finite and positive."));
+            return Result();
+        }
+        if (project.Stock?.Length is not double stockLength || project.Stock.Width is not double stockWidth ||
+            project.Stock.Height is not double stockHeight || project.Cam?.WorkOriginX is not double originX ||
+            project.Cam.WorkOriginY is not double originY || project.Cam.WorkOriginZ is not double originZ)
+        {
+            findings.Add(new(SimulationSeverity.Error, "STOCK_SETUP_REQUIRED", "Explicit stock dimensions and work origin are required for swept-volume verification."));
+            return Result();
+        }
+
+        var tools = project.Tools.ToDictionary(t => t.Id);
+        var operations = project.Operations.ToDictionary(o => o.Id);
+        if (!IsValidOptionalPositive(options.HolderDiameter) || !IsValidOptionalPositive(options.HolderLength) ||
+            !IsValidOptionalNonNegative(options.HolderStartAfterFlute))
+        {
+            findings.Add(new(SimulationSeverity.Error, "INVALID_HOLDER_GEOMETRY", "Holder dimensions must be finite and positive; holder offset must be finite and non-negative."));
+            return Result();
+        }
+        if (options.HolderDiameter.HasValue != options.HolderLength.HasValue)
+            findings.Add(new(SimulationSeverity.Error, "INCOMPLETE_HOLDER_GEOMETRY", "Holder diameter and length must be supplied together."));
+        if (!options.HolderDiameter.HasValue)
+            findings.Add(new(SimulationSeverity.Warning, "HOLDER_NOT_DEFINED", "Holder/collet collision cannot be verified because holder diameter and length were not supplied."));
+        CheckLimitConfiguration(options, findings);
+
+        foreach (var path in toolpaths)
+        {
+            if (!operations.TryGetValue(path.OperationId, out var operation) || operation.ToolId is not Guid toolId ||
+                !tools.TryGetValue(toolId, out var tool))
+            {
+                findings.Add(new(SimulationSeverity.Error, "TOOL_REFERENCE_MISSING", "Toolpath operation or its cutting tool is missing.", path.OperationId));
+                continue;
+            }
+            if (!double.IsFinite(tool.Diameter) || tool.Diameter <= 0 ||
+                tool.CuttingLength is not double fluteLength || !double.IsFinite(fluteLength) || fluteLength <= 0)
+            {
+                findings.Add(new(SimulationSeverity.Error, "TOOL_GEOMETRY_REQUIRED", "Positive tool diameter and cutting/flute length are required.", path.OperationId));
+                continue;
+            }
+
+            var radius = tool.Diameter / 2;
+            for (var i = 0; i < path.Moves.Count; i++)
+            {
+                var current = path.Moves[i];
+                if (!Finite(current.Position) || !double.IsFinite(current.FeedRate) || current.FeedRate <= 0)
+                {
+                    findings.Add(new(SimulationSeverity.Error, "INVALID_MOVE", "Toolpath contains a non-finite position or non-positive feed rate.", path.OperationId, i));
+                    continue;
+                }
+                CheckPointLimits(current.Position, options, findings, path.OperationId, i);
+                CheckToolEnvelope(current.Position, radius, fluteLength, options, originX, originY,
+                    originZ, stockLength, stockWidth, stockHeight, current.Kind, findings, path.OperationId, i);
+
+                if (i == 0) continue;
+                var previous = path.Moves[i - 1];
+                var dx = current.Position.X - previous.Position.X;
+                var dy = current.Position.Y - previous.Position.Y;
+                var dz = current.Position.Z - previous.Position.Z;
+                var da = (current.Position.A ?? 0) - (previous.Position.A ?? 0);
+                if (previous.Position.A.HasValue != current.Position.A.HasValue)
+                {
+                    findings.Add(new(SimulationSeverity.Error, "INCONSISTENT_A_AXIS", "A-axis must be present on both ends of a segment or neither.", path.OperationId, i));
+                    continue;
+                }
+
+                var linearDistance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                var rotaryDistance = Math.Abs(da);
+                var isRapid = current.Kind is ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract;
+                var rate = isRapid ? options.RapidRate : current.FeedRate;
+                var linearSeconds = linearDistance / rate * 60;
+                var angularRate = isRapid ? options.RapidARateDegreesPerMinute : options.FeedARateDegreesPerMinute;
+                var angularSeconds = rotaryDistance / angularRate * 60;
+                var seconds = Math.Max(linearSeconds, angularSeconds);
+                if (isRapid) { rapidDistance += linearDistance; rapidTime += seconds; }
+                else { feedDistance += linearDistance; feedTime += seconds; }
+                rotary += rotaryDistance;
+                elapsed += seconds;
+
+                var steps = Math.Max(1, (int)Math.Ceiling(Math.Max(linearDistance,
+                    rotaryDistance / 360.0 * options.MaximumInterpolationStep) / options.MaximumInterpolationStep));
+                for (var step = 1; step <= steps; step++)
+                {
+                    var t = (double)step / steps;
+                    var position = Lerp(previous.Position, current.Position, t);
+                    CheckSweptSegment(previous.Position, current.Position, radius, fluteLength,
+                        options, originX, originY, originZ, stockLength, stockWidth, stockHeight,
+                        current.Kind, findings, path.OperationId, i);
+                    frames.Add(new SimulationFrame(i, step, steps, position,
+                        elapsed - seconds + seconds * t, feedDistance, rapidDistance));
+                }
+            }
+        }
+
+        if (findings.Count == 0)
+            findings.Add(new(SimulationSeverity.Pass, "GEOMETRY_PASS", "No configured stock, travel, flute or holder checks reported a violation."));
+        return Result();
+
+        ToolpathSimulationResult Result() => new(frames, new ToolpathVerificationReport(findings),
+            feedDistance, rapidDistance, feedTime, rapidTime, feedTime + rapidTime, rotary);
+    }
+
+    private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings)
+    {
+        foreach (var item in new[] { ("X", options.XLimits), ("Y", options.YLimits), ("Z", options.ZLimits) })
+            if (item.Item2 is null || !item.Item2.IsConfigured)
+                findings.Add(new(SimulationSeverity.Warning, "MACHINE_LIMITS_NOT_CONFIGURED", $"Machine {item.Item1} travel limits are not configured; only stock limits can be checked."));
+        if (options.ALimits is null || !options.ALimits.IsConfigured)
+            findings.Add(new(SimulationSeverity.Warning, "A_LIMITS_NOT_CONFIGURED", "A-axis travel limits are not configured; indexed A values cannot be certified against machine travel."));
+    }
+
+    private static void CheckPointLimits(ToolpathPosition p, ToolpathSimulationOptions o,
+        List<SimulationFinding> findings, Guid operationId, int segment)
+    {
+        CheckAxis("X", p.X, o.XLimits, findings, operationId, segment);
+        CheckAxis("Y", p.Y, o.YLimits, findings, operationId, segment);
+        CheckAxis("Z", p.Z, o.ZLimits, findings, operationId, segment);
+        if (p.A is double a) CheckAxis("A", a, o.ALimits, findings, operationId, segment);
+    }
+
+    private static void CheckAxis(string name, double value, SimulationAxisLimits? limits,
+        List<SimulationFinding> findings, Guid operationId, int segment)
+    {
+        if (limits?.IsConfigured == true && !limits.Contains(value))
+            findings.Add(new(SimulationSeverity.Error, "MACHINE_TRAVEL_LIMIT", $"{name}-axis coordinate exceeds configured machine travel.", operationId, segment));
+    }
+
+    private static void CheckToolEnvelope(ToolpathPosition p, double radius, double fluteLength,
+        ToolpathSimulationOptions options, double ox, double oy, double oz, double length,
+        double width, double height, ToolpathMoveKind kind, List<SimulationFinding> findings,
+        Guid operationId, int segment)
+    {
+        var minX = ox; var maxX = ox + length; var minY = oy; var maxY = oy + width;
+        if (p.X - radius < minX - Epsilon || p.X + radius > maxX + Epsilon ||
+            p.Y - radius < minY - Epsilon || p.Y + radius > maxY + Epsilon)
+            findings.Add(new(SimulationSeverity.Error, "CUTTER_OUTSIDE_STOCK", "Swept cutter radius crosses the stock XY boundary.", operationId, segment));
+        var depth = oz - p.Z;
+        if (kind is ToolpathMoveKind.Cutting or ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut)
+        {
+            if (depth > fluteLength + Epsilon)
+                findings.Add(new(SimulationSeverity.Error, "FLUTE_LENGTH_EXCEEDED", "Cut depth exceeds the configured cutting/flute length.", operationId, segment));
+            if (depth > height + Epsilon)
+                findings.Add(new(SimulationSeverity.Error, "STOCK_DEPTH_EXCEEDED", "Tool tip penetrates below the stock bottom.", operationId, segment));
+        }
+        if (options.HolderDiameter is double holderDiameter && options.HolderLength is double holderLength)
+        {
+            var holderStart = oz - (fluteLength + (options.HolderStartAfterFlute ?? 0));
+            var holderEnd = holderStart - holderLength;
+            var holderOverlapsStockZ = holderStart < oz - Epsilon && holderEnd < oz + Epsilon &&
+                holderStart > oz - height - Epsilon;
+            var holderOverlapsXY = p.X + holderDiameter / 2 > minX && p.X - holderDiameter / 2 < maxX &&
+                p.Y + holderDiameter / 2 > minY && p.Y - holderDiameter / 2 < maxY;
+            if (holderOverlapsStockZ && holderOverlapsXY)
+                findings.Add(new(SimulationSeverity.Error, "HOLDER_COLLISION", "Holder/collet swept envelope intersects the stock volume.", operationId, segment));
+        }
+        if (kind is ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract)
+        {
+            var overlapsXY = p.X + radius > minX && p.X - radius < maxX &&
+                p.Y + radius > minY && p.Y - radius < maxY;
+            if (overlapsXY && p.Z < oz - Epsilon && p.Z > oz - height - Epsilon)
+                findings.Add(new(SimulationSeverity.Error, "RAPID_THROUGH_STOCK", "Rapid/retract move enters the stock volume.", operationId, segment));
+        }
+    }
+
+    private static void CheckSweptSegment(ToolpathPosition from, ToolpathPosition to, double radius,
+        double fluteLength, ToolpathSimulationOptions options, double ox, double oy, double oz,
+        double length, double width, double height, ToolpathMoveKind kind,
+        List<SimulationFinding> findings, Guid operationId, int segment)
+    {
+        // The swept XY footprint of a circular cutter along a straight segment is a capsule.
+        // Its axis-aligned bounds are exact for rectangular stock boundary rejection.
+        var minX = Math.Min(from.X, to.X) - radius;
+        var maxX = Math.Max(from.X, to.X) + radius;
+        var minY = Math.Min(from.Y, to.Y) - radius;
+        var maxY = Math.Max(from.Y, to.Y) + radius;
+        if (minX < ox - Epsilon || maxX > ox + length + Epsilon ||
+            minY < oy - Epsilon || maxY > oy + width + Epsilon)
+            findings.Add(new(SimulationSeverity.Error, "SWEPT_CUTTER_OUTSIDE_STOCK", "Interpolated cutter swept volume crosses the stock XY boundary.", operationId, segment));
+
+        var samples = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(to.X-from.X,2) +
+            Math.Pow(to.Y-from.Y,2) + Math.Pow(to.Z-from.Z,2)) / options.MaximumInterpolationStep));
+        for (var i = 0; i <= samples; i++)
+        {
+            var p = Lerp(from, to, (double)i / samples);
+            CheckToolEnvelope(p, radius, fluteLength, options, ox, oy, oz, length, width, height,
+                kind, findings, operationId, segment);
+        }
+    }
+
+    private static ToolpathPosition Lerp(ToolpathPosition a, ToolpathPosition b, double t) =>
+        new(a.X + (b.X-a.X)*t, a.Y + (b.Y-a.Y)*t, a.Z + (b.Z-a.Z)*t,
+            a.A.HasValue && b.A.HasValue ? a.A.Value + (b.A.Value-a.A.Value)*t : null);
+
+    private static bool Finite(ToolpathPosition p) => double.IsFinite(p.X) &&
+        double.IsFinite(p.Y) && double.IsFinite(p.Z) && (!p.A.HasValue || double.IsFinite(p.A.Value));
+    private static bool IsValidOptionalPositive(double? x) => !x.HasValue || (double.IsFinite(x.Value) && x.Value > 0);
+    private static bool IsValidOptionalNonNegative(double? x) => !x.HasValue || (double.IsFinite(x.Value) && x.Value >= 0);
+}
