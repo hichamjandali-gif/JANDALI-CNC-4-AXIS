@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 7 — 2D drawing workspace and geometry engine.  
-**Active working branch:** `phase-07-2d-drawing`  
+**Current phase:** Phase 8 — project files and document management (implementation in progress).  
+**Active working branch:** `phase-08-project-files`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -72,17 +72,16 @@ Implemented on `phase-05-main-window`:
 
 ### Phase 7 — 2D drawing workspace and geometry engine
 
-<badge color="info">Implementation committed — CI verification pending</badge>
+<badge color="success">Implementation and automated CI complete — Run #79</badge>
 
 - Report: [Documentation/PHASE-07-REPORT.md](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/blob/phase-07-2d-drawing/Documentation/PHASE-07-REPORT.md)
-- Branch: `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`.
-- Separate WPF drawing window with Arabic/English UI.
-- World/screen coordinate transform, cursor-anchored zoom, pan, reset view.
-- Line, rectangle, circle, and 90-degree arc drawing.
-- Grid visibility and configurable spacing, snapping, selection, move, rotate, delete, undo/redo.
-- Pure geometry engine and unit tests added.
-- No CAM, G-code, controller communication, or physical motion.
-- CI is still running; do not mark Phase 7 complete until the latest head passes all workflow steps.
+- Branch: `phase-07-2d-drawing`; PR #3 remains open as draft and unmerged.
+- Exact verified code/workflow head: `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
+- CI Run #79: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52275651529
+- All 34 unit tests passed; Release build, Windows x64 self-contained publish, JSON validation, and artifact upload passed.
+- Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18042141678`, 67,448,089 bytes.
+- Manual Windows desktop runtime verification remains outstanding. No CAM, G-code, controller communication, or physical movement was added.
+- User reviewed the report and explicitly approved closing Phase 7 on 2026-12-28.
 
 
 
@@ -97,6 +96,18 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Test round-trip save/load and corrupted-file recovery.
 
 **Exit gate:** project files round-trip without losing geometry or settings.
+
+### Phase 8 — Project files and document management
+
+<badge color="info">Implementation in progress — CI pending</badge>
+
+- Branch: `phase-08-project-files`, based on the verified Phase 7 code/workflow commit `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
+- Project format: `.jcnc`, schema version 1, JSON with named geometry enums.
+- Persisted data model: drawing geometry, units, grid/snap settings, optional stock/material dimensions, tool definitions, and CAM operation parameter records.
+- Added validated document replacement, New/Open/Save/Save As, dirty-state prompts, automatic `.bak` snapshots on overwrite, and explicit backup recovery that requires Save As rather than overwriting the damaged source.
+- Added round-trip, invalid/future schema, geometry validation, backup, corruption recovery, and non-overwrite tests.
+- CI verification is pending. Do not close Phase 8 until all workflow steps pass on the final implementation head.
+- No CAM generation, G-code, controller connection, or physical machine movement is included.
 
 ### Phase 9 — CAM setup, stock, tools, and operations
 
