@@ -49,6 +49,7 @@ public static class ProjectStore
         try
         {
             Directory.CreateDirectory(directory);
+            project!.ModifiedUtc = DateTimeOffset.UtcNow;
             var json = JsonSerializer.Serialize(project, JsonOptions);
             var bytes = new UTF8Encoding(false).GetBytes(json);
             temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
@@ -70,7 +71,6 @@ public static class ProjectStore
 
             File.Move(temporaryPath, fullPath, overwrite: true);
             temporaryPath = null;
-            project!.ModifiedUtc = DateTimeOffset.UtcNow;
             return new ProjectSaveResult(true, backupPath, Array.Empty<string>());
         }
         catch (UnauthorizedAccessException ex)
@@ -166,7 +166,7 @@ public static class ProjectStore
             errors.Add("Project shapes collection is required.");
         else
         {
-            if (project.Shapes.Any(shape => !DrawingDocument.IsValidShape(shape)))
+            if (project.Shapes.Any(shape => shape is null || !DrawingDocument.IsValidShape(shape)))
                 errors.Add("Project contains invalid drawing geometry.");
             if (project.Shapes.Select(shape => shape.Id).Distinct().Count() != project.Shapes.Count)
                 errors.Add("Project contains duplicate shape IDs.");
