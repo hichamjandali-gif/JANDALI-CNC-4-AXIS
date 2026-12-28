@@ -67,7 +67,7 @@ public static class ToolpathGenerator
         var topZ = setup.WorkOriginZ!.Value;
         var safeZ = topZ + setup.SafeHeight!.Value;
         var clearanceZ = topZ + setup.ClearanceHeight!.Value;
-        var toolMap = project.Tools.ToDictionary(tool => tool.Id);
+        var toolMap = project.Tools.GroupBy(tool => tool.Id).ToDictionary(group => group.Key, group => group.First());
 
         foreach (var operation in CamValidator.GetEnabledOperationsInOrder(project))
         {
