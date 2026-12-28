@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-05-main-window
+      - phase-06-core-settings
   pull_request:
     branches:
       - main
@@ -29,6 +30,9 @@ jobs:
 
       - name: Build Release
         run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Run core unit tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
 
       - name: Publish self-contained Windows x64 app
         run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
