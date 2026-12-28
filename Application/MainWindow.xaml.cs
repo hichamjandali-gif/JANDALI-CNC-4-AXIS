@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         _machineState = CreateSimulationState(_settings);
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
+        ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
@@ -131,6 +132,35 @@ public partial class MainWindow : Window
         JogStepCombo.SelectedItem = item;
     }
 
+    private double RotaryJogStep
+    {
+        get
+        {
+            if (RotaryJogStepCombo.SelectedItem is ComboBoxItem item &&
+                double.TryParse(item.Content?.ToString(), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out var value) &&
+                double.IsFinite(value) && value > 0)
+                return value;
+            return _settings.Simulation.JogStepDegrees;
+        }
+    }
+
+    private void ConfigureRotaryJogStep(double value)
+    {
+        var item = RotaryJogStepCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(candidate =>
+            double.TryParse(candidate.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var candidateValue) &&
+            Math.Abs(candidateValue - value) < 0.0000001);
+
+        if (item is null)
+        {
+            item = new ComboBoxItem { Content = value.ToString("0.###", CultureInfo.InvariantCulture) };
+            RotaryJogStepCombo.Items.Add(item);
+        }
+
+        RotaryJogStepCombo.SelectedItem = item;
+    }
+
     private void LoadBoardProfiles()
     {
         _boards.Clear();
@@ -176,7 +206,7 @@ public partial class MainWindow : Window
             direction is not (-1 or 1))
             return;
 
-        var step = axis == AxisId.A ? _settings.Simulation.JogStepDegrees : JogStep;
+        var step = axis == AxisId.A ? RotaryJogStep : JogStep;
         if (!_machineState.TryJog(axis, step * direction, out var next))
         {
             var message = _machineState.IsEmergencyStopActive
@@ -223,7 +253,7 @@ public partial class MainWindow : Window
         _settings.Simulation.JogStepMm = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
             ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
             : JogStep;
-        _settings.Simulation.JogStepDegrees = JogStep;
+        _settings.Simulation.JogStepDegrees = RotaryJogStep;
         if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
             _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
 
@@ -254,7 +284,15 @@ public partial class MainWindow : Window
         _settings.Simulation.JogStepMm = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
             ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
             : JogStep;
-        _settings.Simulation.JogStepDegrees = JogStep;
+        UpdateSimulationReadout();
+    }
+
+    private void RotaryJogStepCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized)
+            return;
+
+        _settings.Simulation.JogStepDegrees = RotaryJogStep;
         UpdateSimulationReadout();
     }
 
@@ -307,11 +345,12 @@ public partial class MainWindow : Window
         var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase)
             ? "inch" : "mm";
         JogStepLabel.Text = _arabic
-            ? $"خطوة التحريك ({(linearUnit == "inch" ? "إنش" : "مم")} / درجات للمحور A)"
-            : $"Jog step ({linearUnit} / degrees for A)";
+            ? $"خطوة المحاور الخطية ({(linearUnit == "inch" ? "إنش" : "مم")})"
+            : $"Linear jog step ({linearUnit})";
+        RotaryJogStepLabel.Text = _arabic ? "خطوة المحور A (درجات)" : "A-axis jog step (degrees)";
         SimulationReadout.Text = _arabic
-            ? $"خطوة التحريك: {JogStep:F3} {(linearUnit == "inch" ? "إنش" : "مم")} | المحور A بالدرجات | محاكاة فقط"
-            : $"Jog step: {JogStep:F3} {linearUnit} | A axis in degrees | simulation only";
+            ? $"خطي: {JogStep:F3} {(linearUnit == "inch" ? "إنش" : "مم")} | A: {RotaryJogStep:F3}° | محاكاة فقط"
+            : $"Linear: {JogStep:F3} {linearUnit} | A: {RotaryJogStep:F3}° | simulation only";
     }
 
     private void SetStatus(string message) => StatusText.Text = message;
