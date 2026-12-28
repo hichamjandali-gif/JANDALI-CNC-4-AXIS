@@ -31,7 +31,7 @@
                     <TextBox x:Name="AMinBox" Width="52" ToolTip="A minimum"/><TextBox x:Name="AMaxBox" Width="52" ToolTip="A maximum"/>
                 </WrapPanel>
                 <WrapPanel Margin="0,6,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="HolderLabel" Text="Holder diameter / length / offset after flute" Foreground="#FFE2E8F0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HolderLabel" Text="Holder diameter / length / tool stickout" Foreground="#FFE2E8F0" VerticalAlignment="Center"/>
                     <TextBox x:Name="HolderDiameterBox" Width="65" ToolTip="Holder diameter"/>
                     <TextBox x:Name="HolderLengthBox" Width="65" ToolTip="Holder length"/>
                     <TextBox x:Name="HolderOffsetBox" Width="65" ToolTip="Holder start offset after flute"/>
