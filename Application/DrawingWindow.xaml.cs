@@ -21,6 +21,7 @@ public partial class DrawingWindow : Window
     private string? _currentProjectPath;
     private bool _isDirty;
     private bool _loadingProject;
+    private string _lastUnits = "mm";
     private string CurrentUnits => UnitsCombo.SelectedIndex == 1 ? "inch" : "mm";
     private Tool _tool = Tool.Select;
     private readonly bool _arabic;
@@ -76,10 +77,44 @@ public partial class DrawingWindow : Window
     private void UnitsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsInitialized) return;
+        var nextUnits = CurrentUnits;
+        if (!_loadingProject && !string.Equals(nextUnits, _lastUnits, StringComparison.Ordinal))
+        {
+            var factor = _lastUnits == "mm" ? 1.0 / 25.4 : 25.4;
+            var nextSpacing = GridSpacing * factor;
+            _loadingProject = true;
+            _document.ScaleAll(factor);
+            if (_project.Stock is not null)
+            {
+                _project.Stock.Length = ScaleOptional(_project.Stock.Length, factor);
+                _project.Stock.Width = ScaleOptional(_project.Stock.Width, factor);
+                _project.Stock.Height = ScaleOptional(_project.Stock.Height, factor);
+            }
+            foreach (var tool in _project.Tools)
+            {
+                tool.Diameter *= factor;
+                tool.CuttingLength = ScaleOptional(tool.CuttingLength, factor);
+            }
+            var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+                double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+                Math.Abs(value - nextSpacing) < 0.0000001);
+            if (spacingItem is null)
+            {
+                spacingItem = new ComboBoxItem { Content = nextSpacing.ToString("0.########", CultureInfo.InvariantCulture) };
+                GridSpacingCombo.Items.Add(spacingItem);
+            }
+            GridSpacingCombo.SelectedItem = spacingItem;
+            _loadingProject = false;
+        }
+        _lastUnits = nextUnits;
         if (GridLabel is not null)
             GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         MarkDirty();
+        RenderScene();
     }
+
+    private static double? ScaleOptional(double? value, double factor) =>
+        value is null ? null : value.Value * factor;
 
     private double GridSpacing => GridSpacingCombo.SelectedItem is ComboBoxItem item &&
         double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0
@@ -99,8 +134,8 @@ public partial class DrawingWindow : Window
         _panning = false;
         DrawingSurface.Cursor = tool == Tool.Pan ? Cursors.Hand : tool == Tool.Select ? Cursors.Arrow : Cursors.Cross;
         StatusText.Text = _arabic
-            ? $"الأداة: {ToolArabic(tool)} | الشبكة {GridSpacing:0.###} مم | رسم فقط"
-            : $"Tool: {tool} | Grid {GridSpacing:0.###} mm | drawing only";
+            ? $"الأداة: {ToolArabic(tool)} | الشبكة {GridSpacing:0.###} {CurrentUnits} | رسم فقط"
+            : $"Tool: {tool} | Grid {GridSpacing:0.###} {CurrentUnits} | drawing only";
         RenderScene();
     }
 
@@ -168,7 +203,7 @@ public partial class DrawingWindow : Window
             _preview = DrawingShape.Create(_preview.Type, start, world);
             RenderScene();
         }
-        StatusText.Text = $"X: {world.X.ToString("0.###", CultureInfo.InvariantCulture)} mm   Y: {world.Y.ToString("0.###", CultureInfo.InvariantCulture)} mm   | {_document.Shapes.Count} objects";
+        StatusText.Text = $"X: {world.X.ToString("0.###", CultureInfo.InvariantCulture)} {CurrentUnits}   Y: {world.Y.ToString("0.###", CultureInfo.InvariantCulture)} {CurrentUnits}   | {_document.Shapes.Count} objects";
     }
 
     private void DrawingSurface_MouseUp(object sender, MouseButtonEventArgs e)
