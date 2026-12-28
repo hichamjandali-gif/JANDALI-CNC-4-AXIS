@@ -84,7 +84,10 @@ public static class CamValidator
                 }
                 if (hasEnabledOperations || tool.MaxStepDown != 0)
                     RequirePositive(tool.MaxStepDown, $"Tool '{tool.Name}' maximum step-down", errors);
-                if (hasEnabledOperations || tool.MaxStepOver != 0)
+                var toolNeedsStepOver = project.Operations?.Any(operation => operation is not null && operation.Enabled &&
+                    operation.ToolId == tool.Id && Enum.TryParse<CamOperationType>(operation.Type, true, out var operationType) &&
+                    operationType is CamOperationType.Profile or CamOperationType.Pocket or CamOperationType.Facing) == true;
+                if (toolNeedsStepOver || tool.MaxStepOver != 0)
                 {
                     if (!double.IsFinite(tool.MaxStepOver) || tool.MaxStepOver <= 0 ||
                         (double.IsFinite(tool.Diameter) && tool.Diameter > 0 && tool.MaxStepOver > tool.Diameter))
