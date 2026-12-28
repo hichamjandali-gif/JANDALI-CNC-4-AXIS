@@ -123,4 +123,45 @@ public sealed class ToolpathSimulatorTests
         var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
         Assert.Contains(result.Verification.Findings, x => x.Code == "MACHINE_TRAVEL_LIMIT");
     }
+
+    [Fact]
+    public void HolderEnvelopeIntersectionWithStockIsFatal()
+    {
+        var (project, op) = Fixture(flute: 4);
+        var path = Path(op, new ToolpathMove(ToolpathMoveKind.Cutting, new(40, 30, -8), 100));
+        var result = ToolpathSimulator.Simulate(project, new[] { path }, new ToolpathSimulationOptions
+        {
+            RapidRate = 1000, MaximumInterpolationStep = 1,
+            XLimits = new SimulationAxisLimits(0, 100), YLimits = new SimulationAxisLimits(0, 80),
+            ZLimits = new SimulationAxisLimits(-20, 20), ALimits = new SimulationAxisLimits(-180, 180),
+            HolderDiameter = 12, HolderLength = 20, HolderStartAfterFlute = 0
+        });
+        Assert.Contains(result.Verification.Findings, x => x.Code == "HOLDER_COLLISION");
+    }
+
+    [Fact]
+    public void ControlledRetractIsNotClassifiedAsRapidTravel()
+    {
+        var (project, op) = Fixture();
+        var path = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(40, 30, -2), 100),
+            new ToolpathMove(ToolpathMoveKind.Retract, new(40, 30, 5), 50));
+        var result = ToolpathSimulator.Simulate(project, new[] { path }, FullyConfigured());
+        Assert.Equal(0, result.RapidDistance);
+        Assert.True(result.FeedDistance > 0);
+        Assert.DoesNotContain(result.Verification.Findings, x => x.Code == "RAPID_THROUGH_STOCK");
+    }
+
+    [Fact]
+    public void IncompleteMachineLimitsAreFatalRatherThanIgnored()
+    {
+        var (project, op) = Fixture();
+        var path = Path(op, new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 10), 1000));
+        var result = ToolpathSimulator.Simulate(project, new[] { path }, new ToolpathSimulationOptions
+        {
+            RapidRate = 1000, MaximumInterpolationStep = 1,
+            XLimits = new SimulationAxisLimits(10, null)
+        });
+        Assert.Contains(result.Verification.Findings, x => x.Code == "INVALID_MACHINE_LIMITS");
+    }
 }
