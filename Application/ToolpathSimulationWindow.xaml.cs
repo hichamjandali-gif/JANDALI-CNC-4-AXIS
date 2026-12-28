@@ -47,6 +47,9 @@ public partial class ToolpathSimulationWindow : Window
         LimitsLabel.Text = _arabic ? "حدود حركة الآلة X/Y/Z/A (الأدنى، الأعلى)" : "Machine limits X/Y/Z/A (min,max)";
         HolderLabel.Text = _arabic ? "قطر الحامل / طوله / الإزاحة بعد الحد القاطع" : "Holder diameter / length / offset after flute";
         RapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة" : "Rapid mm/min";
+        LegendText.Text = _arabic
+            ? "السريعة/الرفع: أزرق   الدخول/الخروج: بنفسجي   القطع: برتقالي   نقطة الصفر: أخضر   الأداة: أصفر"
+            : "Rapid / Retract: blue   Lead-in / Lead-out: purple   Cutting: orange   Origin: green   Tool: yellow";
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e)
