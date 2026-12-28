@@ -1,0 +1,153 @@
+using JandaliCnc4Axis.Core.Projects;
+
+namespace JandaliCnc4Axis.Core.Cam;
+
+/// <summary>
+/// Deterministic CAM data validation only. This class does not generate toolpaths or machine commands.
+/// All stock, datum and safety heights must be explicitly supplied by the operator.
+/// </summary>
+public static class CamValidator
+{
+    public static CamValidationResult Validate(ProjectDocument? project)
+    {
+        var errors = new List<string>();
+        if (project is null)
+            return new CamValidationResult(new[] { "Project is required." });
+
+        var hasCamOperations = project.Operations is { Count: > 0 };
+        if (!hasCamOperations && project.Cam is null)
+            return new CamValidationResult(errors);
+
+        if (project.Stock is null)
+        {
+            errors.Add("Stock/material must be explicitly defined before CAM operations can be validated.");
+        }
+        else
+        {
+            RequirePositive(project.Stock.Length, "Stock length", errors);
+            RequirePositive(project.Stock.Width, "Stock width", errors);
+            RequirePositive(project.Stock.Height, "Stock height", errors);
+            if (string.IsNullOrWhiteSpace(project.Stock.Material))
+                errors.Add("Stock material must be explicitly selected or entered.");
+        }
+
+        if (project.Cam is null)
+        {
+            errors.Add("Work origin and safe heights must be explicitly configured.");
+        }
+        else
+        {
+            RequireFinite(project.Cam.WorkOriginX, "Work origin X", errors);
+            RequireFinite(project.Cam.WorkOriginY, "Work origin Y", errors);
+            RequireFinite(project.Cam.WorkOriginZ, "Work origin Z", errors);
+            RequirePositive(project.Cam.ClearanceHeight, "Clearance height", errors);
+            RequirePositive(project.Cam.SafeHeight, "Safe height", errors);
+            if (project.Cam.ClearanceHeight is double clearance &&
+                project.Cam.SafeHeight is double safe && safe <= clearance)
+                errors.Add("Safe height must be greater than clearance height.");
+        }
+
+        if (project.Tools is null || project.Tools.Count == 0)
+            errors.Add("At least one validated cutting tool is required for CAM operations.");
+
+        if (project.Tools is not null)
+        {
+            foreach (var tool in project.Tools)
+            {
+                if (tool is null) continue;
+                if (!double.IsFinite(tool.Diameter) || tool.Diameter <= 0)
+                    errors.Add($"Tool '{tool.Name}' diameter must be finite and greater than zero.");
+                if (!double.IsFinite(tool.FeedRate) || tool.FeedRate <= 0)
+                    errors.Add($"Tool '{tool.Name}' feed rate must be explicitly set and greater than zero.");
+                if (!double.IsFinite(tool.PlungeRate) || tool.PlungeRate <= 0)
+                    errors.Add($"Tool '{tool.Name}' plunge rate must be explicitly set and greater than zero.");
+                if (tool.SpindleSpeedRpm <= 0 || tool.SpindleSpeedRpm > 60000)
+                    errors.Add($"Tool '{tool.Name}' spindle speed must be between 1 and 60000 RPM.");
+                if (!double.IsFinite(tool.MaxStepDown) || tool.MaxStepDown <= 0)
+                    errors.Add($"Tool '{tool.Name}' maximum step-down must be explicitly set and greater than zero.");
+                if (!double.IsFinite(tool.MaxStepOver) || tool.MaxStepOver <= 0 ||
+                    (double.IsFinite(tool.Diameter) && tool.Diameter > 0 && tool.MaxStepOver > tool.Diameter))
+                    errors.Add($"Tool '{tool.Name}' maximum step-over must be positive and no greater than tool diameter.");
+                if (!double.IsFinite(tool.CornerRadius) || tool.CornerRadius < 0 ||
+                    (double.IsFinite(tool.Diameter) && tool.CornerRadius * 2 > tool.Diameter))
+                    errors.Add($"Tool '{tool.Name}' corner radius must be zero or no greater than half its diameter.");
+                if (!double.IsFinite(tool.TipAngleDegrees) || tool.TipAngleDegrees < 0 || tool.TipAngleDegrees > 180)
+                    errors.Add($"Tool '{tool.Name}' tip angle must be between 0 and 180 degrees.");
+                if (tool.Flutes < 1 || tool.Flutes > 16)
+                    errors.Add($"Tool '{tool.Name}' flute count must be between 1 and 16.");
+                if (tool.CuttingLength is double cuttingLength &&
+                    (!double.IsFinite(cuttingLength) || cuttingLength <= 0))
+                    errors.Add($"Tool '{tool.Name}' cutting length must be finite and greater than zero.");
+            }
+        }
+
+        if (project.Operations is null)
+        {
+            errors.Add("CAM operations collection is required.");
+        }
+        else
+        {
+            var toolMap = project.Tools?.Where(tool => tool is not null).ToDictionary(tool => tool.Id) 
+                ?? new Dictionary<Guid, ProjectTool>();
+            var orders = project.Operations.Where(operation => operation is not null && operation.Enabled)
+                .Select(operation => operation.Order).ToArray();
+            if (orders.Distinct().Count() != orders.Length)
+                errors.Add("Enabled CAM operation order values must be unique.");
+
+            foreach (var operation in project.Operations)
+            {
+                if (operation is null || !operation.Enabled) continue;
+                if (!Enum.TryParse<CamOperationType>(operation.Type, ignoreCase: true, out var type) ||
+                    !Enum.IsDefined(type))
+                {
+                    errors.Add($"Operation '{operation.Name}' has unsupported type '{operation.Type}'.");
+                    continue;
+                }
+                if (operation.ToolId is not Guid toolId || !toolMap.TryGetValue(toolId, out var tool))
+                {
+                    errors.Add($"Operation '{operation.Name}' must reference an existing cutting tool.");
+                    continue;
+                }
+                RequirePositive(operation.Depth, $"Operation '{operation.Name}' depth", errors);
+                RequirePositive(operation.StepDown, $"Operation '{operation.Name}' step-down", errors);
+                if (operation.Depth is double depth && operation.StepDown is double stepDown &&
+                    double.IsFinite(depth) && double.IsFinite(stepDown) && stepDown > depth)
+                    errors.Add($"Operation '{operation.Name}' step-down cannot exceed total depth.");
+                if (type is CamOperationType.Profile or CamOperationType.Pocket or CamOperationType.Facing)
+                {
+                    RequirePositive(operation.StepOver, $"Operation '{operation.Name}' step-over", errors);
+                    if (operation.StepOver is double stepOver && double.IsFinite(stepOver) &&
+                        double.IsFinite(tool.Diameter) && tool.Diameter > 0 && stepOver > tool.Diameter)
+                        errors.Add($"Operation '{operation.Name}' step-over cannot exceed tool diameter.");
+                }
+                if (type == CamOperationType.Drilling)
+                {
+                    RequirePositive(operation.PeckDepth, $"Operation '{operation.Name}' peck depth", errors);
+                    if (operation.PeckDepth is double peck && operation.Depth is double drillDepth &&
+                        double.IsFinite(peck) && double.IsFinite(drillDepth) && peck > drillDepth)
+                        errors.Add($"Operation '{operation.Name}' peck depth cannot exceed total drilling depth.");
+                }
+                if (operation.StockToLeave is double stockToLeave &&
+                    (!double.IsFinite(stockToLeave) || stockToLeave < 0))
+                    errors.Add($"Operation '{operation.Name}' stock-to-leave must be zero or positive.");
+                if (operation.Type.Equals(nameof(CamOperationType.Pocket), StringComparison.OrdinalIgnoreCase) &&
+                    operation.StepOver is double pocketStep && pocketStep >= tool.Diameter)
+                    errors.Add($"Pocket operation '{operation.Name}' step-over must be smaller than tool diameter.");
+            }
+        }
+
+        return new CamValidationResult(errors);
+    }
+
+    private static void RequirePositive(double? value, string label, ICollection<string> errors)
+    {
+        if (value is null || !double.IsFinite(value.Value) || value.Value <= 0)
+            errors.Add($"{label} is required and must be finite and greater than zero.");
+    }
+
+    private static void RequireFinite(double? value, string label, ICollection<string> errors)
+    {
+        if (value is null || !double.IsFinite(value.Value))
+            errors.Add($"{label} is required and must be explicitly entered as a finite value.");
+    }
+}
