@@ -9,6 +9,7 @@ on:
       - phase-08-project-files
       - phase-09-cam-foundation
       - phase-10-toolpath-generation
+      - phase-11-toolpath-simulation
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
@@ -18,6 +19,7 @@ on:
       - phase-07-2d-drawing
       - phase-08-project-files
       - phase-09-cam-foundation
+      - phase-10-toolpath-generation
   workflow_dispatch:
 
 permissions:
