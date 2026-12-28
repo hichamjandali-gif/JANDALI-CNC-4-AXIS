@@ -50,6 +50,7 @@ public static class ProjectStore
         {
             Directory.CreateDirectory(directory);
             project!.ModifiedUtc = DateTimeOffset.UtcNow;
+            project!.ModifiedUtc = DateTimeOffset.UtcNow;
             var json = JsonSerializer.Serialize(project, JsonOptions);
             var bytes = new UTF8Encoding(false).GetBytes(json);
             temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
