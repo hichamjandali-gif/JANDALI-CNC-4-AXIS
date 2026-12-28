@@ -1,6 +1,6 @@
 # Phase 10 — Controller-Neutral Toolpath Generation
 
-**Status:** Implementation committed; automated Windows CI is running. Do not mark complete until the latest source/workflow head has a successful CI run. Manual Windows desktop verification remains outstanding.  
+**Status:** Implementation and automated Windows CI complete — Run #140 succeeded on the exact final source/workflow head. Manual Windows desktop verification remains outstanding.  
 **Branch:** `phase-10-toolpath-generation`  
 **Base:** approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`  
 **PR:** [#6](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/6), draft, open and unmerged.
@@ -41,4 +41,13 @@
 
 ## CI acceptance
 
-Pending. Record the final successful run number, URL, exact tested head SHA, test count, publish result and artifact details here only after verifying them from GitHub Actions.
+**Successful GitHub Actions Run #140 (push):** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820  
+**Exact tested source/workflow head:** `eb84185afae5c81ece6d606ce61731fa5533036e`.  
+- Restore: passed.  
+- Release build: passed with no compiler warnings from the new toolpath source.  
+- Unit tests: **75 passed, 0 failed, 0 skipped**.  
+- Self-contained Windows x64 publish: passed.  
+- JSON configuration validation: passed.  
+- Artifact upload: passed — `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18046982648`, size 67,481,466 bytes.  
+- Artifact SHA-256: `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.  
+- The CI run tested the exact latest source/workflow commit. The report/roadmap documentation update is documentation-only; a PR validation run will verify the final reviewed branch head.
