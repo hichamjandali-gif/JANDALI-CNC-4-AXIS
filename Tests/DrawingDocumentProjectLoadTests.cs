@@ -21,6 +21,33 @@ public sealed class DrawingDocumentProjectLoadTests
     }
 
     [Fact]
+    public void ScaleAll_ConvertsGeometryAndClearsUndoHistory()
+    {
+        var document = new DrawingDocument();
+        var line = DrawingShape.Create(DrawingShapeType.Line, new Point2D(25.4, 50.8), new Point2D(50.8, 76.2));
+        document.Add(line);
+
+        document.ScaleAll(1.0 / 25.4);
+
+        Assert.Equal(1, document.Shapes[0].Start.X, 10);
+        Assert.Equal(2, document.Shapes[0].Start.Y, 10);
+        Assert.Equal(2, document.Shapes[0].End.X, 10);
+        Assert.Equal(3, document.Shapes[0].End.Y, 10);
+        Assert.False(document.CanUndo);
+    }
+
+    [Fact]
+    public void ScaleAll_RejectsInvalidFactorWithoutChangingGeometry()
+    {
+        var document = new DrawingDocument();
+        var line = DrawingShape.Create(DrawingShapeType.Line, new Point2D(1, 2), new Point2D(3, 4));
+        document.Add(line);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.ScaleAll(double.NaN));
+        Assert.Equal(line, document.Shapes[0]);
+    }
+
+    [Fact]
     public void ReplaceAll_RejectsInvalidOrDuplicateGeometryWithoutChangingDocument()
     {
         var document = new DrawingDocument();
