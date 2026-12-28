@@ -38,6 +38,8 @@
                     <TextBlock x:Name="RapidRateLabel" Text="Rapid mm/min" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="8,0,4,0"/>
                     <TextBox x:Name="RapidRateBox" Width="75" Text="3000"/>
                 </WrapPanel>
+                <TextBlock x:Name="LegendText" Foreground="#FFE2E8F0" Margin="4,6,0,0"
+                    Text="Rapid / Retract: blue   Lead-in / Lead-out: purple   Cutting: orange   Origin: green   Tool: yellow"/>
             </StackPanel>
         </Border>
         <Border Grid.Row="1" Background="#FF0B1220" BorderBrush="#FF334155" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
