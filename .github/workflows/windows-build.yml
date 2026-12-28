@@ -1,4 +1,4 @@
-name: Windows WPF build
+name: Windows WPF build and core tests
 
 on:
   push:
