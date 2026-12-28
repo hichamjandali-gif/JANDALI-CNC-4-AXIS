@@ -1,10 +1,10 @@
 # Phase 8 — Project Files and Document Management
 
-**Status:** Implementation committed; automated Windows CI verification pending.  
+**Status:** Implementation and automated Windows CI complete — Run #92. Manual Windows desktop runtime verification remains outstanding.  
 **Date:** 2026-12-28  
 **Branch:** `phase-08-project-files`  
 **Base:** verified Phase 7 code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`  
-**PR:** Draft review only; do not merge without explicit user approval.
+**PR:** [#4](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/4), open as draft and unmerged; do not merge without explicit user approval.
 
 ## 1. Versioned project format
 
@@ -43,7 +43,16 @@
 - Invalid save does not overwrite an existing valid project.
 - Drawing document replacement validates geometry, rejects duplicate IDs/null shapes, and clears history only after successful replacement.
 
-**CI status:** Pending. Record the final workflow run, exact tested head SHA, test count, publish result, and artifact ID here after a successful run. No CI success is claimed in this report yet.
+**CI verification — successful:**
+- GitHub Actions Run #92: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52278737034
+- Exact tested code/workflow head: `c01dff20d152ede5c2381356ec321651e6a26d4c`.
+- Restore and Release build passed.
+- All 44 unit tests passed (44 passed, 0 failed, 0 skipped).
+- Self-contained Windows x64 publish passed.
+- JSON configuration validation passed.
+- Artifact upload passed: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18042068339`, 67,476,614 bytes.
+- Artifact SHA-256: `031ac1ba790a02e679c8c6be19ea6ce60b86ac0378d28369723766488c2fa864`.
+- Any later documentation-only commits do not change the tested executable source or workflow.
 
 ## 5. Scope and safety limits
 
