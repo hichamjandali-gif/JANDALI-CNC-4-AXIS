@@ -388,6 +388,19 @@ public sealed class CoreModelTests
         }
     }
 
+
+    [Fact]
+    public void SettingsValidator_RequiresRotarySoftLimitsToIncludeZero()
+    {
+        var settings = CreateValidSettings();
+        settings.Simulation.SoftLimitsDegrees.Minimum = 1;
+
+        var result = SettingsValidator.Validate(settings);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("Rotary soft limits must include zero"));
+    }
+
     private static ApplicationSettings CreateValidSettings() => new()
     {
         SchemaVersion = 1,
