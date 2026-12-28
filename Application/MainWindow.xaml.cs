@@ -221,6 +221,12 @@ public partial class MainWindow : Window
         SetStatus(_arabic ? "تم تحديث إحداثيات المحاكاة فقط." : "Simulation coordinates updated only.");
     }
 
+    private void DrawingButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
+        window.Show();
+    }
+
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
         _machineState = _machineState.SetEmergencyStop(true);
@@ -361,6 +367,7 @@ public partial class MainWindow : Window
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
         EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
+        DrawingButton.Content = _arabic ? "الرسم ثنائي الأبعاد" : "2D Drawing";
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
         ModeLabel.Text = _arabic ? "محاكاة فقط — التحكم الحقيقي معطل" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
