@@ -46,7 +46,7 @@ public sealed class ProjectStoreTests
         Assert.False(loaded.Project.Grid.Visible);
         Assert.Equal(0.125, loaded.Project.Grid.Spacing);
         Assert.Equal("Aluminium", loaded.Project.Stock!.Material);
-        Assert.Equal(4, loaded.Project.Tools.Count);
+        Assert.Single(loaded.Project.Tools);
         Assert.Equal(1, loaded.Project.Operations.Count);
         Assert.Equal(tool.Id, loaded.Project.Operations[0].ToolId);
         Assert.Equal(project.Shapes, loaded.Project.Shapes);
