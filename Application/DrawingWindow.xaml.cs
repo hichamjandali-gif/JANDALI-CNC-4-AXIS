@@ -55,6 +55,7 @@ public partial class DrawingWindow : Window
         RecoverProjectButton.Content = _arabic ? "استعادة نسخة احتياطية" : "Recover Backup";
         CamSetupButton.Content = _arabic ? "إعداد CAM" : "CAM Setup";
         ToolpathSimulationButton.Content = _arabic ? "محاكاة مسارات القطع" : "Toolpath Simulation";
+        AIndexAngleLabel.Text = _arabic ? "زاوية فهرسة A°" : "A index °";
         GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         SelectButton.Content = _arabic ? "تحديد" : "Select";
         LineButton.Content = _arabic ? "خط" : "Line";
@@ -406,7 +407,19 @@ public partial class DrawingWindow : Window
     private void ToolpathSimulation_Click(object sender, RoutedEventArgs e)
     {
         _project.Shapes = _document.Shapes.ToList();
-        var generated = ToolpathGenerator.Generate(_project);
+        double? aAngle = null;
+        if (!string.IsNullOrWhiteSpace(AIndexAngleBox.Text))
+        {
+            if (!double.TryParse(AIndexAngleBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedAngle) ||
+                !double.IsFinite(parsedAngle))
+            {
+                MessageBox.Show(this, _arabic ? "أدخل زاوية A رقمية وصحيحة." : "Enter a finite numeric A angle.",
+                    _arabic ? "زاوية غير صالحة" : "Invalid A angle", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            aAngle = parsedAngle;
+        }
+        var generated = ToolpathGenerator.Generate(_project, aAngle);
         if (!generated.IsValid)
         {
             MessageBox.Show(this, string.Join(Environment.NewLine, generated.Errors),
