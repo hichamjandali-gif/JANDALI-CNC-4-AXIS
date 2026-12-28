@@ -185,10 +185,19 @@ public static class ToolpathSimulator
     private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings, bool hasRotaryMoves)
     {
         foreach (var item in new[] { ("X", options.XLimits), ("Y", options.YLimits), ("Z", options.ZLimits) })
-            if (item.Item2 is null || !item.Item2.IsConfigured)
+        {
+            if (item.Item2 is null)
                 findings.Add(new(SimulationSeverity.Warning, "MACHINE_LIMITS_NOT_CONFIGURED", $"Machine {item.Item1} travel limits are not configured; only stock limits can be checked."));
-        if (hasRotaryMoves && (options.ALimits is null || !options.ALimits.IsConfigured))
-            findings.Add(new(SimulationSeverity.Warning, "A_LIMITS_NOT_CONFIGURED", "A-axis travel limits are not configured; indexed A values cannot be certified against machine travel."));
+            else if (!item.Item2.IsConfigured)
+                findings.Add(new(SimulationSeverity.Error, "INVALID_MACHINE_LIMITS", $"Machine {item.Item1} travel limits are incomplete or invalid."));
+        }
+        if (hasRotaryMoves)
+        {
+            if (options.ALimits is null)
+                findings.Add(new(SimulationSeverity.Warning, "A_LIMITS_NOT_CONFIGURED", "A-axis travel limits are not configured; indexed A values cannot be certified against machine travel."));
+            else if (!options.ALimits.IsConfigured)
+                findings.Add(new(SimulationSeverity.Error, "INVALID_MACHINE_LIMITS", "Machine A-axis travel limits are incomplete or invalid."));
+        }
     }
 
     private static void CheckPointLimits(ToolpathPosition p, ToolpathSimulationOptions o,
