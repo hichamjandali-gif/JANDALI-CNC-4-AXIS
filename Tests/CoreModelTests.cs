@@ -64,6 +64,32 @@ public sealed class CoreModelTests
     }
 
     [Fact]
+    public void SettingsValidator_RejectsFutureBAxisAsActiveInFourAxisFoundation()
+    {
+        var settings = CreateValidSettings();
+        settings.Machine.ActiveAxes.Add("B");
+
+        var result = SettingsValidator.Validate(settings);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("B is a prepared future axis"));
+    }
+
+    [Fact]
+    public void SettingsValidator_RejectsDisabledSimulationAndInvalidRotaryStep()
+    {
+        var settings = CreateValidSettings();
+        settings.Simulation.Enabled = false;
+        settings.Simulation.JogStepDegrees = double.NaN;
+
+        var result = SettingsValidator.Validate(settings);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("Simulation must remain enabled"));
+        Assert.Contains(result.Errors, error => error.Contains("jogStepDegrees"));
+    }
+
+    [Fact]
     public void SettingsValidator_RejectsUnsafeHardwareMotionSetting()
     {
         var settings = new ApplicationSettings
