@@ -126,6 +126,8 @@ public static class CamValidator
                     errors.Add($"Operation '{operation.Name}' has unsupported type '{operation.Type}'.");
                     continue;
                 }
+                if (operation.Order < 1)
+                    errors.Add($"Operation '{operation.Name}' order must be a positive integer.");
                 if (operation.ToolId is not Guid toolId || !toolMap.TryGetValue(toolId, out var tool))
                 {
                     errors.Add($"Operation '{operation.Name}' must reference an existing cutting tool.");
@@ -136,12 +138,18 @@ public static class CamValidator
                 if (operation.Depth is double depth && operation.StepDown is double stepDown &&
                     double.IsFinite(depth) && double.IsFinite(stepDown) && stepDown > depth)
                     errors.Add($"Operation '{operation.Name}' step-down cannot exceed total depth.");
+                if (operation.StepDown is double requestedStepDown && double.IsFinite(requestedStepDown) &&
+                    double.IsFinite(tool.MaxStepDown) && tool.MaxStepDown > 0 && requestedStepDown > tool.MaxStepDown)
+                    errors.Add($"Operation '{operation.Name}' step-down exceeds tool maximum step-down.");
                 if (type is CamOperationType.Profile or CamOperationType.Pocket or CamOperationType.Facing)
                 {
                     RequirePositive(operation.StepOver, $"Operation '{operation.Name}' step-over", errors);
                     if (operation.StepOver is double stepOver && double.IsFinite(stepOver) &&
                         double.IsFinite(tool.Diameter) && tool.Diameter > 0 && stepOver > tool.Diameter)
                         errors.Add($"Operation '{operation.Name}' step-over cannot exceed tool diameter.");
+                    if (operation.StepOver is double requestedStepOver && double.IsFinite(requestedStepOver) &&
+                        double.IsFinite(tool.MaxStepOver) && tool.MaxStepOver > 0 && requestedStepOver > tool.MaxStepOver)
+                        errors.Add($"Operation '{operation.Name}' step-over exceeds tool maximum step-over.");
                 }
                 if (type == CamOperationType.Drilling)
                 {
