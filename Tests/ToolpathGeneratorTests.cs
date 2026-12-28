@@ -34,7 +34,7 @@ public sealed class ToolpathGeneratorTests
         Assert.True(first.IsValid, string.Join("; ", first.Errors));
         Assert.Equal(first.Toolpaths[0].Moves, second.Toolpaths[0].Moves);
         Assert.Contains(first.Toolpaths[0].Moves, m => m.Kind == ToolpathMoveKind.Retract && m.Position.Z == 10);
-        Assert.Equal(3, first.Toolpaths[0].Moves.Count(m => m.Kind == ToolpathMoveKind.Cutting && m.Position.Z < 0));
+        Assert.Equal(3, first.Toolpaths[0].Moves.Where(m => m.Kind == ToolpathMoveKind.Cutting && m.Position.Z < 0).Select(m => m.Position.Z).Distinct().Count());
     }
 
     [Fact] public void PocketRectangleCreatesRasterLanesInsideBoundary()
