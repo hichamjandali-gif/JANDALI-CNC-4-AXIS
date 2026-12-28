@@ -180,7 +180,7 @@ public sealed class DrawingDocument
     {
         ArgumentNullException.ThrowIfNull(shapes);
         var replacement = shapes.ToArray();
-        if (replacement.Any(shape => !IsValidShape(shape)))
+        if (replacement.Any(shape => shape is null || !IsValidShape(shape)))
             throw new ArgumentException("Project contains invalid drawing geometry.", nameof(shapes));
         if (replacement.Select(shape => shape.Id).Distinct().Count() != replacement.Length)
             throw new ArgumentException("Project contains duplicate shape IDs.", nameof(shapes));
@@ -190,8 +190,8 @@ public sealed class DrawingDocument
         _redo.Clear();
     }
 
-    public static bool IsValidShape(DrawingShape shape) =>
-        Enum.IsDefined(shape.Type) &&
+    public static bool IsValidShape(DrawingShape? shape) =>
+        shape is not null && Enum.IsDefined(shape.Type) &&
         double.IsFinite(shape.Start.X) && double.IsFinite(shape.Start.Y) &&
         double.IsFinite(shape.End.X) && double.IsFinite(shape.End.Y) &&
         double.IsFinite(shape.RotationDegrees) && double.IsFinite(shape.SweepAngleDegrees) &&
