@@ -27,7 +27,7 @@
 
 ## Tests added
 
-13 focused tests cover deterministic output, profile depth layers, pocket rectangle and circle paths, explicit drilling coordinates, peck passes/retracts, facing margins, explicit A indexing and A limits, out-of-stock drilling/profile geometry, lead-in/out, invalid lead values, unsupported pocket geometry and rejection of invalid CAM setup.
+15 focused tests cover deterministic output, profile depth layers, pocket rectangle and circle paths, explicit drilling coordinates, peck passes/retracts using PeckDepth independently of StepDown, facing margins, explicit A indexing and A limits, out-of-stock drilling/profile geometry, generated LeadIn/LeadOut moves and out-of-stock lead rejection, invalid lead values, unsupported pocket geometry and rejection of invalid CAM setup.
 
 ## Important scope and safety limits
 
@@ -41,13 +41,15 @@
 
 ## CI acceptance
 
-**Successful GitHub Actions Run #140 (push):** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820  
-**Exact tested source/workflow head:** `eb84185afae5c81ece6d606ce61731fa5533036e`.  
-- Restore: passed.  
-- Release build: passed with no compiler warnings from the new toolpath source.  
-- Unit tests: **75 passed, 0 failed, 0 skipped**.  
-- Self-contained Windows x64 publish: passed.  
-- JSON configuration validation: passed.  
-- Artifact upload: passed — `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18046982648`, size 67,481,466 bytes.  
-- Artifact SHA-256: `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.  
-- The CI run tested the exact latest source/workflow commit. The report/roadmap documentation update is documentation-only; a PR validation run will verify the final reviewed branch head.
+**Successful GitHub Actions Runs #147 (push) and #148 (pull request):**
+- Push: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290026612
+- Pull request: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290027401
+- Exact tested source/workflow head: `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`.
+- Restore and Release build: passed.
+- Unit tests: **77 passed, 0 failed, 0 skipped**.
+- Self-contained Windows x64 publish: passed.
+- JSON configuration validation: passed.
+- Artifact upload: passed — `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18049050166`, size 67,481,389 bytes.
+- Artifact SHA-256: `b09aaf2499d51aa2d6af9eba47c7b9aa095e1881eaeba634af71e2e8f2f8fb7f`.
+- Build output contained no compiler warnings or errors.
+- Both push and PR workflows passed on the same exact source/workflow SHA.
