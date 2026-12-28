@@ -1,6 +1,6 @@
 # Phase 7 — 2D Drawing Workspace and Geometry Engine
 
-**Status:** Implementation committed; automated Windows CI verification in progress.  
+**Status:** Implementation and automated CI acceptance complete.   
 **Date:** 2026-12-28  
 **Branch:** `phase-07-2d-drawing`  
 **Base:** approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`  
@@ -48,10 +48,16 @@
 - This is a foundational 2D geometry workspace, not yet a full ArtCAM replacement. Dimensioned text, vector import/export, layers, advanced constraints, and CAM operations are outside this phase.
 
 ## CI acceptance
+
+<badge color="success">Complete — GitHub Actions Run #79</badge>
+
 - Workflow: Windows WPF build and core tests.
-- Required gates: restore, Release build, all unit tests, self-contained Windows x64 publish, JSON configuration validation, and artifact upload.
-- The phase is not accepted until a completed successful workflow corresponds to the latest code/documentation branch head.
-- Record the final run ID, head SHA, test summary, and artifact details here after the green run.
+- Successful run: [Run #79](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52275651529).
+- Exact verified code/workflow head: `831748ea3529fd81000519c6b8045c83a9a2ef2a`.
+- All workflow steps passed: restore, Release build, all 34 unit tests, self-contained Windows x64 publish, JSON configuration validation, and artifact upload.
+- Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, artifact ID `18042141678`, size 67,448,089 bytes.
+- The geometry test suite passed after correcting the expected negative grid rounding result; the drawing window build errors were fixed before this accepted run.
+- Documentation-only changes after this verified code/workflow head do not alter executable source. The workflow is configured to skip rebuilds for documentation-only pushes.
 
 ## Manual runtime verification
 After CI is green, launch the published build on Windows 10/11 and check:
