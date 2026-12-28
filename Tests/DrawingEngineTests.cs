@@ -43,7 +43,7 @@ public sealed class DrawingEngineTests
     [Fact]
     public void SnapEngine_SnapsPositiveAndNegativeCoordinates()
     {
-        Assert.Equal(new Point2D(10, -5), SnapEngine.SnapToGrid(new Point2D(12.4, -7.6), 5, true));
+        Assert.Equal(new Point2D(10, -10), SnapEngine.SnapToGrid(new Point2D(12.4, -7.6), 5, true));
         Assert.Equal(new Point2D(12.4, -7.6), SnapEngine.SnapToGrid(new Point2D(12.4, -7.6), 5, false));
     }
 
