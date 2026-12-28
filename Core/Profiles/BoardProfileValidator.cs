@@ -85,6 +85,12 @@ public static class BoardProfileValidator
                     continue;
                 }
 
+                if (!IsSupportedPinValue(step) || !IsSupportedPinValue(direction))
+                {
+                    errors.Add($"Axis '{axis}' step/dir pins must be strings, non-negative finite numbers, or null.");
+                    continue;
+                }
+
                 if (!IsAssigned(step) || !IsAssigned(direction))
                     allAxisPinsConfigured = false;
             }
@@ -184,11 +190,20 @@ public static class BoardProfileValidator
         return result;
     }
 
+    private static bool IsSupportedPinValue(JsonElement pin) =>
+        pin.ValueKind switch
+        {
+            JsonValueKind.Null => true,
+            JsonValueKind.String => true,
+            JsonValueKind.Number => pin.TryGetDouble(out var value) && double.IsFinite(value) && value >= 0,
+            _ => false
+        };
+
     private static bool IsAssigned(JsonElement pin) =>
         pin.ValueKind switch
         {
             JsonValueKind.String => !string.IsNullOrWhiteSpace(pin.GetString()),
-            JsonValueKind.Number => true,
+            JsonValueKind.Number => pin.TryGetDouble(out var value) && double.IsFinite(value) && value >= 0,
             _ => false
         };
 
