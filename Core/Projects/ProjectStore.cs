@@ -169,7 +169,7 @@ public static class ProjectStore
         {
             if (project.Shapes.Any(shape => shape is null || !DrawingDocument.IsValidShape(shape)))
                 errors.Add("Project contains invalid drawing geometry.");
-            if (project.Shapes.Select(shape => shape.Id).Distinct().Count() != project.Shapes.Count)
+            if (!project.Shapes.Any(shape => shape is null) && project.Shapes.Select(shape => shape.Id).Distinct().Count() != project.Shapes.Count)
                 errors.Add("Project contains duplicate shape IDs.");
         }
 
@@ -211,7 +211,7 @@ public static class ProjectStore
                 errors.Add("Project contains an empty operation.");
             else
             {
-                var toolIds = project.Tools?.Select(tool => tool.Id).ToHashSet() ?? new HashSet<Guid>();
+                var toolIds = project.Tools?.Where(tool => tool is not null).Select(tool => tool.Id).ToHashSet() ?? new HashSet<Guid>();
                 if (project.Operations.Select(operation => operation.Id).Distinct().Count() != project.Operations.Count)
                     errors.Add("Project contains duplicate operation IDs.");
                 foreach (var operation in project.Operations)
