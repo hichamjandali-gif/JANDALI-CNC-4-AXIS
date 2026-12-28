@@ -1,4 +1,5 @@
 using JandaliCnc4Axis.Core.Models;
+using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Settings;
 using Xunit;
 
