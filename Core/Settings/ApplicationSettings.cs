@@ -43,6 +43,11 @@ public sealed class SimulationSettings
     public double JogStepMm { get; set; } = 1.0;
     public double JogStepDegrees { get; set; } = 1.0;
     public SoftLimitSettings SoftLimitsMm { get; set; } = new();
+    public SoftLimitSettings SoftLimitsDegrees { get; set; } = new()
+    {
+        Minimum = -360,
+        Maximum = 360
+    };
 }
 
 public sealed class SoftLimitSettings
