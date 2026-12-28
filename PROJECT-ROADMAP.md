@@ -133,22 +133,22 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 10 — Toolpath generation
 
-<badge color="success">Implementation and CI complete — Run #140</badge>
+<badge color="success">Implementation and CI complete — Runs #147 and #148</badge>
 
 - Branch: `phase-10-toolpath-generation`, based on approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`.
 - Report: [Documentation/PHASE-10-REPORT.md](Documentation/PHASE-10-REPORT.md).
 - PR #6: [draft and unmerged](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/6), base `phase-09-cam-foundation`.
 - Added controller-neutral deterministic path generation for Profile, Pocket, Drilling and Facing.
 - Profile samples line, rectangle, circle and arc drawing geometry. Pocket supports rectangle raster lanes and circle rings; unsupported boundaries are rejected.
-- Drilling requires explicit operation X/Y parameters and uses peck-depth passes.
+- Drilling requires explicit operation X/Y parameters and uses peck-depth passes using the operation's explicit PeckDepth, independently of StepDown.
 - Facing rasterizes the explicit stock area while keeping the tool-radius margin.
 - Profile supports explicit LeadLength with LeadIn/LeadOut moves; invalid or out-of-stock leads are rejected.
 - All emitted coordinates are checked for finite values and stock XY/Z bounds; Safe/Clearance heights come from validated CAM setup.
 - A-axis support is limited to an explicitly supplied indexed A angle with optional min/max bounds. Continuous rotary motion, wrapping and rotary kinematics are not implemented or inferred.
-- Added focused toolpath tests; CI Run #140 passed all 75 tests (0 failed, 0 skipped).
-- CI Run #140: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52289452820; exact tested source/workflow head `eb84185afae5c81ece6d606ce61731fa5533036e`.
+- Added 15 focused toolpath tests, including actual LeadIn/LeadOut emission and distinct PeckDepth-vs-StepDown behavior; CI Runs #147 (push) and #148 (PR) passed all 77 tests (0 failed, 0 skipped).
+- CI Run #147 (push): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290026612.\n- CI Run #148 (PR): https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52290027401; exact tested source/workflow head `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`.
 - Restore, Release build, self-contained Windows x64 publish, JSON validation and artifact upload all passed; no compiler warnings from the new toolpath source.
-- Artifact ID `18046982648`, 67,481,466 bytes; SHA-256 `6c84c2d8aa18b5c37ce492668d41d6114abcbcbbb3e2579012888bf3c9519aa3`.
+- Artifact ID `18049050166`, 67,481,389 bytes; SHA-256 `b09aaf2499d51aa2d6af9eba47c7b9aa095e1881eaeba634af71e2e8f2f8fb7f`.
 - No cutter-radius compensation, swept-volume collision checking, stock-removal simulation, G-code, postprocessor, controller communication or physical movement.
 - Manual Windows desktop runtime verification remains outstanding.
 
