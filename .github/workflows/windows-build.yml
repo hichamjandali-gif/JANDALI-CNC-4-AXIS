@@ -6,6 +6,9 @@ on:
       - phase-05-main-window
       - phase-06-core-settings
       - phase-07-2d-drawing
+    paths-ignore:
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
   pull_request:
     branches:
       - main
