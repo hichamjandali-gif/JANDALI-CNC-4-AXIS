@@ -27,7 +27,7 @@
 
 ## Tests added
 
-15 focused tests cover deterministic output, profile depth layers, pocket rectangle and circle paths, explicit drilling coordinates, peck passes/retracts, facing margins, explicit A indexing and A limits, out-of-stock drilling/profile geometry, lead-in/out, invalid lead values, unsupported pocket geometry and rejection of invalid CAM setup.
+13 focused tests cover deterministic output, profile depth layers, pocket rectangle and circle paths, explicit drilling coordinates, peck passes/retracts, facing margins, explicit A indexing and A limits, out-of-stock drilling/profile geometry, lead-in/out, invalid lead values, unsupported pocket geometry and rejection of invalid CAM setup.
 
 ## Important scope and safety limits
 
