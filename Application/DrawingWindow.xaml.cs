@@ -14,6 +14,7 @@ public partial class DrawingWindow : Window
     private readonly DrawingDocument _document = new();
     private readonly ViewportTransform _viewport = new();
     private Tool _tool = Tool.Select;
+    private readonly bool _arabic;
     private Point2D? _dragStart;
     private Point2D? _lastScreen;
     private Guid? _selectedId;
@@ -22,11 +23,36 @@ public partial class DrawingWindow : Window
     private bool _moving;
     private bool _panning;
 
-    public DrawingWindow()
+    public DrawingWindow(bool arabic = false)
     {
         InitializeComponent();
+        _arabic = arabic;
+        ApplyLanguage();
         RenderScene();
     }
+
+    private void ApplyLanguage()
+    {
+        FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        Title = _arabic ? "جندالي — مساحة الرسم ثنائية الأبعاد" : "JANDALI — 2D Drawing";
+        SelectButton.Content = _arabic ? "تحديد" : "Select";
+        LineButton.Content = _arabic ? "خط" : "Line";
+        RectangleButton.Content = _arabic ? "مستطيل" : "Rectangle";
+        CircleButton.Content = _arabic ? "دائرة" : "Circle";
+        ArcButton.Content = _arabic ? "قوس ٩٠°" : "Arc (90°)";
+        PanButton.Content = _arabic ? "سحب" : "Pan";
+        UndoButton.Content = _arabic ? "تراجع" : "Undo";
+        RedoButton.Content = _arabic ? "إعادة" : "Redo";
+        RotateButton.Content = _arabic ? "تدوير ١٥°" : "Rotate 15°";
+        DeleteButton.Content = _arabic ? "حذف" : "Delete";
+        GridCheck.Content = _arabic ? "الشبكة" : "Grid";
+        SnapCheck.Content = _arabic ? "التقاط" : "Snap";
+        GridLabel.Text = _arabic ? "حجم الشبكة مم" : "Grid mm";
+        ResetViewButton.Content = _arabic ? "إعادة ضبط العرض" : "Fit / Reset view";
+        StatusText.Text = _arabic ? "جاهز | رسم ثنائي الأبعاد — لا يوجد اتصال بالآلة" : "Ready | 2D workspace — drawing only, no machine output";
+    }
+
+    private void GridOptions_Changed(object sender, RoutedEventArgs e) => RenderScene();
 
     private double GridSpacing => GridSpacingCombo.SelectedItem is ComboBoxItem item &&
         double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0
@@ -45,7 +71,9 @@ public partial class DrawingWindow : Window
         _moving = false;
         _panning = false;
         DrawingSurface.Cursor = tool == Tool.Pan ? Cursors.Hand : tool == Tool.Select ? Cursors.Arrow : Cursors.Cross;
-        StatusText.Text = $"Tool: {tool} | Grid {GridSpacing:0.###} mm | simulation/drawing only";
+        StatusText.Text = _arabic
+            ? $"الأداة: {ToolArabic(tool)} | الشبكة {GridSpacing:0.###} مم | رسم فقط"
+            : $"Tool: {tool} | Grid {GridSpacing:0.###} mm | drawing only";
         RenderScene();
     }
 
@@ -187,6 +215,13 @@ public partial class DrawingWindow : Window
         _viewport.Reset();
         RenderScene();
     }
+
+    private string ToolArabic(Tool tool) => tool switch
+    {
+        Tool.Select => "تحديد", Tool.Line => "خط", Tool.Rectangle => "مستطيل",
+        Tool.Circle => "دائرة", Tool.Arc => "قوس", Tool.Pan => "سحب",
+        _ => "تحديد"
+    };
 
     private static DrawingShapeType ToShapeType(Tool tool) => tool switch
     {
