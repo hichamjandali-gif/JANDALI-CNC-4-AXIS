@@ -3,7 +3,7 @@ namespace JandaliCnc4Axis.Core.Models;
 public sealed record AxisState
 {
     public AxisId Axis { get; }
-    public double Position { get; }
+    public double Position { get; private init; }
     public double Minimum { get; }
     public double Maximum { get; }
     public bool IsEnabled { get; }
@@ -40,5 +40,7 @@ public sealed record AxisState
         return true;
     }
 
-    public AxisState Zero() => this with { Position = 0 };
+    public AxisState Zero() => Minimum <= 0 && Maximum >= 0
+        ? this with { Position = 0 }
+        : throw new InvalidOperationException("Zero is outside this axis soft limits.");
 }
