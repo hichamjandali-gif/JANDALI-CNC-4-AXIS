@@ -321,9 +321,10 @@ public partial class MainWindow : Window
             ? (_arabic ? "غير مكتمل" : "Incomplete")
             : (_arabic ? "غير متحقق عتادياً" : "Hardware unverified");
 
+        var axes = string.Join(", ", profile.SupportedAxes);
         BoardStatus.Text = _arabic
-            ? $"{profile.ConnectionType} — {readiness} — محاكاة فقط"
-            : $"{profile.ConnectionType} — {readiness} — simulation only";
+            ? $"{profile.ConnectionType} — المحاور: {axes} — {readiness} — محاكاة فقط"
+            : $"{profile.ConnectionType} — axes: {axes} — {readiness} — simulation only";
     }
 
     private void UpdateDro()
