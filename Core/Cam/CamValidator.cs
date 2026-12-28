@@ -87,7 +87,8 @@ public static class CamValidator
         }
         else
         {
-            var toolMap = project.Tools?.Where(tool => tool is not null).ToDictionary(tool => tool.Id) 
+            var toolMap = project.Tools?.Where(tool => tool is not null).GroupBy(tool => tool.Id)
+                .ToDictionary(group => group.Key, group => group.First())
                 ?? new Dictionary<Guid, ProjectTool>();
             var orders = project.Operations.Where(operation => operation is not null && operation.Enabled)
                 .Select(operation => operation.Order).ToArray();
@@ -130,7 +131,7 @@ public static class CamValidator
                 if (operation.StockToLeave is double stockToLeave &&
                     (!double.IsFinite(stockToLeave) || stockToLeave < 0))
                     errors.Add($"Operation '{operation.Name}' stock-to-leave must be zero or positive.");
-                if (operation.Type.Equals(nameof(CamOperationType.Pocket), StringComparison.OrdinalIgnoreCase) &&
+                if (string.Equals(operation.Type, nameof(CamOperationType.Pocket), StringComparison.OrdinalIgnoreCase) &&
                     operation.StepOver is double pocketStep && pocketStep >= tool.Diameter)
                     errors.Add($"Pocket operation '{operation.Name}' step-over must be smaller than tool diameter.");
             }
