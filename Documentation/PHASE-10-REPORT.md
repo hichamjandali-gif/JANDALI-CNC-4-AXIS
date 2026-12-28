@@ -1,6 +1,6 @@
 # Phase 10 — Controller-Neutral Toolpath Generation
 
-**Status:** Implementation and automated Windows CI complete — Run #140 succeeded on the exact final source/workflow head. Manual Windows desktop verification remains outstanding.  
+**Status:** Implementation and automated Windows CI complete — Runs #147 (push) and #148 (pull request) both succeeded on the exact final source/workflow head. Manual Windows desktop verification remains outstanding.  
 **Branch:** `phase-10-toolpath-generation`  
 **Base:** approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`  
 **PR:** [#6](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/6), draft, open and unmerged.
