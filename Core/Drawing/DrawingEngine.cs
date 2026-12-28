@@ -176,7 +176,21 @@ public sealed class DrawingDocument
         _shapes.AddRange(snapshot);
     }
 
-    private static bool IsValid(DrawingShape shape) =>
+    public void ReplaceAll(IEnumerable<DrawingShape> shapes)
+    {
+        ArgumentNullException.ThrowIfNull(shapes);
+        var replacement = shapes.ToArray();
+        if (replacement.Any(shape => !IsValid(shape)))
+            throw new ArgumentException("Project contains invalid drawing geometry.", nameof(shapes));
+        if (replacement.Select(shape => shape.Id).Distinct().Count() != replacement.Length)
+            throw new ArgumentException("Project contains duplicate shape IDs.", nameof(shapes));
+        _shapes.Clear();
+        _shapes.AddRange(replacement);
+        _undo.Clear();
+        _redo.Clear();
+    }
+
+    public static bool IsValidShape(DrawingShape shape) =>
         Enum.IsDefined(shape.Type) &&
         double.IsFinite(shape.Start.X) && double.IsFinite(shape.Start.Y) &&
         double.IsFinite(shape.End.X) && double.IsFinite(shape.End.Y) &&
