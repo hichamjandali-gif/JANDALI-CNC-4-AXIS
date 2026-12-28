@@ -13,6 +13,7 @@
                 <Button x:Name="SaveAsProjectButton" Content="Save As" Click="SaveAsProject_Click"/>
                 <Button x:Name="RecoverProjectButton" Content="Recover Backup" Click="RecoverProject_Click"/>
                 <Button x:Name="CamSetupButton" Content="CAM Setup" Click="CamSetup_Click"/>
+                <Button x:Name="ToolpathSimulationButton" Content="Toolpath Simulation" Click="ToolpathSimulation_Click"/>
                 <ComboBox x:Name="UnitsCombo" Width="68" Height="30" SelectedIndex="0" SelectionChanged="UnitsCombo_SelectionChanged">
                     <ComboBoxItem Content="mm"/>
                     <ComboBoxItem Content="inch"/>
