@@ -49,6 +49,7 @@ public partial class DrawingWindow : Window
         OpenProjectButton.Content = _arabic ? "فتح" : "Open";
         SaveProjectButton.Content = _arabic ? "حفظ" : "Save";
         SaveAsProjectButton.Content = _arabic ? "حفظ باسم" : "Save As";
+        RecoverProjectButton.Content = _arabic ? "استعادة نسخة احتياطية" : "Recover Backup";
         GridLabel.Text = _arabic ? $"حجم الشبكة {CurrentUnits}" : $"Grid {CurrentUnits}";
         SelectButton.Content = _arabic ? "تحديد" : "Select";
         LineButton.Content = _arabic ? "خط" : "Line";
@@ -342,6 +343,63 @@ public partial class DrawingWindow : Window
         };
         if (dialog.ShowDialog(this) == true)
             SaveProjectToPath(dialog.FileName);
+    }
+
+
+    private void RecoverProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmSaveChanges()) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = _arabic ? "نسخة احتياطية (*.jcnc.bak)|*.jcnc.bak|كل الملفات (*.*)|*.*" : "JANDALI backup (*.jcnc.bak)|*.jcnc.bak|All files (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        var result = ProjectStore.LoadFromFile(dialog.FileName);
+        if (!result.IsSuccess || result.Project is null)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+                _arabic ? "تعذر استعادة النسخة الاحتياطية" : "Backup recovery failed",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            _document.ReplaceAll(result.Project.Shapes);
+        }
+        catch (ArgumentException ex)
+        {
+            MessageBox.Show(this, ex.Message, _arabic ? "نسخة احتياطية غير صالحة" : "Invalid backup",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _project = result.Project;
+        _currentProjectPath = null;
+        _loadingProject = true;
+        UnitsCombo.SelectedIndex = _project.Units == "inch" ? 1 : 0;
+        GridCheck.IsChecked = _project.Grid.Visible;
+        SnapCheck.IsChecked = _project.Grid.Snap;
+        var spacing = _project.Grid.Spacing;
+        var spacingItem = GridSpacingCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+            double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+            Math.Abs(value - spacing) < 0.0000001);
+        if (spacingItem is null)
+        {
+            spacingItem = new ComboBoxItem { Content = spacing.ToString("0.########", CultureInfo.InvariantCulture) };
+            GridSpacingCombo.Items.Add(spacingItem);
+        }
+        GridSpacingCombo.SelectedItem = spacingItem;
+        _loadingProject = false;
+        _selectedId = null;
+        _isDirty = true;
+        UpdateWindowTitle();
+        RenderScene();
+        StatusText.Text = _arabic
+            ? "تمت استعادة النسخة في الذاكرة. استخدم «حفظ باسم» حتى لا تستبدل الملف الأصلي."
+            : "Backup recovered in memory. Use Save As to preserve the original project file.";
     }
 
     private bool SaveProjectToPath(string path)
