@@ -2,10 +2,10 @@
 
 **Last updated:** 2026-12-28 (live repository re-check)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Active working branch:** `phase-05-main-window`  
+**Active working branch:** `phase-06-core-settings`  
 **Protected baseline:** `main` (must not be edited directly)  
-**Current phase:** Phase 5 — Main Window Foundation and Windows build verification  
-**Next action:** Complete Phase 5 runtime verification on a Windows desktop before starting Phase 6.
+**Current phase:** Phase 6 — Core domain models, settings validation, and automated tests  
+**Next action:** Continue Phase 6 by adding a safe settings loader/persistence service and integrating core state into the UI. Phase 5 desktop runtime verification remains outstanding and must be completed before any merge/release.
 
 > This file is the durable project handover. Update it after every meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
@@ -88,7 +88,7 @@ Implemented on branch `phase-05-main-window`:
 
 **Phase 5 is NOT fully complete yet:** CI compilation/publishing/JSON validation passed, but interactive runtime testing on a physical Windows desktop has not been performed.
 
-### Phase 6 — application core and settings architecture (planned; not started)
+### Phase 6 — application core and settings architecture (CURRENT; first foundation task implemented)
 - Review the existing source before designing new classes; reuse working code.
 - Define clear models/services for app settings, axis state, machine state, board profile loading, units, and localization.
 - Validate settings/profile schemas and provide safe defaults plus clear error messages for invalid/missing files.
