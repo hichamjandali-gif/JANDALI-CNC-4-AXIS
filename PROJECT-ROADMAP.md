@@ -1,9 +1,9 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-28  
+**Last updated:** 2026-12-29  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 10 — implementation and automated CI complete; awaiting user review.  
-**Active working branch:** `phase-10-toolpath-generation`  
+**Current phase:** Phase 11 — implementation in progress; automated Windows push CI is running after initial compile fixes.  
+**Active working branch:** `phase-11-toolpath-simulation`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -155,15 +155,26 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 **Exit gate:** met for automated implementation and CI. Manual Windows desktop runtime verification remains outstanding.
 
-### Phase 11 — Toolpath simulation and verification
+### Phase 11 — Toolpath simulation, swept-volume verification and collision safety
 
-- Add 2D/3D toolpath preview and stock visualization.
-- Show tool position, cutting/non-cutting moves, axis coordinates, and operation progress.
-- Detect out-of-stock moves, soft-limit violations, unsafe retracts, and likely collisions.
-- Add warnings and require explicit acknowledgement for non-blocking issues.
-- Test simulation against known geometries and boundary cases.
+<badge color="warning">Implementation in progress — final CI gates pending</badge>
 
-**Exit gate:** simulation accurately represents the generated path and blocks known unsafe cases.
+- Branch: `phase-11-toolpath-simulation`, created directly from exact Phase 10 handover commit `796654c92d46425871d7c395c52ffe4a61b3101f`.
+- Report: [Documentation/PHASE-11-REPORT.md](Documentation/PHASE-11-REPORT.md).
+- Draft PR #7: [phase-11-toolpath-simulation → phase-10-toolpath-generation](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/7), open and unmerged.
+- Added deterministic interpolation frames, feed/rapid distance and time estimates, and indexed A-axis travel accounting.
+- Added conservative swept cutter capsule bounds along line segments, stock depth/flute length checks, holder/collet envelope checks when explicit holder geometry is supplied, rapid-through-stock detection, and machine X/Y/Z/A travel-limit checks.
+- Verification findings are classified as Error, Warning or Pass. Missing machine/holder inputs remain visible warnings; invalid/incomplete configured travel limits are fatal errors.
+- Added a bilingual WPF preview/playback window with stock outline, work origin, rapid/lead/cutting color distinction, current tool marker, Play/Pause, step back/forward, scrubber, speed, coordinates and editable travel/holder verification inputs.
+- Added optional explicit A-axis indexing input. No continuous rotary kinematics or wrap machining is inferred.
+- Tests cover rapid through stock, cutter radius at stock boundary, flute length, holder collision, travel limits, A limits, distance/time calculations and deterministic playback.
+- Initial push Run #154 failed at Release build due two target-typed test constructor errors and one xUnit analyzer warning; fixes were committed afterward. [Run #154](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52411638078).
+- Follow-up push Run #164: [workflow run](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52411817382); at the time of this update Release build passed and unit tests were running. It checked out the preceding source SHA, not the latest documentation commit.
+- PR-event CI is not yet confirmed. The existing workflow on base branch phase-10-toolpath-generation does not include phase-10 as a pull_request target filter; GitHub evaluates that trigger from the base branch's workflow version. The Phase 11 branch's workflow has been updated, but this alone cannot activate the PR event. No change has been made to Phase 10 or main.
+
+**Known limits:** conservative swept bounds may produce false positives near rectangular corners; Phase 10 arcs are already tessellated; no exact analytic arc collision model, stock-removal simulation or physical safety certification. Manual Windows desktop runtime verification remains required.
+
+**Exit gate:** not yet met. Requires successful push and PR CI on the final source/workflow head, zero compiler/analyzer warnings, all tests and Windows publish/validation steps passing, followed by user review.
 
 ### Phase 12 — G-code generation and validation
 
@@ -276,8 +287,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 9 was explicitly approved closed by the user on 2026-12-28. Phase 10 implementation and automated CI are complete on `phase-10-toolpath-generation`, based on approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`. Runs #147 (push) and #148 (pull request) passed all 77 tests and Windows x64 publish on exact source/workflow head `6614561a5ebe054b0aaa202a0ca5a174ac13d5db`. PR #6 is draft and unmerged. Manual Windows desktop runtime verification remains outstanding; user review is next.
+**Current stop point:** Phase 10 was explicitly approved by the user. Phase 11 is in progress on `phase-11-toolpath-simulation`, created from exact base commit `796654c92d46425871d7c395c52ffe4a61b3101f`. Draft PR #7 targets `phase-10-toolpath-generation` and is unmerged. Initial Run #154 failed at compile; follow-up Run #164 reached a successful Release build and was running unit tests at the last check. PR-event CI remains unconfirmed because the base branch workflow trigger filter does not include phase-10. Do not merge any PR or modify main without explicit user approval.
 
-**Next project action:** user reviews the Phase 10 report, toolpath scope/limitations, draft PR #6 and CI artifact. Do not merge PR #1, #2, #3, #4, #5, #6 or any later PR unless explicitly approved.
+**Next project action:** finish Phase 11 source/test fixes, obtain successful final-head push and PR CI evidence, update the report with exact run IDs/SHA/artifact, then present for user review.
 
-**Still outstanding:** final Phase 7 CI and manual desktop checks for the drawing workspace, plus previously noted Phase 5/6 runtime checks on Windows 10/11. No physical CNC board has been connected and no motor movement has been tested or enabled.
+**Still outstanding:** Phase 11 final CI and manual Windows runtime checks; prior Phase 5/6 and drawing workspace desktop checks remain outstanding. No physical CNC board has been connected and no motor movement has been tested or enabled.
