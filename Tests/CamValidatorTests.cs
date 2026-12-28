@@ -95,6 +95,31 @@ public sealed class CamValidatorTests
     }
 
     [Fact]
+    public void DrillToolDoesNotRequireLateralStepOver()
+    {
+        var tool = new ProjectTool
+        {
+            Name = "5 mm Drill", Type = "Drill", Diameter = 5, Flutes = 2,
+            CuttingLength = 12, TipAngleDegrees = 118, FeedRate = 250, PlungeRate = 100,
+            SpindleSpeedRpm = 4000, MaxStepDown = 1, MaxStepOver = 0
+        };
+        var project = ValidProject();
+        project.Tools = new() { tool };
+        project.Operations = new()
+        {
+            new ProjectOperation
+            {
+                Name = "Pilot hole", Type = "Drilling", ToolId = tool.Id, Order = 1,
+                Depth = 8, StepDown = 1, PeckDepth = 2
+            }
+        };
+
+        var result = CamValidator.Validate(project);
+
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+    }
+
+    [Fact]
     public void ToolFeedsSpeedsAndGeometryMustBePositiveAndWithinBounds()
     {
         var project = ValidProject();
