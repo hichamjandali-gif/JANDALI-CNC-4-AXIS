@@ -77,7 +77,6 @@ public static class ToolpathGenerator
             var depthPasses = CamValidator.CalculateDepthPasses(operation.Depth!.Value, operation.StepDown!.Value);
             var feed = tool.FeedRate;
             var plunge = tool.PlungeRate;
-            var depthSign = -1d;
             var aValue = aAxisAngleDegrees;
 
             void Add(ToolpathMoveKind kind, double x, double y, double z, double rate)
