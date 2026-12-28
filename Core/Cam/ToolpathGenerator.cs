@@ -89,7 +89,7 @@ public static class ToolpathGenerator
                     throw new InvalidOperationException("Generated path contains a non-finite coordinate.");
                 if (x < minX - Epsilon || x > maxX + Epsilon || y < minY - Epsilon || y > maxY + Epsilon)
                     throw new InvalidOperationException($"Operation '{operation.Name}' generates a move outside the defined stock XY bounds.");
-                if (z < topZ - stock.Height.Value - Epsilon || z > safeZ + Epsilon)
+                if (z < topZ - stockHeight - Epsilon || z > safeZ + Epsilon)
                     throw new InvalidOperationException($"Operation '{operation.Name}' generates a move outside the defined stock Z bounds.");
                 moves.Add(new ToolpathMove(kind, p, rate));
             }
