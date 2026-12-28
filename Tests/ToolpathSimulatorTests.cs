@@ -30,7 +30,7 @@ public sealed class ToolpathSimulatorTests
         YLimits = new SimulationAxisLimits(0, 80),
         ZLimits = new SimulationAxisLimits(-20, 20),
         ALimits = new SimulationAxisLimits(-180, 180),
-        HolderDiameter = 12, HolderLength = 20, HolderStartAfterFlute = 1
+        HolderDiameter = 12, HolderLength = 20, ToolStickout = 1
     };
 
     private static GeneratedOperationToolpath Path(ProjectOperation op, params ToolpathMove[] moves) =>
@@ -134,7 +134,7 @@ public sealed class ToolpathSimulatorTests
             RapidRate = 1000, MaximumInterpolationStep = 1,
             XLimits = new SimulationAxisLimits(0, 100), YLimits = new SimulationAxisLimits(0, 80),
             ZLimits = new SimulationAxisLimits(-20, 20), ALimits = new SimulationAxisLimits(-180, 180),
-            HolderDiameter = 12, HolderLength = 20, HolderStartAfterFlute = 0
+            HolderDiameter = 12, HolderLength = 20, ToolStickout = 4
         });
         Assert.Contains(result.Verification.Findings, x => x.Code == "HOLDER_COLLISION");
     }
