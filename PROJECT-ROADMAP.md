@@ -68,13 +68,29 @@ Implemented on `phase-05-main-window`:
 
 ---
 
-## 3. Remaining project phases — from Phase 7 to final release
+## 3. Phase 7 current work and remaining project phases — through final release
+
+### Phase 7 — 2D drawing workspace and geometry engine
+
+<badge color="info">Implementation committed — CI verification pending</badge>
+
+- Report: [Documentation/PHASE-07-REPORT.md](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/blob/phase-07-2d-drawing/Documentation/PHASE-07-REPORT.md)
+- Branch: `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`.
+- Separate WPF drawing window with Arabic/English UI.
+- World/screen coordinate transform, cursor-anchored zoom, pan, reset view.
+- Line, rectangle, circle, and 90-degree arc drawing.
+- Grid visibility and configurable spacing, snapping, selection, move, rotate, delete, undo/redo.
+- Pure geometry engine and unit tests added.
+- No CAM, G-code, controller communication, or physical motion.
+- CI is still running; do not mark Phase 7 complete until the latest head passes all workflow steps.
+
+
 
 The following sequence is the full planned path. The exact subtasks may be refined after inspecting the implementation at the start of each phase, without weakening the product goals or safety rules.
 
-### Phase 7 — Drawing workspace and geometry engine
+### Phase 8 — Project files and document management
 
-- Build the 2D drawing canvas and coordinate system.
+- Define a versioned project file format.
 - Add line, polyline, rectangle, circle, arc, and basic text/geometry primitives.
 - Implement select, move, resize, rotate, delete, duplicate, zoom, and pan.
 - Support snapping, grid, origin, dimensions, and selection feedback.
@@ -234,8 +250,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 6 implementation is complete on `phase-06-core-settings`. Implementation commit `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8` passed GitHub Actions Run #63. The subsequent documentation-only branch head `45c8ce367b3713d4c2314d7bd9391ee58788aae1` passed the complete workflow in Run #66, including build, tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
+**Current stop point:** Phase 7 is under implementation on `phase-07-2d-drawing`; the branch is based on the approved Phase 6 head and is awaiting a fully green Windows CI run. Implementation commit `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8` passed GitHub Actions Run #63. The subsequent documentation-only branch head `45c8ce367b3713d4c2314d7bd9391ee58788aae1` passed the complete workflow in Run #66, including build, tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
 
-**Next project action:** user reviews the Phase 6 report and draft PR #2. After approval, begin Phase 7 on a new feature branch. Do not merge PR #1 or PR #2 unless explicitly approved.
+**Next project action:** complete and verify Phase 7 on its isolated feature branch, then present the report and CI artifact for user review. Do not merge PR #1, PR #2, or any later PR unless explicitly approved.
 
 **Still outstanding:** manual runtime checks on a Windows 10/11 desktop for Phase 5/6. No physical CNC board has been connected and no motor movement has been tested or enabled.
