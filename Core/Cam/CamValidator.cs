@@ -140,6 +140,28 @@ public static class CamValidator
         return new CamValidationResult(errors);
     }
 
+    public static IReadOnlyList<double> CalculateDepthPasses(double totalDepth, double stepDown)
+    {
+        if (!double.IsFinite(totalDepth) || totalDepth <= 0)
+            throw new ArgumentOutOfRangeException(nameof(totalDepth), "Total depth must be finite and greater than zero.");
+        if (!double.IsFinite(stepDown) || stepDown <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDown), "Step-down must be finite and greater than zero.");
+        var passCount = Math.Ceiling(totalDepth / stepDown);
+        if (!double.IsFinite(passCount) || passCount > 100000)
+            throw new ArgumentOutOfRangeException(nameof(stepDown), "Depth pass count exceeds the supported safety limit.");
+        var passes = new List<double>((int)passCount);
+        for (var index = 1; index <= (int)passCount; index++)
+            passes.Add(Math.Min(totalDepth, index * stepDown));
+        passes[^1] = totalDepth;
+        return passes;
+    }
+
+    public static IReadOnlyList<ProjectOperation> GetEnabledOperationsInOrder(ProjectDocument project) =>
+        project.Operations.Where(operation => operation is not null && operation.Enabled)
+            .OrderBy(operation => operation.Order)
+            .ThenBy(operation => operation.Id)
+            .ToArray();
+
     private static void RequirePositive(double? value, string label, ICollection<string> errors)
     {
         if (value is null || !double.IsFinite(value.Value) || value.Value <= 0)
