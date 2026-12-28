@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 8 — implementation and automated CI complete; awaiting user review.  
-**Active working branch:** `phase-08-project-files`  
+**Current phase:** Phase 9 — CAM setup, stock, tools and 2D operation data (implementation in progress).  
+**Active working branch:** `phase-09-cam-foundation`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -106,18 +106,27 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - CI Run #92 passed on exact code/workflow head `c01dff20d152ede5c2381356ec321651e6a26d4c`: restore, Release build, all 44 unit tests, self-contained Windows x64 publish, JSON validation, and artifact upload.
 - Artifact: `JANDALI-CNC-4-AXIS-Windows-x64`, ID `18042068339`, 67,476,614 bytes; SHA-256 `031ac1ba790a02e679c8c6be19ea6ce60b86ac0378d28369723766488c2fa864`.
 - Later documentation-only commits record this result; no executable source or workflow changes were made after the tested head.
-- Manual Windows desktop runtime verification remains outstanding; Phase 8 awaits user review.
+- User explicitly approved closure of Phase 8 on 2026-12-28. Manual Windows desktop runtime verification remains a separate pre-release check.
 - No CAM generation, G-code, controller connection, or physical machine movement is included.
 
 ### Phase 9 — CAM setup, stock, tools, and operations
 
-- Define stock/material dimensions, work origin, tool library, tool geometry, feeds, speeds, and safe heights.
-- Require explicit stock dimensions and user-entered safety-critical values.
-- Support initial 2D operations such as profile/contour, pocket, drilling, and facing where appropriate.
-- Add operation ordering, depth passes, step-down, step-over, and validation.
-- Never infer safety-critical stock dimensions silently from an imported model.
+<badge color="info">Implementation in progress — CI pending</badge>
 
-**Exit gate:** CAM parameters validate and produce deterministic operation data.
+- Branch: `phase-09-cam-foundation`, created from approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`.
+- Report: [Documentation/PHASE-09-REPORT.md](Documentation/PHASE-09-REPORT.md).
+- Data contract: [Documentation/CAM-SETUP-AND-OPERATIONS-V1.md](Documentation/CAM-SETUP-AND-OPERATIONS-V1.md).
+- Explicit stock/material dimensions and work origin X/Y/Z; Z0 convention is stock top face.
+- Clearance and Safe Z are positive above Z0; Safe Z must exceed clearance. No critical values are inferred.
+- Tool library supports EndMill, BallNose, Drill and FaceMill geometry records, diameter/flutes/cutting length/corner radius/tip angle, feed/plunge, spindle RPM, max step-down and max step-over.
+- CAM editor integrated into drawing workspace; Cancel discards edits, Save validates the in-memory project data.
+- Supports Profile/Contour, Pocket, Drilling and Facing operation records, tool references, enabled state, unique order, depth, step-down, step-over, peck depth and stock-to-leave.
+- Deterministic depth-pass planner includes exact final depth. This is operation planning data, not toolpath generation.
+- Added CAM safety, tool geometry/feed/speed, operation, ordering, depth-pass and project round-trip tests.
+- CI verification pending. Do not close Phase 9 until all workflow steps pass on the final implementation head.
+- No toolpath geometry generation, G-code, controller communication or physical machine movement.
+
+**Exit gate:** CAM parameters validate and produce deterministic operation data with explicit safety-critical inputs.
 
 ### Phase 10 — Toolpath generation
 
@@ -250,8 +259,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 7 implementation is complete on `phase-07-2d-drawing`, based on approved Phase 6 head `d0b988223ce5742e0e15410f74a07fc5f3823188`. GitHub Actions Run #79 passed on code/workflow head `831748ea3529fd81000519c6b8045c83a9a2ef2a`, including all 34 tests and Windows x64 artifact upload. The user review is pending.
+**Current stop point:** Phase 8 is approved closed by the user. Phase 9 is under implementation on `phase-09-cam-foundation`, based on approved Phase 8 branch head `0f7c2fdda3a0d2eed9595feb5e160f181f446111`. CI and manual verification are pending.
 
-**Next project action:** user reviews Phase 7 report, branch, draft PR #3, and CI artifact. After approval, begin Phase 8 on a new branch. Do not merge PR #1, PR #2, PR #3, or any later PR unless explicitly approved.
+**Next project action:** complete Phase 9, run the full Windows CI workflow on its final source/workflow head, document exact test and artifact evidence, then present the report for user review. Do not merge PR #1, #2, #3, #4 or any later PR unless explicitly approved.
 
 **Still outstanding:** final Phase 7 CI and manual desktop checks for the drawing workspace, plus previously noted Phase 5/6 runtime checks on Windows 10/11. No physical CNC board has been connected and no motor movement has been tested or enabled.
