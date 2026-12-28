@@ -4,7 +4,8 @@
 **Date:** 2026-12-28  
 **Branch:** `phase-06-core-settings`  
 **Pull request:** [PR #2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2) — open, draft, unmerged; base `phase-05-main-window`.  
-**Verified head:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`
+**Verified implementation commit:** `7d966170c02cf3bc9b1b1307be59eacefa6ebfd8`  
+**Latest branch head after documentation synchronization:** `45c8ce367b3713d4c2314d7bd9391ee58788aae1`.
 
 ## Acceptance evidence
 
@@ -91,7 +92,7 @@ The accepted Phase 6 implementation remains simulation-only:
 
 <badge color="success">Complete — CI Run #63</badge>
 
-The exact latest branch head passed the complete workflow and produced the Windows x64 artifact. The phase report and project roadmap are being synchronized with this verified result.
+The exact latest branch head passed the complete workflow and produced the Windows x64 artifact. The phase report and project roadmap are synchronized in the feature branch. Final documentation-head CI Run #66 also passed on `45c8ce367b3713d4c2314d7bd9391ee58788aae1`: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52273963123.
 
 ## Remaining manual gate before merge/release
 
