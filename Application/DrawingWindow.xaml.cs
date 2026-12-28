@@ -630,7 +630,7 @@ public partial class DrawingWindow : Window
                 var figure = new PathFigure { StartPoint = start, IsClosed = false };
                 figure.Segments.Add(new ArcSegment(end, new Size(radius, radius), 0, shape.SweepAngleDegrees > 180, SweepDirection.Clockwise, true));
                 geometry.Figures.Add(figure);
-                visual = new Path { Data = geometry, Fill = Brushes.Transparent };
+                visual = new System.Windows.Shapes.Path { Data = geometry, Fill = Brushes.Transparent };
                 break;
             }
             default: return;
