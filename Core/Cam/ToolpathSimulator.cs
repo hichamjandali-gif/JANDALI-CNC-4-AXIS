@@ -75,9 +75,11 @@ public static class ToolpathSimulator
             findings.Add(new(SimulationSeverity.Error, "INVALID_SIMULATION_OPTIONS", "Simulation rates and interpolation step must be finite and positive."));
             return Result();
         }
-        if (project.Stock?.Length is not double stockLength || project.Stock.Width is not double stockWidth ||
-            project.Stock.Height is not double stockHeight || project.Cam?.WorkOriginX is not double originX ||
-            project.Cam.WorkOriginY is not double originY || project.Cam.WorkOriginZ is not double originZ)
+        var stock = project.Stock;
+        var cam = project.Cam;
+        if (stock is null || stock.Length is not double stockLength || stock.Width is not double stockWidth ||
+            stock.Height is not double stockHeight || cam is null || cam.WorkOriginX is not double originX ||
+            cam.WorkOriginY is not double originY || cam.WorkOriginZ is not double originZ)
         {
             findings.Add(new(SimulationSeverity.Error, "STOCK_SETUP_REQUIRED", "Explicit stock dimensions and work origin are required for swept-volume verification."));
             return Result();
@@ -95,7 +97,7 @@ public static class ToolpathSimulator
             findings.Add(new(SimulationSeverity.Error, "INCOMPLETE_HOLDER_GEOMETRY", "Holder diameter and length must be supplied together."));
         if (!options.HolderDiameter.HasValue)
             findings.Add(new(SimulationSeverity.Warning, "HOLDER_NOT_DEFINED", "Holder/collet collision cannot be verified because holder diameter and length were not supplied."));
-        CheckLimitConfiguration(options, findings);
+        CheckLimitConfiguration(options, findings, toolpaths.Any(p => p.Moves.Any(m => m.Position.A.HasValue)));
 
         foreach (var path in toolpaths)
         {
@@ -152,15 +154,19 @@ public static class ToolpathSimulator
 
                 var steps = Math.Max(1, (int)Math.Ceiling(Math.Max(linearDistance,
                     rotaryDistance / 360.0 * options.MaximumInterpolationStep) / options.MaximumInterpolationStep));
+                CheckSweptSegment(previous.Position, current.Position, radius, fluteLength,
+                    options, originX, originY, originZ, stockLength, stockWidth, stockHeight,
+                    current.Kind, findings, path.OperationId, i);
+                var feedBefore = feedDistance - (isRapid ? 0 : linearDistance);
+                var rapidBefore = rapidDistance - (isRapid ? linearDistance : 0);
                 for (var step = 1; step <= steps; step++)
                 {
                     var t = (double)step / steps;
                     var position = Lerp(previous.Position, current.Position, t);
-                    CheckSweptSegment(previous.Position, current.Position, radius, fluteLength,
-                        options, originX, originY, originZ, stockLength, stockWidth, stockHeight,
-                        current.Kind, findings, path.OperationId, i);
                     frames.Add(new SimulationFrame(i, step, steps, position,
-                        elapsed - seconds + seconds * t, feedDistance, rapidDistance));
+                        elapsed - seconds + seconds * t,
+                        feedBefore + (isRapid ? 0 : linearDistance * t),
+                        rapidBefore + (isRapid ? linearDistance * t : 0)));
                 }
             }
         }
@@ -173,12 +179,12 @@ public static class ToolpathSimulator
             feedDistance, rapidDistance, feedTime, rapidTime, feedTime + rapidTime, rotary);
     }
 
-    private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings)
+    private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings, bool hasRotaryMoves)
     {
         foreach (var item in new[] { ("X", options.XLimits), ("Y", options.YLimits), ("Z", options.ZLimits) })
             if (item.Item2 is null || !item.Item2.IsConfigured)
                 findings.Add(new(SimulationSeverity.Warning, "MACHINE_LIMITS_NOT_CONFIGURED", $"Machine {item.Item1} travel limits are not configured; only stock limits can be checked."));
-        if (options.ALimits is null || !options.ALimits.IsConfigured)
+        if (hasRotaryMoves && (options.ALimits is null || !options.ALimits.IsConfigured))
             findings.Add(new(SimulationSeverity.Warning, "A_LIMITS_NOT_CONFIGURED", "A-axis travel limits are not configured; indexed A values cannot be certified against machine travel."));
     }
 
@@ -204,9 +210,10 @@ public static class ToolpathSimulator
         Guid operationId, int segment)
     {
         var minX = ox; var maxX = ox + length; var minY = oy; var maxY = oy + width;
-        if (p.X - radius < minX - Epsilon || p.X + radius > maxX + Epsilon ||
-            p.Y - radius < minY - Epsilon || p.Y + radius > maxY + Epsilon)
-            findings.Add(new(SimulationSeverity.Error, "CUTTER_OUTSIDE_STOCK", "Swept cutter radius crosses the stock XY boundary.", operationId, segment));
+        var cutterOverlapsStockZ = p.Z <= oz + Epsilon && p.Z >= oz - height - Epsilon;
+        if (cutterOverlapsStockZ && (p.X - radius < minX - Epsilon || p.X + radius > maxX + Epsilon ||
+            p.Y - radius < minY - Epsilon || p.Y + radius > maxY + Epsilon))
+            findings.Add(new(SimulationSeverity.Error, "CUTTER_OUTSIDE_STOCK", "Swept cutter radius crosses the stock XY boundary while vertically overlapping stock.", operationId, segment));
         var depth = oz - p.Z;
         if (kind is ToolpathMoveKind.Cutting or ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut)
         {
@@ -217,10 +224,9 @@ public static class ToolpathSimulator
         }
         if (options.HolderDiameter is double holderDiameter && options.HolderLength is double holderLength)
         {
-            var holderStart = oz - (fluteLength + (options.HolderStartAfterFlute ?? 0));
-            var holderEnd = holderStart - holderLength;
-            var holderOverlapsStockZ = holderStart < oz - Epsilon && holderEnd < oz + Epsilon &&
-                holderStart > oz - height - Epsilon;
+            var holderBottom = p.Z + fluteLength + (options.HolderStartAfterFlute ?? 0);
+            var holderTop = holderBottom + holderLength;
+            var holderOverlapsStockZ = holderBottom < oz - Epsilon && holderTop > oz - height + Epsilon;
             var holderOverlapsXY = p.X + holderDiameter / 2 > minX && p.X - holderDiameter / 2 < maxX &&
                 p.Y + holderDiameter / 2 > minY && p.Y - holderDiameter / 2 < maxY;
             if (holderOverlapsStockZ && holderOverlapsXY)
