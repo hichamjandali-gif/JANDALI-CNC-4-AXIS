@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-28  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 9 — implementation and automated CI complete; awaiting user review.  
-**Active working branch:** `phase-09-cam-foundation`  
+**Current phase:** Phase 10 — toolpath generation implementation committed; automated CI verification in progress.  
+**Active working branch:** `phase-10-toolpath-generation`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -133,13 +133,23 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 10 — Toolpath generation
 
-- Generate toolpaths from the validated geometry and CAM operations.
-- Support linear and rotary axis planning for the intended four-axis workflow.
-- Handle lead-in/lead-out, retracts, clearance, depth passes, and coordinate transforms.
-- Keep toolpath calculation independent of any physical controller.
-- Add known-case and boundary-condition tests.
+<badge color="warning">Implementation committed — CI verification in progress</badge>
 
-**Exit gate:** toolpath output is deterministic and validated against reference cases.
+- Branch: `phase-10-toolpath-generation`, based on approved Phase 9 branch head `2cbbefeb3c722f09e0c498b7c86332114cf695cb`.
+- Report: [Documentation/PHASE-10-REPORT.md](Documentation/PHASE-10-REPORT.md).
+- PR #6: [draft and unmerged](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/6), base `phase-09-cam-foundation`.
+- Added controller-neutral deterministic path generation for Profile, Pocket, Drilling and Facing.
+- Profile samples line, rectangle, circle and arc drawing geometry. Pocket supports rectangle raster lanes and circle rings; unsupported boundaries are rejected.
+- Drilling requires explicit operation X/Y parameters and uses peck-depth passes.
+- Facing rasterizes the explicit stock area while keeping the tool-radius margin.
+- Profile supports explicit LeadLength with LeadIn/LeadOut moves; invalid or out-of-stock leads are rejected.
+- All emitted coordinates are checked for finite values and stock XY/Z bounds; Safe/Clearance heights come from validated CAM setup.
+- A-axis support is limited to an explicitly supplied indexed A angle with optional min/max bounds. Continuous rotary motion, wrapping and rotary kinematics are not implemented or inferred.
+- Added 15 focused toolpath tests; CI run is pending final verification.
+- No cutter-radius compensation, swept-volume collision checking, stock-removal simulation, G-code, postprocessor, controller communication or physical movement.
+- Manual Windows desktop runtime verification remains outstanding.
+
+**Exit gate:** deterministic toolpath output and all boundary/reference tests pass on the exact final source/workflow head, Release build and Windows x64 publish succeed, and limitations are documented.
 
 ### Phase 11 — Toolpath simulation and verification
 
