@@ -190,6 +190,20 @@ public sealed class DrawingDocument
         _redo.Clear();
     }
 
+    public void ScaleAll(double factor)
+    {
+        if (!double.IsFinite(factor) || factor <= 0)
+            throw new ArgumentOutOfRangeException(nameof(factor));
+        var scaled = _shapes.Select(shape => shape with
+        {
+            Start = shape.Start * factor,
+            End = shape.End * factor
+        }).ToArray();
+        if (scaled.Any(shape => !IsValidShape(shape)))
+            throw new InvalidOperationException("Unit conversion produced invalid geometry.");
+        ReplaceAll(scaled);
+    }
+
     public static bool IsValidShape(DrawingShape? shape) =>
         shape is not null && Enum.IsDefined(shape.Type) &&
         double.IsFinite(shape.Start.X) && double.IsFinite(shape.Start.Y) &&
