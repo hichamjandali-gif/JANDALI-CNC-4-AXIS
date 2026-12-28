@@ -87,6 +87,22 @@ public static class ToolpathSimulator
             return Result();
         }
 
+        if (!double.IsFinite(stockLength) || stockLength <= 0 || !double.IsFinite(stockWidth) || stockWidth <= 0 ||
+            !double.IsFinite(stockHeight) || stockHeight <= 0 ||
+            !double.IsFinite(originX) || !double.IsFinite(originY) || !double.IsFinite(originZ))
+        {
+            findings.Add(new(SimulationSeverity.Error, "INVALID_STOCK_SETUP", "Stock dimensions must be finite and positive and work-origin coordinates must be finite."));
+            return Result();
+        }
+
+        var camValidation = CamValidator.Validate(project);
+        if (!camValidation.IsValid)
+        {
+            foreach (var error in camValidation.Errors)
+                findings.Add(new(SimulationSeverity.Error, "CAM_SETUP_INVALID", error));
+            return Result();
+        }
+
         var tools = project.Tools.ToDictionary(t => t.Id);
         var operations = project.Operations.ToDictionary(o => o.Id);
         if (!IsValidOptionalPositive(options.HolderDiameter) || !IsValidOptionalPositive(options.HolderLength) ||
