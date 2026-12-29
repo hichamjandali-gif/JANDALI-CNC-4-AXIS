@@ -231,7 +231,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Push artifact ID 18099304362; exact size and SHA-256 are recorded in the phase report.
 - Offline text generation/preview/export only; no serial, USB, LPT, controller, spindle, motor or machine transport.
 
-**Exit gate:** both Windows Push and PR CI runs must pass; WPF desktop runtime verification remains a separate manual pre-merge/release requirement.
+**Exit gate:** automated Windows Push and PR CI gates are met. WPF desktop runtime verification remains a separate manual pre-merge/release requirement.
 
 ### Phase 14 — Controller abstraction and offline controller testing
 
