@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private ModelVisual3D? _stockVisual;
     private ModelVisual3D? _toolpathVisual;
     private ProjectDocument? _activeProject;
+    private ProjectDocument? _camWorkingCopy;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
     private ToolpathSimulationResult? _activeSimulation;
@@ -72,6 +73,11 @@ public partial class MainWindow : Window
         EmbeddedCadWorkspace.ProjectChanged += UpdateProjectPreview;
         EmbeddedCadWorkspace.ToolpathsGenerated += UpdateToolpathPreview;
         UpdateProjectPreview(EmbeddedCadWorkspace.CurrentProject);
+        EmbeddedCamSetup.SetLanguage(_arabic);
+        EmbeddedCamSetup.SaveRequested += EmbeddedCamSetup_SaveRequested;
+        EmbeddedCamSetup.CancelRequested += EmbeddedCamSetup_CancelRequested;
+        _camWorkingCopy = CreateProjectWorkingCopy(_activeProject!);
+        EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
         UpdateDro();
 
         if (!_settingsLoaded)
@@ -688,38 +694,51 @@ public partial class MainWindow : Window
         }
     }
 
+    private ProjectDocument CreateProjectWorkingCopy(ProjectDocument source) =>
+        JsonSerializer.Deserialize<ProjectDocument>(JsonSerializer.Serialize(source))
+        ?? throw new InvalidOperationException("Could not create a safe project editing copy.");
+
     private void CamSetupButton_Click(object sender, RoutedEventArgs e)
     {
         if (_activeProject is null)
         {
             OpenDrawingWorkspace();
-            SetStatus(_arabic ? "أنشئ مشروعاً أو افتح ملف .jcnc أولاً، ثم افتح إعداد CAM." :
-                "Create or open a .jcnc project first, then open CAM setup.");
+            SetStatus(_arabic ? "أنشئ مشروعاً أو افتح ملف .jcnc أولاً." : "Create or open a .jcnc project first.");
             return;
         }
 
-        ProjectDocument workingCopy;
         try
         {
-            workingCopy = JsonSerializer.Deserialize<ProjectDocument>(JsonSerializer.Serialize(_activeProject))
-                ?? throw new InvalidOperationException("Could not create a safe CAM editing copy.");
+            _camWorkingCopy = CreateProjectWorkingCopy(_activeProject);
+            EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
+            ProcessTabs.SelectedItem = CamTab;
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
             SetStatus((_arabic ? "تعذر فتح إعداد CAM: " : "CAM setup unavailable: ") + ex.Message);
-            return;
         }
+    }
 
-        var camWindow = new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic) { Owner = this };
-        if (camWindow.ShowDialog() != true) return;
-        _activeProject.Stock = workingCopy.Stock;
-        _activeProject.Cam = workingCopy.Cam;
-        _activeProject.Tools = workingCopy.Tools;
-        _activeProject.Operations = workingCopy.Operations;
+    private void EmbeddedCamSetup_SaveRequested()
+    {
+        if (_activeProject is null || _camWorkingCopy is null) return;
+        _activeProject.Stock = _camWorkingCopy.Stock;
+        _activeProject.Cam = _camWorkingCopy.Cam;
+        _activeProject.Tools = _camWorkingCopy.Tools;
+        _activeProject.Operations = _camWorkingCopy.Operations;
         EmbeddedCadWorkspace.NotifyExternalProjectChanged();
-        UpdateProjectPreview(_activeProject);
-        SetStatus(_arabic ? "تم تحديث إعداد CAM في المشروع. احفظ ملف المشروع من مساحة الرسم لحفظ التغييرات." :
-            "CAM setup updated in the active project. Save the project from the drawing workspace to persist changes.");
+        _camWorkingCopy = CreateProjectWorkingCopy(_activeProject);
+        EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
+        SetStatus(_arabic ? "حُفظت إعدادات CAM في المشروع. احفظ ملف .jcnc لحفظها دائماً." :
+            "CAM setup saved to the active project. Save the .jcnc file to persist it.");
+    }
+
+    private void EmbeddedCamSetup_CancelRequested()
+    {
+        if (_activeProject is null) return;
+        _camWorkingCopy = CreateProjectWorkingCopy(_activeProject);
+        EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
+        SetStatus(_arabic ? "أُلغيت تعديلات CAM غير المحفوظة." : "Uncommitted CAM edits were discarded.");
     }
 
     private void GCodePreviewButton_Click(object sender, RoutedEventArgs e)
@@ -936,11 +955,8 @@ public partial class MainWindow : Window
             "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :
             "Project stock and verified toolpath overlay — not machine-scale or a safety certification.";
-        OpenCamButton.Content = _arabic ? "فتح إعداد CAM" : "OPEN CAM SETUP";
-        CamFeaturesText.Text = _arabic ? "الخامة • صفر العمل • ارتفاعات الأمان • الأدوات • العمليات" :
-            "Stock • Work origin • Safe heights • Tool library • Operations";
-        CamInfoText.Text = _arabic ? "تعديل وحفظ بيانات CAM متاحان في مساحة الرسم الحالية." :
-            "Edit and save CAM data in the established .jcnc drawing workspace.";
+        CamTab.Header = _arabic ? "إعداد CAM" : "CAM";
+        EmbeddedCamSetup.SetLanguage(_arabic);
         GCodeProcessorsText.Text = "Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0";
         GCodeInfoText.Text = _arabic ? "يتاح الكود بعد توليد المسارات واجتياز تحقق المرحلة 11." :
             "Final code is available only after toolpath generation and Phase 11 verification.";

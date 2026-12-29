@@ -2,6 +2,7 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:drawing="clr-namespace:JandaliCnc4Axis.Application.DrawingWindow"
+ xmlns:cam="clr-namespace:JandaliCnc4Axis.Application.CamSetupWindow"
  Title="JANDALI CNC 4 AXIS" Height="900" Width="1600" MinHeight="760" MinWidth="1180"
  Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen">
  <Grid Margin="12">
@@ -110,11 +111,9 @@
     </TabControl></Grid></Border>
    <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="PROCESS &amp; PROGRAM" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="4,2,4,8"/>
-    <TabControl Grid.Row="1"><TabItem Header="CAM"><StackPanel Margin="8" VerticalAlignment="Top">
-     <TextBlock Text="CAM SETUP" Foreground="{StaticResource AmberBrush}" FontWeight="Bold" FontSize="16"/>
-     <TextBlock x:Name="CamFeaturesText" Text="Stock • Work origin • Safe heights • Tool library • Operations" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,8"/>
-     <Button x:Name="OpenCamButton" Content="OPEN CAM SETUP" Click="CamSetupButton_Click" Style="{StaticResource PrimaryButton}"/>
-     <TextBlock x:Name="CamInfoText" Text="Edit and save CAM data in the established .jcnc drawing workspace." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="4,8"/></StackPanel></TabItem>
+    <TabControl x:Name="ProcessTabs" Grid.Row="1"><TabItem x:Name="CamTab" Header="CAM">
+     <cam:CamSetupControl x:Name="EmbeddedCamSetup"/>
+    </TabItem>
      <TabItem Header="G-CODE"><StackPanel Margin="8" VerticalAlignment="Top">
       <TextBlock Text="POST-PROCESSOR PREVIEW" Foreground="{StaticResource AmberBrush}" FontWeight="Bold" FontSize="16"/>
       <TextBlock x:Name="GCodeProcessorsText" Text="Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8"/>

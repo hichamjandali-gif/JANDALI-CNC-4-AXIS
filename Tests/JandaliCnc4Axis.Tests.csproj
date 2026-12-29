@@ -26,6 +26,8 @@
     <EmbeddedResource Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" />
     <EmbeddedResource Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" />
     <EmbeddedResource Include="../Application/CamSetupWindow.xaml" Link="UiContract/CamSetupWindow.xaml" />
+    <EmbeddedResource Include="../Application/CamSetupControl.xaml" Link="UiContract/CamSetupControl.xaml" />
+    <EmbeddedResource Include="../Application/CamSetupControl.xaml.cs" Link="UiContract/CamSetupControl.xaml.cs" />
     <ProjectReference Include="../JandaliCnc4Axis.csproj" />
     <None Include="../BoardProfiles/*.json" Link="BoardProfiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Application/Settings/Settings.json" Link="Application/Settings/Settings.json" CopyToOutputDirectory="PreserveNewest" />

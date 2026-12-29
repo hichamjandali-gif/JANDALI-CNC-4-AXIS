@@ -168,7 +168,9 @@ public sealed class IndustrialUiContractTests
         var drawing = Read("DrawingWorkspaceControl.xaml.cs");
         Assert.Contains("Click=\"CamSetupButton_Click\"", xaml);
         Assert.Contains("Click=\"GCodePreviewButton_Click\"", xaml);
-        Assert.Contains("new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic)", main);
+        Assert.Contains("EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);", main);
+        Assert.Contains("EmbeddedCamSetup.SaveRequested += EmbeddedCamSetup_SaveRequested;", main);
+        Assert.Contains("private void EmbeddedCamSetup_SaveRequested()", main);
         Assert.Contains("workingCopy.Operations", main);
         Assert.Contains("EmbeddedCadWorkspace.NotifyExternalProjectChanged();", main);
         Assert.Contains("_lastVerification.Verification.HasErrors", main);
@@ -258,6 +260,28 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("result.Verification.HasErrors", source);
         Assert.Contains("SimVerificationExpander.Header = _arabic", source);
         Assert.Contains("Measured rapid mm/min", source);
+    }
+
+
+    [Fact]
+    public void CommandCenterEmbedsCAMEditorWithTransactionalSaveAndCancel()
+    {
+        var mainXaml = Load("MainWindow.xaml");
+        Assert.Contains(mainXaml.Descendants(), element => element.Name.LocalName == "CamSetupControl" &&
+            (string?)element.Attribute(Xaml + "Name") == "EmbeddedCamSetup");
+        var editor = Load("CamSetupControl.xaml");
+        Assert.Equal("UserControl", editor.Root!.Name.LocalName);
+
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.CamSetupControl.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("public event Action? SaveRequested;", source);
+        Assert.Contains("public event Action? CancelRequested;", source);
+        Assert.Contains("SaveRequested?.Invoke();", source);
+        Assert.Contains("CancelRequested?.Invoke();", source);
     }
 
 }
