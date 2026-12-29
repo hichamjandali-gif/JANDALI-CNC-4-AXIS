@@ -6,6 +6,7 @@ namespace JandaliCnc4Axis.Core.Controllers.Grbl;
 public sealed class LoopbackGrblTransport : IGrblTransport
 {
     private readonly Queue<string> _responses = new();
+    private readonly StringBuilder _commandBuffer = new();
     private readonly SemaphoreSlim _available = new(0);
     private readonly object _sync = new();
     private bool _isOpen;
@@ -45,7 +46,6 @@ public sealed class LoopbackGrblTransport : IGrblTransport
                 case 0x18: Enqueue("Grbl 1.1h ['$' for help]"); break;
                 case 0x0A:
                 case 0x0D: break;
-                default: break;
             }
         }
         return Task.CompletedTask;
