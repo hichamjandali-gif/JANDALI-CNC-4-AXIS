@@ -209,21 +209,26 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 13 — Versioned post-processors and controller compatibility
 
-<badge color="warning">Implementation committed — Windows CI pending final confirmation</badge>
+<badge color="success">Implementation and automated Windows CI complete — Runs #222 and #223</badge>
 
 - Branch: `phase-13-post-processors`, created directly from exact Phase 12 handover commit `f16ed2604cfe8af41cb7400c96afa707018cc44c`.
 - Report: [Documentation/PHASE-13-REPORT.md](Documentation/PHASE-13-REPORT.md).
 - Draft PR #9: [phase-13-post-processors → phase-12-gcode-generation](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/9), open and unmerged.
-- Current source/workflow SHA: `04a448fd1a90b40e4a308e1e3e012556670392f5`.
-- Push Run #204: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52416840968) — running when this checkpoint was recorded.
+- Final tested source/workflow SHA: `2a47a6321317e354b10d33fa40a130769125db3e`.
+- Push Run #222: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52417255158) — Success.
+- PR Run #223: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52417260813) — Success.
+- Both final runs tested the same SHA; 122/122 tests passed, 0 compiler warnings and 0 errors. Windows x64 publish and JSON validation passed.
+- Push artifact ID `18099304362`, size 67,529,713 bytes, SHA-256 `1be350c01bdf96a4e94ae5a6497c4d8ad150bb6073a69328d831dafdc6ed7e58`.
 - Added `IPostProcessor`, versioned `PostProcessorMetadata`, `PostProcessorOutput` and catalog.
 - Added Generic Safe v1.0, GRBL v1.0 and Mach3 v1.0. All run the Phase 11 SHA-256/Error gate through `GCodeGenerator` and then validate final text through `GCodeValidator`.
 - GRBL uses parenthesized comments. Standard GRBL is treated as 3-axis; indexed A is an explicit non-standard opt-in and emits a compatibility warning. M6 is not emitted.
 - Mach3 uses a versioned header, parenthesized operator comments and M30 termination. Tool selection remains manual; automatic M6 is unsupported.
 - Added bilingual WPF post-processor selector, compatibility/limitations card and live regeneration of preview text.
+- Indexed A is now default-off and requires an explicit checkbox in the preview; it is not automatically enabled from path geometry.
 - Added `Tests/PostProcessorTests.cs` for header/footer golden assertions, independent validation, 3-axis A suppression, explicit indexed A, manual tool-change policy, GRBL/Mach3 dialect markers and Phase 11 Error blocking.
 - Updated Windows CI push filter to include phase-13-post-processors and PR base filter to include phase-12-gcode-generation.
-- Test totals, compiler warning/error counts, PR run number and artifact evidence will be added only after the actual GitHub runs complete.
+- Final suite: 122 passed, 0 failed, 0 skipped; Release build: 0 compiler warnings, 0 errors.
+- Push artifact ID 18099304362; exact size and SHA-256 are recorded in the phase report.
 - Offline text generation/preview/export only; no serial, USB, LPT, controller, spindle, motor or machine transport.
 
 **Exit gate:** both Windows Push and PR CI runs must pass; WPF desktop runtime verification remains a separate manual pre-merge/release requirement.
@@ -319,8 +324,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 12 was explicitly approved by the user on 2026-12-29. Phase 13 is in implementation on `phase-13-post-processors`, created from exact Phase 12 handover commit `f16ed2604cfe8af41cb7400c96afa707018cc44c`. Draft PR #9 targets `phase-12-gcode-generation`, remains open and unmerged. Current source/workflow SHA is `04a448fd1a90b40e4a308e1e3e012556670392f5`. Push Run #204 is running; no PR run or final test totals are recorded as passed yet.
+**Current stop point:** Phase 12 was explicitly approved by the user on 2026-12-29. Phase 13 implementation and automated Windows CI are complete on `phase-13-post-processors`, created from exact Phase 12 handover commit `f16ed2604cfe8af41cb7400c96afa707018cc44c`. Draft PR #9 targets `phase-12-gcode-generation`, remains open and unmerged. Final tested source/workflow SHA is `2a47a6321317e354b10d33fa40a130769125db3e`. Push Run #222 and PR Run #223 both succeeded on that same SHA; 122/122 tests passed with 0 compiler warnings and 0 errors. Windows x64 artifact ID: `18099304362`.
 
-**Next project action:** complete Windows Push and PR CI, fix any reported failures, update the Phase 13 report and this checkpoint with exact final SHA, run IDs, test totals and artifact evidence, then present Phase 13 for user review. Do not merge PR #9 or modify main without explicit user approval.
+**Next project action:** present Phase 13 for user review and await explicit closure approval before beginning Phase 14. Do not merge PR #9 or modify main without explicit user approval.
 
-**Still outstanding:** manual Windows desktop runtime verification of Phase 13 selector/live preview/export and earlier Phase 5/6/drawing workspace checks remain separate pre-merge/release tasks. No physical CNC controller has been connected and no motor movement has been tested or enabled. Main has not been targeted by this phase.
+**Still outstanding:** manual Windows desktop runtime verification of Phase 13 selector/live preview/A-axis opt-in/export and earlier Phase 5/6/drawing workspace checks remain separate pre-merge/release tasks. No physical CNC controller has been connected and no motor movement has been tested or enabled. Main remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
