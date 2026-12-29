@@ -16,6 +16,7 @@ public partial class GCodePreviewWindow : Window
     private readonly GCodeGenerationOptions _options;
     private readonly bool _arabic;
     private readonly Action<Guid?, int?>? _selectSimulationMove;
+    private readonly double? _indexedAngle;
     private PostProcessorOutput? _output;
     private bool _syncing;
     private bool _initializing = true;
@@ -27,9 +28,14 @@ public partial class GCodePreviewWindow : Window
         InitializeComponent();
         _project = project; _toolpaths = toolpaths; _verification = verification;
         _options = options; _arabic = arabic; _selectSimulationMove = selectSimulationMove;
+        var angles = _toolpaths.SelectMany(path => path.Moves).Where(move => move.Position.A.HasValue)
+            .Select(move => move.Position.A!.Value).Distinct().ToArray();
+        _indexedAngle = angles.Length == 1 ? angles[0] : null;
         FlowDirection = arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Title = arabic ? "جندالي — معاينة وتصدير G-code" : "JANDALI — G-code Preview / Export";
         ProcessorLabel.Text = arabic ? "معالج التصدير:" : "Post-processor:";
+        AEnableCheck.Content = arabic ? "تفعيل محور A المفهرس (اختياري)" : "Enable indexed A (explicit opt-in)";
+        AEnableCheck.Visibility = _indexedAngle.HasValue ? Visibility.Visible : Visibility.Collapsed;
         ExportButton.Content = arabic ? "تصدير .nc / .gcode" : "Export .nc / .gcode";
         ProcessorSelector.ItemsSource = PostProcessorCatalog.All;
         ProcessorSelector.DisplayMemberPath = "Metadata.DisplayName";
@@ -46,10 +52,26 @@ public partial class GCodePreviewWindow : Window
         if (!_initializing) RefreshProcessor();
     }
 
+    private void AEnableCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_initializing) RefreshProcessor();
+    }
+
+    private GCodeGenerationOptions BuildOptions() => new()
+    {
+        UseInches = _options.UseInches,
+        EnableA = _indexedAngle.HasValue && AEnableCheck.IsChecked == true,
+        ExplicitAAngleDegrees = _indexedAngle.HasValue && AEnableCheck.IsChecked == true ? _indexedAngle : null,
+        EnableArcs = _options.EnableArcs,
+        WorkCoordinateSystem = _options.WorkCoordinateSystem,
+        SafeZ = _options.SafeZ,
+        ProgramName = _options.ProgramName
+    };
+
     private void RefreshProcessor()
     {
         var processor = SelectedProcessor;
-        _output = processor.Process(_project, _toolpaths, _verification, _options);
+        _output = processor.Process(_project, _toolpaths, _verification, BuildOptions());
         var metadata = processor.Metadata;
         ProcessorTitle.Text = $"{metadata.DisplayName} v{metadata.Version}";
         ProcessorDescription.Text = _arabic ? $"الوصف: {metadata.Description}" : metadata.Description;
@@ -107,7 +129,7 @@ public partial class GCodePreviewWindow : Window
 
     private void Export_Click(object sender, RoutedEventArgs e)
     {
-        if (_output is null || !_output.IsValid || !GCodeValidator.Validate(_output.Code, _options.EnableA).IsValid)
+        if (_output is null || !_output.IsValid || !GCodeValidator.Validate(_output.Code, BuildOptions().EnableA).IsValid)
         {
             MessageBox.Show(this, _arabic ? "التصدير مرفوض: فشل التحقق." :
                 "Export rejected: post-processor output did not pass validation.",
