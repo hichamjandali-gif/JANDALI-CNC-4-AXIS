@@ -18,6 +18,7 @@
     <None Update="GoldenFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../App.xaml" Link="UiContract/App.xaml" />
     <EmbeddedResource Include="../Application/MainWindow.xaml" Link="UiContract/MainWindow.xaml" />
+    <EmbeddedResource Include="../Application/MainWindow.xaml.cs" Link="UiContract/MainWindow.xaml.cs" />
     <EmbeddedResource Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" />
     <EmbeddedResource Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" />
     <EmbeddedResource Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" />
