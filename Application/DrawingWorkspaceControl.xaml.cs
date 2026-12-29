@@ -52,7 +52,7 @@ public partial class DrawingWorkspaceControl : UserControl
     private string _lastUnits = "mm";
     private string CurrentUnits => UnitsCombo.SelectedIndex == 1 ? "inch" : "mm";
     private Tool _tool = Tool.Select;
-    private readonly bool _arabic;
+    private bool _arabic;
     private Point2D? _dragStart;
     private Point2D? _lastScreen;
     private Guid? _selectedId;
