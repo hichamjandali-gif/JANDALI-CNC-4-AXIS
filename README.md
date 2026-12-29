@@ -42,4 +42,4 @@ Manual interactive WPF verification on a Windows 10/11 desktop remains outstandi
 - [Phase 18 release notes](Documentation/RELEASE-NOTES-PHASE-18.md)
 - [Phase 18 report](Documentation/PHASE-18-REPORT.md)
 
-Arabic RTL and English LTR are implemented. German is deferred pending a complete resource-based localization refactor. The release remains simulation-only: physical controller output and motor motion are locked.
+The only supported UI languages are Arabic RTL and English LTR. The release remains simulation-only: physical controller output and motor motion are locked.
