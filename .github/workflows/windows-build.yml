@@ -11,6 +11,7 @@ on:
       - phase-10-toolpath-generation
       - phase-11-toolpath-simulation
       - phase-12-gcode-generation
+      - phase-13-post-processors
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
@@ -22,6 +23,7 @@ on:
       - phase-09-cam-foundation
       - phase-10-toolpath-generation
       - phase-11-toolpath-simulation
+      - phase-12-gcode-generation
   workflow_dispatch:
 
 permissions:
