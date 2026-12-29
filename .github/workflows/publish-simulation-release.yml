@@ -1,0 +1,101 @@
+name: Publish JANDALI CNC v1.0.0-simulation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/publish-simulation-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out approved main
+        uses: actions/checkout@v7.0.1
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Run core unit tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Validate JSON configuration files
+        shell: pwsh
+        run: |
+          $files = @("Application/Settings/Settings.json") + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+
+      - name: Create portable ZIP and SHA-256 manifest
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          $release = "artifacts/release"
+          New-Item -ItemType Directory -Force -Path $release | Out-Null
+          $zip = Join-Path $release "JANDALI-CNC-4-AXIS-Windows-x64-Portable.zip"
+          Compress-Archive -Path "$publish/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          $manifest = Join-Path $release "SHA256SUMS.txt"
+          "SHA256 checksums (SHA256SUMS.txt itself is intentionally excluded)" | Set-Content $manifest
+          Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
+            "$hash  $relative" | Add-Content $manifest
+          }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $([IO.Path]::GetFileName($zip))" | Add-Content $manifest
+          Get-Content $manifest
+
+      - name: Publish official GitHub Release and attach portable package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-simulation
+          target_commitish: ${{ github.sha }}
+          name: JANDALI CNC 4 AXIS v1.0.0-simulation
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: false
+          body: |
+            # JANDALI CNC 4 AXIS — v1.0.0-simulation
+
+            Official simulation and preparation release for Windows 10/11 x64.
+
+            ## Languages
+            Arabic (RTL) and English (LTR) only.
+
+            ## Included
+            - Self-contained Windows x64 portable application.
+            - CAD/CAM project and drawing workflows, toolpath simulation and offline G-code preview as documented in the repository.
+            - Controller abstractions, calibration calculations, diagnostics and recovery inspection tools.
+            - SHA-256 manifest for the portable package and published files.
+
+            ## Critical hardware boundary
+            **This is a simulation-only release. Physical controller command output and motor movement remain locked.** No physical CNC machine, controller, motor, drive, E-STOP circuit, limit switch, homing cycle, spindle or coolant system has been commissioned or tested by this release. The application is not a safety-rated machine controller.
+
+            A possible v1.1 hardware-control release is only a future engineering target. It requires exact controller/firmware verification, independent machine-safety review, field testing and staged commissioning, followed by separate approval. Hardware control is not promised or enabled by this release.
+
+            ## Verification
+            The release workflow rebuilds and tests the merged main branch, creates the self-contained Windows x64 package, validates JSON settings, generates SHA-256 checksums, and attaches the ZIP and checksum manifest to this permanent GitHub Release. Manual Windows 10/11 desktop testing is still pending and will be performed by the project owner after travel.
+          files: |
+            artifacts/release/JANDALI-CNC-4-AXIS-Windows-x64-Portable.zip
+            artifacts/release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          overwrite_files: true
