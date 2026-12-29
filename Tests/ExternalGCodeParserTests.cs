@@ -104,10 +104,11 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void KeepsToolAndSpindleWordsAsPreviewMetadataWithoutExecutingThem()
     {
-        var result = ExternalGCodeParser.Parse("T3 M6\nS9000 M3\nG1 X10 F300\nM5\nM30");
+        var result = ExternalGCodeParser.Parse("O1001\\nT3 M6\\nG43 H3\\nS9000 M3\\nG1 X10 F300\\nM5\\nM30");
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, issue => issue.Code == "UNSUPPORTED_M");
+        Assert.True(result.IsValid);
+        Assert.Contains(result.Warnings, warning => warning.Contains("M6 tool change"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("G43"));
     }
 
     [Fact]
