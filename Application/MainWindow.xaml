@@ -1,130 +1,165 @@
 <Window x:Class="JandaliCnc4Axis.Application.MainWindow.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="JANDALI CNC 4 AXIS" Height="820" Width="1320"
-        MinHeight="700" MinWidth="1100"
-        Background="{StaticResource BackgroundBrush}"
-        WindowStartupLocation="CenterScreen">
-    <Grid Margin="14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="110"/>
-                <Button Content="E-STOP" Background="#FFB91C1C" FontWeight="Bold"
-                        Click="EStopButton_Click" MinWidth="120"/>
-            </StackPanel>
-            <StackPanel>
-                <TextBlock x:Name="AppTitle" Text="JANDALI CNC 4 AXIS" Foreground="White"
-                           FontSize="26" FontWeight="Bold"/>
-                <TextBlock x:Name="ModeLabel" Text="SIMULATION ONLY — HARDWARE MOTION DISABLED"
-                           Foreground="#FFFBBF24" FontSize="12"/>
-            </StackPanel>
-        </DockPanel>
-
-        <Border Grid.Row="1" Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
-            <DockPanel>
-                <TextBlock x:Name="BoardLabel" Text="Control board" Foreground="White"
-                           VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <ComboBox x:Name="BoardCombo" Width="310" Height="32"
-                          SelectionChanged="BoardCombo_SelectionChanged"/>
-                <TextBlock x:Name="BoardStatus" Text="Profile loaded — simulation only"
-                           Foreground="#FF86EFAC" VerticalAlignment="Center" Margin="18,0,0,0"/>
-            </DockPanel>
-        </Border>
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2.1*"/>
-                <ColumnDefinition Width="1.1*"/>
-            </Grid.ColumnDefinitions>
-
-            <Grid Grid.Column="0" Margin="0,0,10,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <TextBlock x:Name="DroHeading" Text="Digital Readout (DRO)" Foreground="White"
-                           FontSize="18" FontWeight="SemiBold" Margin="2,0,0,10"/>
-                <UniformGrid Grid.Row="1" Columns="2" Rows="2">
-                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Margin="5" Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="X" Foreground="#FF67E8F9" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock x:Name="XValue" Text="0.000" Foreground="White" FontSize="34" FontFamily="Consolas"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="X−" Tag="X,-1" Click="JogButton_Click"/>
-                                <Button Content="X+" Tag="X,1" Click="JogButton_Click"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Margin="5" Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="Y" Foreground="#FF67E8F9" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock x:Name="YValue" Text="0.000" Foreground="White" FontSize="34" FontFamily="Consolas"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Y−" Tag="Y,-1" Click="JogButton_Click"/>
-                                <Button Content="Y+" Tag="Y,1" Click="JogButton_Click"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Margin="5" Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="Z" Foreground="#FF67E8F9" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock x:Name="ZValue" Text="0.000" Foreground="White" FontSize="34" FontFamily="Consolas"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Z−" Tag="Z,-1" Click="JogButton_Click"/>
-                                <Button Content="Z+" Tag="Z,1" Click="JogButton_Click"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Margin="5" Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="A" Foreground="#FF67E8F9" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock x:Name="AValue" Text="0.000" Foreground="White" FontSize="34" FontFamily="Consolas"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="A−" Tag="A,-1" Click="JogButton_Click"/>
-                                <Button Content="A+" Tag="A,1" Click="JogButton_Click"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-                <TextBlock Grid.Row="2" x:Name="SimulationReadout"
-                           Text="Jog step: 1.000 mm | Simulated coordinates only"
-                           Foreground="#FFCBD5E1" Margin="6,12,0,0"/>
-            </Grid>
-
-            <Border Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="16">
-                <StackPanel>
-                    <TextBlock x:Name="ControlHeading" Text="Machine controls" Foreground="White"
-                               FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                    <TextBlock x:Name="JogStepLabel" Text="Jog step (mm)" Foreground="#FFE2E8F0"/>
-                    <ComboBox x:Name="JogStepCombo" SelectedIndex="1" Margin="4,8,4,16" Height="32">
-                        <ComboBoxItem Content="0.1"/>
-                        <ComboBoxItem Content="1.0"/>
-                        <ComboBoxItem Content="10.0"/>
-                    </ComboBox>
-                    <Button x:Name="ZeroButton" Content="Zero simulated coordinates" Click="ZeroButton_Click"/>
-                    <Button x:Name="ResetEStopButton" Content="Reset E-STOP (simulation)" Click="ResetEStopButton_Click"/>
-                    <Separator Margin="4,18"/>
-                    <TextBlock x:Name="StatusHeading" Text="Status" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="StatusText" Text="Ready — simulation mode" Foreground="#FF86EFAC"
-                               TextWrapping="Wrap" Margin="4,10"/>
-                    <TextBlock x:Name="SafetyNote"
-                               Text="No hardware connection or motor pulses are possible in this build."
-                               Foreground="#FFFBBF24" TextWrapping="Wrap" Margin="4,18,4,0"/>
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <Border Grid.Row="3" Background="#FF111827" CornerRadius="6" Padding="8" Margin="0,12,0,0">
-            <TextBlock x:Name="FooterText" Text="JANDALI CNC 4 AXIS | Foundation build 0.1.0 | Simulation only"
-                       Foreground="#FF94A3B8" HorizontalAlignment="Center"/>
-        </Border>
-    </Grid>
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:drawing="clr-namespace:JandaliCnc4Axis.Application.DrawingWindow"
+ xmlns:cam="clr-namespace:JandaliCnc4Axis.Application.CamSetupWindow"
+ Title="JANDALI CNC 4 AXIS" Height="900" Width="1600" MinHeight="760" MinWidth="1350"
+ Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen">
+ <Grid Margin="12">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Grid.Row="0" Style="{StaticResource PanelCard}" Padding="10" Margin="0,0,0,8">
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Grid.Column="0" Margin="4,0,20,0"><TextBlock x:Name="AppTitle" Text="JANDALI CNC 4 AXIS" FontSize="21" FontWeight="Bold"/>
+     <StackPanel Orientation="Horizontal" Margin="0,3,0,0"><Ellipse Width="9" Height="9" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+      <TextBlock x:Name="ModeLabel" Text="SIMULATION ONLY — HARDWARE MOTION DISABLED" Foreground="{StaticResource AmberBrush}" FontSize="11" FontWeight="Bold"/></StackPanel></StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="BoardLabel" Text="BOARD PROFILE" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+     <ComboBox x:Name="BoardCombo" Width="260" Height="34" SelectionChanged="BoardCombo_SelectionChanged"/>
+     <TextBlock x:Name="BoardStatus" Text="Profile loaded — simulation only" Foreground="{StaticResource EmeraldBrush}" VerticalAlignment="Center" Margin="8,0"/></StackPanel>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
+     <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="90"/></StackPanel>
+    <Button x:Name="EStopButton" Grid.Column="3" Content="E-STOP" Style="{StaticResource DangerButton}" Click="EStopButton_Click" MinWidth="120"/>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/><ColumnDefinition Width="480"/></Grid.ColumnDefinitions>
+   <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
+    <Border Style="{StaticResource PanelCard}"><StackPanel>
+     <TextBlock x:Name="DroHeading" Text="DIGITAL READOUT" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,8"/>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Border Grid.Row="0" Style="{StaticResource PanelCard}" Margin="2" Padding="8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="X" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="XValue" Text="0.000 mm" FontFamily="Consolas" FontSize="25" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="XCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroXButton" Grid.Column="2" Content="ZERO X" Tag="X" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
+      <Border Grid.Row="1" Style="{StaticResource PanelCard}" Margin="2" Padding="8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="Y" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="YValue" Text="0.000 mm" FontFamily="Consolas" FontSize="25" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="YCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroYButton" Grid.Column="2" Content="ZERO Y" Tag="Y" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
+      <Border Grid.Row="2" Style="{StaticResource PanelCard}" Margin="2" Padding="8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="Z" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="ZValue" Text="0.000 mm" FontFamily="Consolas" FontSize="25" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ZCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroZButton" Grid.Column="2" Content="ZERO Z" Tag="Z" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
+      <Border Grid.Row="3" Style="{StaticResource PanelCard}" Margin="2" Padding="8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="A" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="AValue" Text="0.000 °" FontFamily="Consolas" FontSize="25" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ACoordinateCaption" Text="INDEXED ROTARY / SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroAButton" Grid.Column="2" Content="ZERO A" Tag="A" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
+     </Grid>
+     <Button x:Name="ZeroButton" Content="ZERO ALL — SIMULATION" Click="ZeroButton_Click" Style="{StaticResource PrimaryButton}" Margin="2,8,2,2"/>
+     <TextBlock x:Name="SimulationReadout" Text="Jog step: 1.000 mm | Simulated coordinates only" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="4"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource PanelCard}"><StackPanel>
+     <TextBlock x:Name="ControlHeading" Text="JOG CONTROL" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+     <TextBlock x:Name="JogStepLabel" Text="Linear step (mm)" Foreground="{StaticResource MutedBrush}"/>
+     <ComboBox x:Name="JogStepCombo" SelectedIndex="1" SelectionChanged="JogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+     <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}"/>
+     <ComboBox x:Name="RotaryJogStepCombo" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+     <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="4"><TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" FontSize="16" MinWidth="58"/><TextBlock/>
+      <Button Content="X −" Tag="X,-1" Click="JogButton_Click"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Button Content="X +" Tag="X,1" Click="JogButton_Click"/>
+      <TextBlock/><Button Content="Y −" Tag="Y,-1" Click="JogButton_Click" FontSize="16"/><TextBlock/></UniformGrid>
+     <UniformGrid Columns="2"><Button Content="Z +" Tag="Z,1" Click="JogButton_Click"/><Button Content="Z −" Tag="Z,-1" Click="JogButton_Click"/><Button Content="A +" Tag="A,1" Click="JogButton_Click"/><Button Content="A −" Tag="A,-1" Click="JogButton_Click"/></UniformGrid>
+     <Button x:Name="ResetEStopButton" Content="Reset E-STOP (simulation)" Click="ResetEStopButton_Click"/>
+     <Button x:Name="SaveSettingsButton" Content="Save settings" Click="SaveSettingsButton_Click"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource PanelCard}"><StackPanel>
+     <TextBlock x:Name="SpindleFeedHeading" Text="SPINDLE / FEED OVERRIDE — SIMULATION" FontSize="14" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+     <TextBlock x:Name="SpindleStateText" Text="Spindle simulation: OFF" Foreground="{StaticResource MutedBrush}" Margin="3"/>
+     <WrapPanel>
+      <Button x:Name="SpindleStartButton" Content="M3 / START (SIM)" Click="SpindleStartSimulation_Click"/>
+      <Button x:Name="SpindleStopButton" Content="M5 / STOP (SIM)" Click="SpindleStopSimulation_Click"/>
+     </WrapPanel>
+     <TextBlock x:Name="FeedOverrideLabel" Text="Feed override: 100%" Foreground="{StaticResource MutedBrush}"/>
+     <Slider x:Name="FeedOverrideSlider" Minimum="10" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="False" ValueChanged="FeedOverride_Changed"/>
+     <TextBlock x:Name="SpindleOverrideLabel" Text="Spindle override: 100%" Foreground="{StaticResource MutedBrush}"/>
+     <Slider x:Name="SpindleOverrideSlider" Minimum="10" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="False" ValueChanged="SpindleOverride_Changed"/>
+     <TextBlock Text="Simulation controls only — no hardware output." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" FontSize="10"/>
+    </StackPanel></Border>
+   </StackPanel></ScrollViewer>
+   <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <TextBlock x:Name="CommandViewportHeading" Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
+    <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="0" SelectionChanged="ViewportModes_SelectionChanged">
+     <TabItem x:Name="SimulationModeTab" Header="MACHINE CONTROL"><Grid Background="#0D1421" Margin="10">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <DockPanel LastChildFill="True">
+       <Button x:Name="LoadExternalGCodeButton" DockPanel.Dock="Right" Content="LOAD EXTERNAL G-CODE" Click="LoadExternalGCode_Click" Style="{StaticResource PrimaryButton}" MinWidth="190"/>
+       <TextBlock x:Name="MachineControlTitleText" Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
+      </DockPanel>
+      <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4">
+       <Button x:Name="SimPlayButton" Content="PLAY" Click="SimPlay_Click" MinWidth="72"/>
+       <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
+       <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
+       <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN WIZARDS / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+       <TextBlock x:Name="ExternalGCodeFileText" Text="No external program loaded" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/>
+      </WrapPanel>
+      <Slider x:Name="SimProgressSlider" Grid.Row="2" Minimum="0" Maximum="0" Value="0" IsEnabled="False" ValueChanged="SimProgress_Changed" Margin="8,4"/>
+      <TextBlock x:Name="SimCoordinateText" Grid.Row="3" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="4"/>
+      <Expander x:Name="SimVerificationExpander" Grid.Row="4" Header="ADVANCED TRAVEL / HOLDER VERIFICATION" Foreground="{StaticResource CyanBrush}" IsExpanded="False" Margin="4">
+       <ScrollViewer MaxHeight="175" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="4">
+         <TextBlock x:Name="SimTravelLimitsHintText" Text="Optional machine travel limits — leave both fields blank to skip that axis limit." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+         <WrapPanel Margin="0,4">
+          <TextBlock x:Name="SimXLabel" Text="X min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimXMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimXMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimYLabel" Text="Y min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimYMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimYMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimZLabel" Text="Z min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimZMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimZMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimALabel" Text="A min/max °" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimAMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimAMaxBox" Width="58" Margin="3,0"/>
+         </WrapPanel>
+         <TextBlock x:Name="SimHolderHintText" Text="Optional holder geometry; enter measured values only." Foreground="{StaticResource MutedBrush}" Margin="0,5,0,2"/>
+         <WrapPanel>
+          <TextBlock x:Name="SimHolderDiameterLabel" Text="Holder Ø" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderDiameterBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimHolderLengthLabel" Text="Length" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderLengthBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimToolStickoutLabel" Text="Stickout" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimToolStickoutBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimRapidRateLabel" Text="Measured rapid mm/min" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimRapidRateBox" Width="75" ToolTip="Enter the measured machine rapid rate for time estimation." Margin="3,0"/>
+          <Button x:Name="SimVerifyButton" Content="VERIFY" Click="SimVerify_Click" Style="{StaticResource PrimaryButton}"/>
+         </WrapPanel>
+        </StackPanel>
+       </ScrollViewer>
+      </Expander>
+      <Grid Grid.Row="5" Margin="4">
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
+      <Border Grid.Row="0" Grid.Column="0" BorderBrush="#334155" BorderThickness="1" Margin="0,0,4,0" Padding="3">
+       <DockPanel>
+        <TextBlock x:Name="ExternalGCodeLinesHeading" DockPanel.Dock="Top" Text="G-CODE SOURCE LINES" Foreground="{StaticResource CyanBrush}" FontWeight="Bold" Margin="4"/>
+        <ListBox x:Name="ExternalGCodeLines" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+       </DockPanel>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" BorderBrush="#334155" BorderThickness="1" Margin="4,0,0,0">
+       <Viewport3D x:Name="MachineViewport" ClipToBounds="True" MouseDown="Viewport3D_MouseDown" MouseMove="Viewport3D_MouseMove" MouseUp="Viewport3D_MouseUp" MouseWheel="Viewport3D_MouseWheel">
+        <Viewport3D.Camera><PerspectiveCamera x:Name="ViewportCamera" Position="180,150,180" LookDirection="-180,-150,-180" UpDirection="0,1,0" FieldOfView="48"/></Viewport3D.Camera>
+       </Viewport3D>
+      </Border>
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+       <TextBlock x:Name="SimVerificationText" Text="No toolpath verification result loaded." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="6,3"/>
+       <TextBlock x:Name="SimulationNoteText" Text="External G-code preview only. No physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="6"/>
+       <TextBlock x:Name="Viewport3DNoteText" Text="3D path preview is offline only." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="6,2"/>
+      </StackPanel>
+     </Grid></Grid></TabItem>
+    </TabControl></Grid></Border>
+   <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <TextBlock x:Name="ProcessProgramHeading" Text="PROCESS &amp; PROGRAM" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="4,2,4,8"/>
+    <TabControl x:Name="ProcessTabs" Grid.Row="1"><TabItem x:Name="CamTab" Header="CAM">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Button x:Name="ReloadCamButton" Grid.Row="0" Content="RELOAD CAM FROM PROJECT (DISCARD UNSAVED EDITS)" Click="CamSetupButton_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="8"/>
+      <cam:CamSetupControl x:Name="EmbeddedCamSetup" Grid.Row="1"/>
+     </Grid>
+    </TabItem>
+     <TabItem x:Name="GCodeTab" Header="G-CODE">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Button x:Name="OpenGCodeButton" Grid.Row="0" Content="REFRESH VERIFIED G-CODE PREVIEW" Click="GCodePreviewButton_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="8"/>
+      <drawing:GCodePreviewControl x:Name="EmbeddedGCodePreview" Grid.Row="1"/>
+     </Grid>
+    </TabItem>
+     <TabItem x:Name="WizardsTab" Header="WIZARDS / CAD-CAM">
+      <drawing:DrawingWorkspaceControl x:Name="EmbeddedCadWorkspace"/>
+     </TabItem>
+    </TabControl></Grid></Border>
+  </Grid>
+  <Border Grid.Row="2" Style="{StaticResource PanelCard}" Padding="7" Margin="0,8,0,0"><DockPanel>
+   <TextBlock x:Name="StatusHeading" Text="STATUS" FontWeight="Bold" Foreground="{StaticResource EmeraldBrush}" DockPanel.Dock="Left" Margin="4"/>
+   <TextBlock x:Name="StatusText" Text="Ready — simulation mode" Foreground="{StaticResource EmeraldBrush}" TextWrapping="Wrap" Margin="8,0"/>
+   <TextBlock x:Name="SafetyNote" Text="No hardware connection or motor pulses are possible in this build." Foreground="{StaticResource AmberBrush}" DockPanel.Dock="Right" TextWrapping="Wrap" Margin="8,0"/>
+  </DockPanel></Border>
+  <TextBlock x:Name="FooterText" Grid.Row="2" Visibility="Collapsed" Text="JANDALI CNC 4 AXIS | Simulation only"/>
+ </Grid>
 </Window>

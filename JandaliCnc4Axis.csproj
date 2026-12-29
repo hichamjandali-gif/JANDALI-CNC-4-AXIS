@@ -9,6 +9,12 @@
     <AssemblyName>JandaliCnc4Axis</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Tests\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="Application\Settings\Settings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="BoardProfiles\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

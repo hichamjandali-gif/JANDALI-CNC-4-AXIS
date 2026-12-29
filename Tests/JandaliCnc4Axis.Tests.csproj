@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="GoldenFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../App.xaml" Link="UiContract/App.xaml" />
+    <EmbeddedResource Include="../Application/MainWindow.xaml" Link="UiContract/MainWindow.xaml" />
+    <EmbeddedResource Include="../Application/MainWindow.xaml.cs" Link="UiContract/MainWindow.xaml.cs" />
+    <EmbeddedResource Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" />
+    <EmbeddedResource Include="../Application/DrawingWindow.xaml.cs" Link="UiContract/DrawingWindow.xaml.cs" />
+    <EmbeddedResource Include="../Application/DrawingWorkspaceControl.xaml" Link="UiContract/DrawingWorkspaceControl.xaml" />
+    <EmbeddedResource Include="../Application/DrawingWorkspaceControl.xaml.cs" Link="UiContract/DrawingWorkspaceControl.xaml.cs" />
+    <EmbeddedResource Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" />
+    <EmbeddedResource Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" />
+    <EmbeddedResource Include="../Application/GCodePreviewControl.xaml" Link="UiContract/GCodePreviewControl.xaml" />
+    <EmbeddedResource Include="../Application/GCodePreviewControl.xaml.cs" Link="UiContract/GCodePreviewControl.xaml.cs" />
+    <EmbeddedResource Include="../Application/CamSetupWindow.xaml" Link="UiContract/CamSetupWindow.xaml" />
+    <EmbeddedResource Include="../Application/CamSetupControl.xaml" Link="UiContract/CamSetupControl.xaml" />
+    <EmbeddedResource Include="../Application/CamSetupControl.xaml.cs" Link="UiContract/CamSetupControl.xaml.cs" />
+    <ProjectReference Include="../JandaliCnc4Axis.csproj" />
+    <None Include="../BoardProfiles/*.json" Link="BoardProfiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Application/Settings/Settings.json" Link="Application/Settings/Settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

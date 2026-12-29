@@ -1,0 +1,9 @@
+<Window x:Class="JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gcode="clr-namespace:JandaliCnc4Axis.Application.DrawingWindow"
+        Title="JANDALI — G-code Preview" Height="820" Width="1040"
+        MinHeight="620" MinWidth="760" Background="#FF0F172A"
+        WindowStartupLocation="CenterOwner">
+    <gcode:GCodePreviewControl x:Name="Editor"/>
+</Window>

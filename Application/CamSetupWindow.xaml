@@ -1,0 +1,8 @@
+<Window x:Class="JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cam="clr-namespace:JandaliCnc4Axis.Application.CamSetupWindow"
+        Title="JANDALI — CAM Setup" Height="900" Width="1120" MinHeight="700" MinWidth="900"
+        Background="#FF0F172A" WindowStartupLocation="CenterOwner">
+    <cam:CamSetupControl x:Name="Editor"/>
+</Window>

@@ -1,0 +1,106 @@
+name: Windows WPF build and core tests
+
+on:
+  push:
+    branches:
+      - phase-05-main-window
+      - phase-06-core-settings
+      - phase-07-2d-drawing
+      - phase-08-project-files
+      - phase-09-cam-foundation
+      - phase-10-toolpath-generation
+      - phase-11-toolpath-simulation
+      - phase-12-gcode-generation
+      - phase-13-post-processors
+      - phase-13-5-unified-industrial-ui
+      - phase-14-controller-abstraction
+      - phase-15-grbl-integration
+      - phase-16-physical-safety
+      - phase-17-calibration-qa
+      - phase-18-final-release
+    paths-ignore:
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
+  pull_request:
+    branches:
+      - main
+      - phase-07-2d-drawing
+      - phase-08-project-files
+      - phase-09-cam-foundation
+      - phase-10-toolpath-generation
+      - phase-11-toolpath-simulation
+      - phase-12-gcode-generation
+      - phase-13-post-processors
+      - phase-13-5-unified-industrial-ui
+      - phase-14-controller-abstraction
+      - phase-15-grbl-integration
+      - phase-16-physical-safety
+      - phase-17-calibration-qa
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Run core unit tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Validate JSON configuration files
+        shell: pwsh
+        run: |
+          $files = @(
+            "Application/Settings/Settings.json"
+          ) + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+
+      - name: Create portable ZIP and SHA-256 manifest
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          $release = "artifacts/release"
+          New-Item -ItemType Directory -Force -Path $release | Out-Null
+          $zip = Join-Path $release "JANDALI-CNC-4-AXIS-Windows-x64-Portable.zip"
+          Compress-Archive -Path "$publish/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          $manifest = Join-Path $release "SHA256SUMS.txt"
+          "SHA256 checksums (SHA256SUMS.txt itself is intentionally excluded)" | Set-Content $manifest
+          Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
+            "$hash  $relative" | Add-Content $manifest
+          }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $([IO.Path]::GetFileName($zip))" | Add-Content $manifest
+          Get-Content $manifest
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JANDALI-CNC-4-AXIS-Windows-x64
+          path: |
+            bin/Release/net8.0-windows/win-x64/publish/
+            artifacts/release/
+          if-no-files-found: error
+          retention-days: 14
