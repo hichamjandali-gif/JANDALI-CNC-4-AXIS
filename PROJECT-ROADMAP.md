@@ -326,7 +326,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 17 — Calibration, reliability, and quality assurance
 
-<badge color="info">Implementation in progress — simulation and CI verification</badge>
+<badge color="success">Implementation and Windows CI complete — Runs #478 and #479</badge>
 
 - Branch: `phase-17-calibration-qa`, created from `phase-16-physical-safety` after the user's explicit Phase 16 closure approval.
 - Added `Core/Calibration/CalibrationEngine.cs` for linear steps/mm and rotary steps/degree formulas, direction sign, reversal-only backlash correction, finite-value/overflow validation and soft travel bounds.
@@ -338,7 +338,11 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Added focused tests for calibration formulas, direction, backlash, limits, offsets, repeatability, logging, 100,000-block synthetic runs, faults and recovery.
 - No physical calibration, homing, controller setting writes, pulses, spindle operations or real power interruption tests are performed.
 
-**Exit gate:** all Phase 17 CI tests/build/publish/config validation pass on the latest branch SHA; documented limitation remains that real machine calibration and repeatability require measured machine data and controlled commissioning.
+- Push Run #478 and Draft PR Run #479 both passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78`.
+- Both runs: **236 passed, 0 failed, 0 skipped**, Release build **0 warnings, 0 errors**, restore, Windows x64 publish, JSON validation and artifact upload passed.
+- Push artifact ID `18163867827` (67,635,693 bytes); PR artifact ID `18162863786` (67,635,693 bytes).
+
+**Exit gate:** implementation and automated Windows CI are complete. User review/closure pending. Real machine calibration, homing repeatability and measured mechanical compensation remain unverified and require controlled commissioning.
 
 ### Phase 18 — Documentation, packaging, and final release
 
@@ -390,7 +394,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 17 — Calibration, Reliability, and Quality Assurance. Active branch: `phase-17-calibration-qa`. Phase 16 was explicitly closed by user approval on 2026-12-29 after the user confirmed Run #470 success. Phase 17 algorithms, diagnostics, recovery model and simulation tests are committed; latest CI verification is pending.
+**Current stop point:** Phase 17 — Calibration, Reliability, and Quality Assurance. Active branch: `phase-17-calibration-qa`. Phase 16 was explicitly closed by user approval on 2026-12-29 after the user confirmed Run #470 success. Phase 17 algorithms, diagnostics, recovery model and simulation tests are committed. Runs #478/#479 passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78` with 236/236 tests; user review/closure is pending.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
