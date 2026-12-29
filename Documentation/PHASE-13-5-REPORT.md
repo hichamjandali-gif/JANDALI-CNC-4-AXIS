@@ -5,7 +5,8 @@
 - Feature branch: `phase-13-5-unified-industrial-ui`
 - Phase 13 base branch: `phase-13-post-processors`
 - Phase 13 base commit: `bf979c99483c5282c188d43bd023e6f7e456e2c4`
-- Latest code and test SHA: `8e36cfc0f94dacf6017876071355be2433366eee`
+- Latest application-source SHA: `04be0fa408a015fd06ece929f92bdab5df1baf74` (external G-code modal-conflict guard).  
+- Latest tested branch/source-and-test SHA: `d6748893845b086e844acbcb1e0828334d7239e8`.
 - Draft PR #10: [phase 13.5 pull request](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.
 - `main` is unchanged.
 
@@ -90,6 +91,8 @@ Added `Tests/ExternalGCodeParserTests.cs` for:
 6. Rejection of malformed arc geometry.
 7. T/M6/G43 tool metadata handling without physical execution.
 8. End-of-file preview with a missing M2/M30 warning.
+9. Conflicting G-code modal groups (motion, plane, units, distance mode, arc-center mode, feed mode, path control, work coordinate system, cutter/tool-length compensation) are rejected with line-numbered errors.
+10. Conflicting spindle M3/M4/M5 commands in one block are rejected rather than applying source-order state silently.
 
 Updated `Tests/IndustrialUiContractTests.cs` to assert:
 - Machine control is the default/primary workspace.
@@ -102,24 +105,23 @@ The existing six swept-volume tests remain.
 
 ## 6. Final automated Windows CI
 
-The Windows workflow actions were refreshed to current Node 24-compatible releases:
+The Windows workflow uses current Node 24-compatible actions:
 - `actions/checkout@v7.0.1`
 - `actions/setup-dotnet@v6.1.0`
 - `actions/upload-artifact@v7.0.2`
 
-Both final workflows tested the same branch/workflow head: `90d30bf6ffc00ff2590444f88210551cc6069226`. The application source is unchanged from `8e36cfc0f94dacf6017876071355be2433366eee`.
-
-- Push Run #415: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52549007543) — Success.
-- PR Run #416: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52549016497) — Success.
-- Unit tests: **158 passed, 0 failed, 0 skipped** in both runs.
+The latest application-source and test changes were validated on the same SHA, `d6748893845b086e844acbcb1e0828334d7239e8`:
+- Push Run #422: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550229447) — Success.
+- PR Run #423: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550239128) — Success.
+- Unit tests: **163 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 compiler warnings, 0 errors**.
-- Self-contained Windows x64 publish: passed.
-- JSON configuration validation: passed.
-- Artifact upload: passed.
-- Push artifact ID `18155573099`, 67,559,833 bytes.
-- PR artifact ID `18154659405`, 67,559,919 bytes.
+- Self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
+- Push artifact ID `18155788360`, 67,566,309 bytes.
+- PR artifact ID `18157166237`, 67,566,310 bytes.
 
-The earlier Run #409 / #410 artifacts remain historical evidence for the application-source SHA and are not the newest workflow artifacts.
+An intermediate run (#420/#421) exposed an incorrectly escaped newline in the new test fixture (4 test failures; build itself succeeded). The fixture was corrected and the final Push/PR runs above passed all 163 tests. No application behavior was weakened to make the tests pass.
+
+The previous 158-test runs #415/#416 remain valid historical evidence for the workflow-action refresh before the parser hardening.
 
 ## 7. Remaining acceptance gate
 
