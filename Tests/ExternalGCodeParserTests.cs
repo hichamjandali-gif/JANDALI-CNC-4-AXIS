@@ -1,0 +1,121 @@
+using JandaliCnc4Axis.Core.Cam;
+using Xunit;
+
+namespace JandaliCnc4Axis.Tests;
+
+public sealed class ExternalGCodeParserTests
+{
+    [Fact]
+    public void ImportsCommonCamFormattingWithCommentsSequenceNumbersAndModalWords()
+    {
+        const string code = """
+            %
+            (Fusion 360 / ArtCAM style header)
+            N10 G21 G90 G17
+            N20 G0 X0 Y0 Z5
+            N30 S12000 M3
+            N40 G1 X20.5 Y0 F800
+            N50 G1 Y10
+            N60 M5
+            N70 M30
+            %
+            """;
+
+        var result = ExternalGCodeParser.Parse(code, "sample.tap");
+
+        Assert.True(result.IsValid, string.Join(" | ", result.Errors.Select(x => x.Message)));
+        Assert.Equal(3, result.Moves.Count);
+        Assert.Equal(ToolpathMoveKind.Rapid, result.Moves[0].Kind);
+        Assert.Equal(20.5, result.Moves[1].End.X, 3);
+        Assert.Equal(10, result.Moves[2].End.Y, 3);
+        Assert.Equal(800, result.Moves[2].FeedRate, 3);
+        Assert.Contains(result.Lines, line => line.LineNumber == 4 && line.MoveIndex == 0);
+    }
+
+    [Fact]
+    public void ConvertsIncrementalInchCoordinatesAndFeedToMillimeters()
+    {
+        const string code = """
+            G20 G91
+            G0 X1 Y0 Z0
+            F10
+            G1 X1
+            M30
+            """;
+
+        var result = ExternalGCodeParser.Parse(code);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(25.4, result.Moves[0].End.X, 3);
+        Assert.Equal(50.8, result.Moves[1].End.X, 3);
+        Assert.Equal(254, result.Moves[1].FeedRate, 3);
+        Assert.True(result.UsesInches);
+    }
+
+    [Fact]
+    public void TessellatesIJKAndRadiusArcsIntoConnectedLinearPreviewSegments()
+    {
+        const string ijk = """
+            G21 G90
+            G0 X10 Y0 Z0
+            G2 X0 Y10 I-10 J0 F200
+            M30
+            """;
+        const string radius = """
+            G21 G90
+            G0 X10 Y0
+            G3 X0 Y10 R10 F200
+            M30
+            """;
+
+        var centerArc = ExternalGCodeParser.Parse(ijk, maximumArcStepDegrees: 5);
+        var radiusArc = ExternalGCodeParser.Parse(radius, maximumArcStepDegrees: 5);
+
+        Assert.True(centerArc.IsValid, string.Join(" | ", centerArc.Errors.Select(x => x.Message)));
+        Assert.True(radiusArc.IsValid, string.Join(" | ", radiusArc.Errors.Select(x => x.Message)));
+        Assert.True(centerArc.Moves.Count > 10);
+        Assert.True(radiusArc.Moves.Count > 10);
+        Assert.Equal(centerArc.Moves[0].End, centerArc.Moves[1].Start);
+        Assert.Equal(0, centerArc.Moves[^1].End.X, 3);
+        Assert.Equal(10, centerArc.Moves[^1].End.Y, 3);
+    }
+
+    [Fact]
+    public void RejectsUnknownCommandsCannedCyclesAndNonZeroRotaryMotion()
+    {
+        var unknown = ExternalGCodeParser.Parse("G0 X1\nG43 H1\nM30");
+        var canned = ExternalGCodeParser.Parse("G81 X1 Z-5 R1 F100\nM30");
+        var rotary = ExternalGCodeParser.Parse("G0 X0\nG1 X10 A30 F100\nM30");
+
+        Assert.Contains(unknown.Errors, issue => issue.Code == "UNSUPPORTED_G");
+        Assert.Contains(canned.Errors, issue => issue.Code == "UNSUPPORTED_G" || issue.Code == "CANNED_CYCLE_UNSUPPORTED");
+        Assert.Contains(rotary.Errors, issue => issue.Code == "A_AXIS_UNSUPPORTED");
+    }
+
+    [Fact]
+    public void RejectsMalformedArcsInsteadOfSilentlyDroppingThem()
+    {
+        var result = ExternalGCodeParser.Parse("G0 X10 Y0\nG2 X0 Y10 I-1 J0 F100\nM30");
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, issue => issue.Code == "ARC_INVALID");
+    }
+
+    [Fact]
+    public void KeepsToolAndSpindleWordsAsPreviewMetadataWithoutExecutingThem()
+    {
+        var result = ExternalGCodeParser.Parse("T3 M6\nS9000 M3\nG1 X10 F300\nM5\nM30");
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, issue => issue.Code == "UNSUPPORTED_M");
+    }
+
+    [Fact]
+    public void AcceptsEndOfFileWithoutM30AsPreviewWithWarning()
+    {
+        var result = ExternalGCodeParser.Parse("G0 X0 Y0\nG1 X10 F100");
+
+        Assert.True(result.IsValid);
+        Assert.Contains(result.Warnings, warning => warning.Contains("No M2/M30"));
+    }
+}
