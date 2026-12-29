@@ -170,6 +170,18 @@ public static class ExternalGCodeParser
             var x = values.TryGetValue('X', out var xv) ? (absolute ? xv * scale : position.X + xv * scale) : position.X;
             var y = values.TryGetValue('Y', out var yv) ? (absolute ? yv * scale : position.Y + yv * scale) : position.Y;
             var z = values.TryGetValue('Z', out var zv) ? (absolute ? zv * scale : position.Z + zv * scale) : position.Z;
+            if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(z))
+            {
+                AddError(lineNumber, "COORDINATE_OVERFLOW", "Converted XYZ coordinates exceed the supported numeric range.");
+                lines.Add(new(lineNumber, raw, null));
+                continue;
+            }
+            if (values.TryGetValue('K', out var k) && Math.Abs(k) > Epsilon)
+            {
+                AddError(lineNumber, "ARC_AXIS_UNSUPPORTED", "K offsets are not used in G17 XY arc preview.");
+                lines.Add(new(lineNumber, raw, null));
+                continue;
+            }
             var end = new ToolpathPosition(x, y, z);
             int? lineMoveIndex = null;
 
@@ -287,8 +299,16 @@ public static class ExternalGCodeParser
 
     private static string StripComments(string line)
     {
-        var withoutSemicolon = line.Split(';')[0];
-        return Regex.Replace(withoutSemicolon, @"\([^)]*\)", string.Empty);
+        var builder = new System.Text.StringBuilder(line.Length);
+        var depth = 0;
+        foreach (var character in line)
+        {
+            if (character == ';' && depth == 0) break;
+            if (character == '(') { depth++; continue; }
+            if (character == ')' && depth > 0) { depth--; continue; }
+            if (depth == 0) builder.Append(character);
+        }
+        return builder.ToString();
     }
 
     private static bool Near(double a, double b) => Math.Abs(a - b) < Epsilon;
