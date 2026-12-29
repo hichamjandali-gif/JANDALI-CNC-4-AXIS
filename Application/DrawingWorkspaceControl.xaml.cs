@@ -29,7 +29,7 @@ public partial class DrawingWorkspaceControl : UserControl
         RenderScene();
     }
 
-    private Window? HostWindow => Window.GetWindow(this);
+    private Window HostWindow => Window.GetWindow(this) ?? Application.Current.MainWindow ?? throw new InvalidOperationException("The drawing workspace must be hosted in a Window.");
 
     public bool ConfirmSaveChangesForClose() => ConfirmSaveChanges();
 
@@ -145,7 +145,7 @@ public partial class DrawingWorkspaceControl : UserControl
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or JsonException or NotSupportedException)
             {
                 UnitsCombo.SelectedIndex = previousUnits == "inch" ? 1 : 0;
-                MessageBox.Show(Window.GetWindow(this), ex.Message,
+                MessageBox.Show(HostWindow, ex.Message,
                     _arabic ? "تعذر تغيير الوحدات" : "Unit conversion rejected",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -358,7 +358,7 @@ public partial class DrawingWorkspaceControl : UserControl
             DefaultExt = ProjectStore.FileExtension,
             CheckFileExists = true
         };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (dialog.ShowDialog(HostWindow) != true) return;
 
         var result = ProjectStore.LoadFromFile(dialog.FileName);
         if (!result.IsSuccess || result.Project is null)
@@ -420,7 +420,7 @@ public partial class DrawingWorkspaceControl : UserControl
             return;
         }
 
-        var window = new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic) { Owner = Window.GetWindow(this) };
+        var window = new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic) { Owner = HostWindow };
         if (window.ShowDialog() != true) return;
         _project.Stock = workingCopy.Stock;
         _project.Cam = workingCopy.Cam;
