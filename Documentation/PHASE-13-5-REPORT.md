@@ -102,22 +102,24 @@ The existing six swept-volume tests remain.
 
 ## 6. Final automated Windows CI
 
-Both final workflows tested the exact same source SHA: `8e36cfc0f94dacf6017876071355be2433366eee`.
+The Windows workflow actions were refreshed to current Node 24-compatible releases:
+- `actions/checkout@v7.0.1`
+- `actions/setup-dotnet@v6.1.0`
+- `actions/upload-artifact@v7.0.2`
 
-- Push Run #409: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795) — Success.
-- PR Run #410: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542455990) — Success.
-- Unit tests: **158 passed, 0 failed, 0 skipped** in both.
+Both final workflows tested the same branch/workflow head: `90d30bf6ffc00ff2590444f88210551cc6069226`. The application source is unchanged from `8e36cfc0f94dacf6017876071355be2433366eee`.
+
+- Push Run #415: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52549007543) — Success.
+- PR Run #416: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52549016497) — Success.
+- Unit tests: **158 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 compiler warnings, 0 errors**.
 - Self-contained Windows x64 publish: passed.
 - JSON configuration validation: passed.
 - Artifact upload: passed.
+- Push artifact ID `18155573099`, 67,559,833 bytes.
+- PR artifact ID `18154659405`, 67,559,919 bytes.
 
-### Windows x64 artifacts
-
-- Push artifact ID `18153523066`, size `67,559,806` bytes; SHA-256 `28563d879b64b149dd40ac52cdb9f5fff1a5040577aa9e1e3d619a46bccae95c`.
-  - [Download from Push Run #409](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795/artifacts/18153523066)
-- PR artifact ID `18154510684`, size `67,559,930` bytes; SHA-256 `b443345ddee295876821d78e7fdbcb64b6847c1103e11d2822148fb1f35d25ad`.
-  - [Download from PR Run #410](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542455990/artifacts/18154510684)
+The earlier Run #409 / #410 artifacts remain historical evidence for the application-source SHA and are not the newest workflow artifacts.
 
 ## 7. Remaining acceptance gate
 
