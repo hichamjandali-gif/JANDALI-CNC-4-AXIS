@@ -22,6 +22,7 @@
                     <TextBlock x:Name="ProgressLabel" Text="Progress" Foreground="White" VerticalAlignment="Center" Margin="12,0,4,0"/>
                     <Slider x:Name="ProgressSlider" Width="260" Minimum="0" Maximum="0" ValueChanged="ProgressSlider_Changed"/>
                     <Button x:Name="VerifyButton" Content="Verify" Click="Verify_Click"/>
+                    <Button x:Name="GCodeButton" Content="G-code Preview / Export" Click="GCode_Click" Margin="6,0,0,0"/>
                 </WrapPanel>
                 <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
                     <TextBlock x:Name="LimitsLabel" Text="Machine limits X/Y/Z/A (min,max)" Foreground="#FFE2E8F0" VerticalAlignment="Center"/>

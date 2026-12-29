@@ -57,6 +57,7 @@ public sealed class GCodeGenerationTests
     public void HeaderUsesSelectedUnitsAndWorkOffset(bool inches, string unitsCode)
     {
         var (project, op) = Fixture();
+        project.Units = inches ? "inch" : "mm";
         var path = SafePath(op);
         var result = GCodeGenerator.Generate(project, new[] { path }, Verify(project, path),
             new GCodeGenerationOptions { UseInches = inches, WorkCoordinateSystem = "G57" });

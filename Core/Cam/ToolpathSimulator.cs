@@ -8,7 +8,7 @@ public sealed record SimulationFinding(SimulationSeverity Severity, string Code,
     Guid? OperationId = null, int? SegmentIndex = null);
 
 public sealed record SimulationFrame(int SegmentIndex, int StepIndex, int StepCount,
-    ToolpathPosition Position, double ElapsedSeconds, double FeedDistance, double RapidDistance);
+    ToolpathPosition Position, double ElapsedSeconds, double FeedDistance, double RapidDistance, Guid? OperationId = null);
 
 public sealed record SimulationAxisLimits(double? Minimum, double? Maximum)
 {
@@ -191,7 +191,7 @@ public static class ToolpathSimulator
                     frames.Add(new SimulationFrame(i, step, steps, position,
                         elapsed - seconds + seconds * t,
                         feedBefore + (isRapid ? 0 : linearDistance * t),
-                        rapidBefore + (isRapid ? linearDistance * t : 0)));
+                        rapidBefore + (isRapid ? linearDistance * t : 0), path.OperationId));
                 }
             }
         }

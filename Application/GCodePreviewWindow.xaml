@@ -1,0 +1,26 @@
+<Window x:Class="JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="JANDALI — G-code Preview" Height="760" Width="980"
+        MinHeight="520" MinWidth="700" Background="#FF0F172A"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button x:Name="ExportButton" Content="Export .nc / .gcode" Click="Export_Click"
+                    DockPanel.Dock="Right" Padding="14,6" Margin="8,0,0,0"/>
+            <TextBlock x:Name="ValidationText" Foreground="#FFE2E8F0"
+                       VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+        <ListBox x:Name="CodeLines" Grid.Row="1" Background="#FF020617"
+                 Foreground="#FFE2E8F0" FontFamily="Consolas" FontSize="14"
+                 SelectionChanged="CodeLines_SelectionChanged"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+        <TextBlock x:Name="MappingText" Grid.Row="2" Foreground="#FFCBD5E1"
+                   Margin="0,8,0,0" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

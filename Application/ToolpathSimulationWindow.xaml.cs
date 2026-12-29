@@ -19,6 +19,8 @@ public partial class ToolpathSimulationWindow : Window
     private int _frameIndex;
     private bool _changingProgress;
 
+    public event Action<Guid?, int>? FrameChanged;
+
     public ToolpathSimulationWindow(ProjectDocument project,
         IReadOnlyList<GeneratedOperationToolpath> toolpaths, bool arabic = false)
     {
@@ -44,6 +46,7 @@ public partial class ToolpathSimulationWindow : Window
         SpeedLabel.Text = _arabic ? "السرعة" : "Speed";
         ProgressLabel.Text = _arabic ? "التقدم" : "Progress";
         VerifyButton.Content = _arabic ? "تحقق" : "Verify";
+        GCodeButton.Content = _arabic ? "معاينة وتصدير G-code" : "G-code Preview / Export";
         LimitsLabel.Text = _arabic ? "حدود حركة الآلة X/Y/Z/A (الأدنى، الأعلى)" : "Machine limits X/Y/Z/A (min,max)";
         HolderLabel.Text = _arabic ? "قطر الحامل / طوله / الإزاحة بعد الحد القاطع" : "Holder diameter / length / tool stickout";
         RapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة" : "Rapid mm/min";
@@ -95,6 +98,8 @@ public partial class ToolpathSimulationWindow : Window
         var p = _result.Frames[_frameIndex].Position;
         CoordinateText.Text = $"X: {p.X:0.###}   Y: {p.Y:0.###}   Z: {p.Z:0.###}   A: {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_frameIndex + 1}/{_result.Frames.Count}";
         RenderPreview();
+        var frame = _result.Frames[_frameIndex];
+        FrameChanged?.Invoke(frame.OperationId, frame.SegmentIndex);
     }
 
     private void UpdatePlaybackState()
@@ -104,6 +109,58 @@ public partial class ToolpathSimulationWindow : Window
             : (_arabic ? "تشغيل" : "Play");
         BackButton.IsEnabled = _result.Frames.Count > 0 && _frameIndex > 0;
         ForwardButton.IsEnabled = _result.Frames.Count > 0 && _frameIndex < _result.Frames.Count - 1;
+    }
+
+
+    private void GCode_Click(object sender, RoutedEventArgs e)
+    {
+        var angles = _toolpaths.SelectMany(path => path.Moves)
+            .Where(move => move.Position.A.HasValue)
+            .Select(move => move.Position.A!.Value).Distinct().ToArray();
+        if (angles.Length > 1)
+        {
+            MessageBox.Show(this, _arabic ? "المسارات تحتوي زوايا A متعددة. يلزم تقسيمها إلى عمليات فهرسة مستقلة." :
+                "Multiple A angles were found. Split them into separate indexed operations before export.",
+                _arabic ? "محور A" : "A-axis", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var enableA = angles.Length == 1;
+        var generated = GCodeGenerator.Generate(_project, _toolpaths, _result,
+            new GCodeGenerationOptions
+            {
+                UseInches = string.Equals(_project.Units, "inch", StringComparison.OrdinalIgnoreCase),
+                EnableA = enableA,
+                ExplicitAAngleDegrees = enableA ? angles[0] : null,
+                WorkCoordinateSystem = "G54",
+                SafeZ = _project.Cam?.SafeHeight
+            });
+        if (!generated.IsValid)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, generated.Errors),
+                _arabic ? "تعذر توليد G-code" : "G-code generation blocked",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        var preview = new GCodePreviewWindow(generated, _arabic,
+            (operationId, moveIndex) => SelectFrameForMove(operationId, moveIndex));
+        preview.Owner = this;
+        FrameChanged += preview.SyncToFrame;
+        preview.Closed += (_, _) => FrameChanged -= preview.SyncToFrame;
+        preview.Show();
+    }
+
+    private void SelectFrameForMove(Guid? operationId, int? moveIndex)
+    {
+        if (moveIndex is not int segment) return;
+        for (var i = 0; i < _result.Frames.Count; i++)
+        {
+            var frame = _result.Frames[i];
+            if (frame.OperationId == operationId && frame.SegmentIndex == segment)
+            {
+                SetFrame(i);
+                return;
+            }
+        }
     }
 
     private void Verify_Click(object sender, RoutedEventArgs e)
