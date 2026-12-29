@@ -5,8 +5,8 @@
 - Feature branch: `phase-13-5-unified-industrial-ui`
 - Phase 13 base branch: `phase-13-post-processors`
 - Phase 13 base commit: `bf979c99483c5282c188d43bd023e6f7e456e2c4`
-- Latest application-source SHA: `04be0fa408a015fd06ece929f92bdab5df1baf74` (external G-code modal-conflict guard).  
-- Latest tested branch/source-and-test SHA: `d6748893845b086e844acbcb1e0828334d7239e8`.
+- Latest application-source SHA: `8c451e06555fc47862c2983e5974f4da94fd68a6` (modal-conflict and balanced-comment guards).  
+- Latest tested branch/source-and-test SHA: `6bf22f89adae98133d36a64e3b45ed09823cf1a5`.
 - Draft PR #10: [phase 13.5 pull request](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.
 - `main` is unchanged.
 
@@ -93,6 +93,8 @@ Added `Tests/ExternalGCodeParserTests.cs` for:
 8. End-of-file preview with a missing M2/M30 warning.
 9. Conflicting G-code modal groups (motion, plane, units, distance mode, arc-center mode, feed mode, path control, work coordinate system, cutter/tool-length compensation) are rejected with line-numbered errors.
 10. Conflicting spindle M3/M4/M5 commands in one block are rejected rather than applying source-order state silently.
+11. Unbalanced opening or closing parenthesis comments are rejected with a line-numbered diagnostic; semicolon comments are handled without interpreting parentheses after the semicolon.
+12. Existing nested-parenthesis comment support remains covered.
 
 Updated `Tests/IndustrialUiContractTests.cs` to assert:
 - Machine control is the default/primary workspace.
@@ -110,18 +112,16 @@ The Windows workflow uses current Node 24-compatible actions:
 - `actions/setup-dotnet@v6.1.0`
 - `actions/upload-artifact@v7.0.2`
 
-The latest application-source and test changes were validated on the same SHA, `d6748893845b086e844acbcb1e0828334d7239e8`:
-- Push Run #422: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550229447) — Success.
-- PR Run #423: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550239128) — Success.
-- Unit tests: **163 passed, 0 failed, 0 skipped** in both runs.
+The latest application-source and test changes were validated on the same SHA, `6bf22f89adae98133d36a64e3b45ed09823cf1a5`:
+- Push Run #428: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550874751) — Success.
+- PR Run #429: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550887563) — Success.
+- Unit tests: **165 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 compiler warnings, 0 errors**.
 - Self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
-- Push artifact ID `18155788360`, 67,566,309 bytes.
-- PR artifact ID `18157166237`, 67,566,310 bytes.
+- Push artifact ID `18157870380`, 67,567,079 bytes.
+- PR artifact ID `18158150453`, 67,567,013 bytes.
 
-An intermediate run (#420/#421) exposed an incorrectly escaped newline in the new test fixture (4 test failures; build itself succeeded). The fixture was corrected and the final Push/PR runs above passed all 163 tests. No application behavior was weakened to make the tests pass.
-
-The previous 158-test runs #415/#416 remain valid historical evidence for the workflow-action refresh before the parser hardening.
+The previous 163-test runs #422/#423 validated the modal-conflict guard. The latest 165-test runs additionally validate rejection of unbalanced parenthesis comments. An intermediate test-fixture escaping issue in #420/#421 was corrected before the final passing runs.
 
 ## 7. Remaining acceptance gate
 
