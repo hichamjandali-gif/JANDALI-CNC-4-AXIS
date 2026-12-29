@@ -1,6 +1,6 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-29 (latest verified branch checkpoint: Push #435 / PR #436; 166 tests passed, including WPF STA startup smoke test)  
+**Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Current phase:** Phase 13.5 — machine-control-first workflow, external G-code preview, optional CAD/CAM Wizards, and sampled cutter/holder swept-volume preview implemented; manual Windows desktop verification and user review remain.  
 **Active working branch:** `phase-13-5-unified-industrial-ui`  
@@ -240,7 +240,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Branch: `phase-13-5-unified-industrial-ui`, based on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
 - Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open, Draft, unmerged.
-- Latest tested branch/workflow SHA: `3c0f125d634f850ef02db1c50223f3c78e095755`.
+- Latest tested source/test SHA: `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
 - Main screen defaults to MACHINE CONTROL: DRO/Jog on the left; G-code source-line reader and 3D viewport together in the center; CAM, generated G-code and WIZARDS / CAD-CAM tabs on the right.
 - CAD/CAM is optional and is no longer required to import or preview externally generated G-code.
 - File picker accepts `.nc`, `.tap`, `.gcode`, `.ngc`, `.cnc`, `.txt`, and an All files choice; parser input is limited to 20 MB.
@@ -251,15 +251,15 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - External preview is **not** machine-coordinate verification: no stock, travel-limit, work-offset, tool-length, collision or safe-to-run validation is performed for imported files. No hardware commands are sent.
 - Added external parser and machine-control UI tests; existing six swept-volume tests remain. Simulated spindle M3/M5 buttons and feed/spindle override sliders are UI-only.
 - Hardened external G-code parsing: contradictory G-code modal groups (motion, plane, units, distance, arc-center distance, feed mode, path control, work coordinate system, cutter compensation, tool-length compensation) now produce line-numbered errors instead of silently relying on word order. Conflicting spindle M3/M4/M5 words in one block are also rejected. Unbalanced parenthesis comments are rejected with line-numbered diagnostics.
-- Added a Windows STA-thread WPF startup smoke test that instantiates the application and main command-center window and verifies construction of the external G-code, 3D viewport, embedded CAD, CAM and generated G-code controls. It does not replace manual interactive desktop acceptance.
+- Added a Windows STA-thread WPF startup and interaction smoke test that instantiates the application and main command-center window, verifies the external G-code, 3D viewport, embedded CAD, CAM and generated G-code controls, then exercises Arabic/English direction switching, feed override, simulation-only spindle start/stop and simulated E-STOP/reset handlers. It does not replace manual interactive desktop acceptance.
 - Existing embedded CAD, CAM Save/Cancel, generated toolpaths, Phase 11 verification, post-processors and generated G-code preview/export remain in the optional workflows.
 - Cutter/holder swept preview remains a piecewise-sampled cylindrical envelope based on Phase 11 frames; 3,000-interval bound, error blocking and A-axis exclusion remain. It is not a Boolean-unioned solid or physical collision certification.
-- Push Run #435: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551937333 — Success.
-- PR Run #436: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551954997 — Success.
-- Both tested exact branch/workflow SHA `3c0f125d634f850ef02db1c50223f3c78e095755`; **166/166 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18157468045`, size 67,567,052 bytes.
-- PR artifact ID `18156763656`, size 67,567,036 bytes.
-- The test suite now includes an STA-thread WPF startup smoke test. This validates construction of the primary command center and embedded controls, not manual interaction.
+- Push Run #439: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52552712995 — Success.
+- PR Run #440: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52552723743 — Success.
+- Both tested exact source/test SHA `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`; **166/166 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18156374209`, size 67,566,997 bytes.
+- PR artifact ID `18158615585`, size 67,567,107 bytes.
+- The WPF STA smoke test exercises startup, language switching, feed override, simulation spindle controls and simulated E-STOP/reset. It is not a manual desktop acceptance test.
 - Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior.
 - No serial, USB, LPT, controller transport, step-pulse or physical machine movement is enabled. Spindle/coolant and override controls are simulation-only.
 
@@ -356,7 +356,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Machine-control-first CNC workflow. Active branch: `phase-13-5-unified-industrial-ui`. Latest verified branch/workflow SHA: `3c0f125d634f850ef02db1c50223f3c78e095755`.
+**Current stop point:** Phase 13.5 — Machine-control-first CNC workflow. Active branch: `phase-13-5-unified-industrial-ui`. Latest verified source/test SHA: `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
@@ -369,10 +369,10 @@ Implemented:
 - Existing generated toolpath simulation, internal post-processors, G-code preview/export and Phase 13.5 swept cutter/holder preview remain available.
 
 Latest verification:
-- Push Run #435 and PR Run #436 both passed on SHA `3c0f125d634f850ef02db1c50223f3c78e095755`.
-- 166/166 tests passed, 0 failed, 0 skipped in both, including WPF STA startup smoke test.
+- Push Run #439 and PR Run #440 both passed on SHA `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
+- 166/166 tests passed, 0 failed, 0 skipped in both, including WPF STA startup and event-handler smoke test.
 - Release build: 0 compiler warnings, 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed.
-- Push artifact ID `18157468045`; PR artifact ID `18156763656`.
+- Push artifact ID `18156374209`; PR artifact ID `18158615585`.
 
 Remaining:
 1. Manual interactive WPF verification on Windows 10/11, including representative external files from several CAM post-processors.
