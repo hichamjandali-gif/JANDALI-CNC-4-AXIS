@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 13.5 — machine-control-first workflow, external G-code preview, optional CAD/CAM Wizards, and sampled cutter/holder swept-volume preview implemented; manual Windows desktop verification and user review remain.  
+**Current phase:** Phase 14 — Controller Abstraction and Offline Controller Testing. Phase 13.5 was explicitly approved for closure by the user on 2026-12-29; manual Windows desktop acceptance remains a separate pre-release gate.  
 **Active working branch:** `phase-13-5-unified-industrial-ui`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -235,7 +235,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ##### Phase 13.5 — Machine-control-first CNC workflow
 
-<badge color="warning">Implementation and automated CI complete; Windows desktop acceptance and user closure remain</badge>
+<badge color="success">Implementation and automated CI complete; user approved phase closure 2026-12-29</badge>
 
 - Branch: `phase-13-5-unified-industrial-ui`, based on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
@@ -260,10 +260,10 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Push artifact ID `18156374209`, size 67,566,997 bytes.
 - PR artifact ID `18158615585`, size 67,567,107 bytes.
 - The WPF STA smoke test exercises startup, language switching, feed override, simulation spindle controls and simulated E-STOP/reset. It is not a manual desktop acceptance test.
-- Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior.
+- Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior. This remains a pre-release acceptance item, not a blocker to the user's explicit phase closure.
 - No serial, USB, LPT, controller transport, step-pulse or physical machine movement is enabled. Spindle/coolant and override controls are simulation-only.
 
-**Exit gate:** code, tests and automated Windows CI are complete. Manual Windows desktop acceptance and explicit user review/closure remain. Do not start Phase 14 before the user approves Phase 13.5.
+**Exit gate:** code, tests and automated Windows CI are complete. User explicitly approved closure on 2026-12-29. Manual Windows desktop acceptance remains required before merge/release.
 
   # Phase 14 — Controller abstraction and offline controller testing
 
@@ -274,6 +274,22 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Do not guess proprietary USB or LPT protocols.
 
 **Exit gate:** controller state behavior is testable offline and cannot bypass the safety layer.
+
+### Phase 14 — Controller abstraction and offline controller testing
+
+<badge color="warning">Implementation committed; final Windows CI verification pending</badge>
+
+- Branch: `phase-14-controller-abstraction`, created from the approved Phase 13.5 head `a3e981fa207661261fdba1ad6638ee6f11a41b75`.
+- Report: [Documentation/PHASE-14-REPORT.md](Documentation/PHASE-14-REPORT.md).
+- Added Core-layer `IControllerAdapter` for connect/disconnect, status, feed hold and reset, independent of WPF, CAM and G-code generation.
+- The interface deliberately excludes jog/move, spindle, coolant, step-pulse and raw-command methods.
+- Added deterministic offline mock adapter with connection states, status snapshots, alarm and feed-hold state, one-shot connection-loss/timeout/partial-response faults, reconnect and cancellation handling.
+- Added a safety policy whose physical-motion authorization remains hard-disabled throughout Phase 14, even if all prerequisite flags are set.
+- Added focused tests for normal and failure states, recovery, cancellation, safety policy and adapter contract.
+- No serial, USB, LPT, network or physical controller I/O is implemented. No real movement or physical E-STOP is claimed.
+- Final Windows CI run and artifact verification are pending.
+
+**Exit gate:** final Windows Release build, full test suite, publish and configuration validation must pass on the same latest branch SHA. Offline mock success is not hardware verification.
 
 ### Phase 15 — GRBL integration
 
@@ -356,7 +372,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Machine-control-first CNC workflow. Active branch: `phase-13-5-unified-industrial-ui`. Latest verified source/test SHA: `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
+**Current stop point:** Phase 14 — Controller abstraction and offline controller testing. Active branch: `phase-14-controller-abstraction`, based on approved Phase 13.5 head `a3e981fa207661261fdba1ad6638ee6f11a41b75`. Phase 13.5 was explicitly closed by user approval on 2026-12-29; manual WPF acceptance remains a pre-release requirement.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
@@ -379,4 +395,4 @@ Remaining:
 2. Verify parser diagnostics, line selection, step/playback, 3D preview, generated CAD/CAM workflows, bilingual layout and swept cutter/holder view.
 3. Fix runtime-only issues, rerun CI, and obtain explicit user approval to close Phase 13.5.
 
-PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains untouched. Phase 14 Controller Abstraction has not started. No serial, USB, LPT, controller transport, spindle, coolant, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
+PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains untouched. Phase 14 is in progress on `phase-14-controller-abstraction`. No serial, USB, LPT, controller transport, spindle, coolant, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
