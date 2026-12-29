@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Xml.Linq;
 using Xunit;
 
@@ -399,6 +400,33 @@ public sealed class IndustrialUiContractTests
                 Assert.NotNull(window.FindName("EmbeddedCadWorkspace"));
                 Assert.NotNull(window.FindName("EmbeddedCamSetup"));
                 Assert.NotNull(window.FindName("EmbeddedGCodePreview"));
+
+                var languageButton = Assert.IsType<Button>(window.FindName("LanguageButton"));
+                languageButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(FlowDirection.RightToLeft, window.FlowDirection);
+                languageButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(FlowDirection.LeftToRight, window.FlowDirection);
+
+                var feedOverride = Assert.IsType<Slider>(window.FindName("FeedOverrideSlider"));
+                var feedLabel = Assert.IsType<TextBlock>(window.FindName("FeedOverrideLabel"));
+                feedOverride.Value = 125;
+                Assert.Contains("125%", feedLabel.Text);
+
+                var spindleState = Assert.IsType<TextBlock>(window.FindName("SpindleStateText"));
+                Assert.IsType<Button>(window.FindName("SpindleStartButton"))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Contains("ON", spindleState.Text);
+                Assert.IsType<Button>(window.FindName("SpindleStopButton"))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Contains("OFF", spindleState.Text);
+
+                var status = Assert.IsType<TextBlock>(window.FindName("StatusText"));
+                Assert.IsType<Button>(window.FindName("EStopButton"))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Contains("E-STOP is active", status.Text);
+                Assert.IsType<Button>(window.FindName("ResetEStopButton"))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Contains("E-STOP reset", status.Text);
 
                 window.Close();
                 app.Shutdown();
