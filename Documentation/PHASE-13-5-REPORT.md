@@ -225,6 +225,31 @@ Both workflows passed on the exact same source/workflow SHA aab89094e6773f6c5fca
 
 **Remaining:** embed CAM Setup and G-code preview/export views in the right tabs; add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification. Verification remains a software check, not a physical machine travel or collision certification.
 
+
+## Embedded CAM and G-code workspaces — 2026-12-29
+
+**Latest implementation SHA tested by CI:** 168e58d4dcccf00548feb5400d9ac3a0377e565e.
+
+- The full CAM Setup editor is now a reusable WPF UserControl embedded in the command center's CAM tab. The former CamSetupWindow remains as a compatibility host.
+- Embedded CAM edits occur on a deep working copy. Save validates and applies Stock, Cam, Tools and Operations to the active project; Cancel discards the working copy and reloads the active project. An explicit reload button warns that it discards unsaved edits.
+- The full G-code preview/export editor is now a reusable WPF UserControl embedded in the G-code tab. The former GCodePreviewWindow remains as a compatibility host.
+- The embedded G-code panel selects among existing post-processors, shows generated code and validation findings, supports explicit indexed-A opt-in where available, and exports only valid text files with .nc/.gcode extensions.
+- G-code preview is bound to the latest toolpaths and simulation result. Project edits clear stale output. Any simulation Error finding blocks the command-center G-code action/export path.
+- Selecting a G-code line seeks the simulation to the matching operation/segment; simulation playback highlights the corresponding G-code line.
+- The G-code panel explicitly states it is offline text preview/export only and does not contact a controller. No machine commands or physical motion are enabled.
+
+### CI evidence for embedded CAM/G-code
+
+Both workflows passed on the exact same source/workflow SHA 168e58d4dcccf00548feb5400d9ac3a0377e565e:
+- Push Run #308: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505667528 — Success.
+- PR Run #309: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505677269 — Success.
+- Tests: **136 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18138770808, size 67,533,416 bytes; SHA-256 0b1c5501a3b30cb92608364c342e95e604bc22f7aa36236f7cb1a03334d2dc90.
+- PR artifact ID 18138427358, size 67,533,519 bytes; SHA-256 370aeed766ea9c3c8ba66c15863e43246de7b230030bc714290d103b15a8d626.
+
+**Remaining:** add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification. The current toolpath overlay remains centerline ribbons, not a volumetric cutter/holder or stock-removal simulation. No physical machine connection or movement is enabled.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
