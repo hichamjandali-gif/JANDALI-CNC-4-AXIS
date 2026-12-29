@@ -61,7 +61,9 @@ public partial class DrawingWorkspaceControl : UserControl
     private bool _moving;
     private bool _panning;
 
-    public DrawingWorkspaceControl(bool arabic = false)
+    public DrawingWorkspaceControl() : this(false) { }
+
+    public DrawingWorkspaceControl(bool arabic)
     {
         InitializeComponent();
         _arabic = arabic;
