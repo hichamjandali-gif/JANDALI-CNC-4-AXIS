@@ -105,6 +105,7 @@ public sealed class IndustrialUiContractTests
         var mainSource = ReadMainWindowCode();
         Assert.Contains("ExternalGCodeParser.Parse(source", mainSource);
         Assert.Contains("RenderExternalGCodePreview(parsed)", mainSource);
+        Assert.Contains("Parser warnings", mainSource);
         Assert.Contains("ExternalGCodeLines_SelectionChanged", mainSource);
     }
 
