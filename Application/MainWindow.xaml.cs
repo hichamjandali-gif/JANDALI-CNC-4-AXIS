@@ -1081,7 +1081,23 @@ public partial class MainWindow : Window
         var frame = simulation.Frames[_simulationFrameIndex];
         var p = frame.Position;
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
-        SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+        if (_externalProgram is not null)
+        {
+            var sourceLine = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == frame.SegmentIndex);
+            if (sourceLine is not null)
+            {
+                _syncingExternalLine = true;
+                ExternalGCodeLines.SelectedItem = sourceLine;
+                ExternalGCodeLines.ScrollIntoView(sourceLine);
+                _syncingExternalLine = false;
+            }
+            var externalMove = _externalProgram.Moves.FirstOrDefault(move => move.SourceLine == frame.SegmentIndex);
+            var feedText = externalMove is { FeedRate: > 0 } ? $"F {externalMove.FeedRate:0.###} mm/min" : "F —";
+            var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm:0} rpm" : "S —";
+            SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+        }
+        else
+            SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         SimBackButton.IsEnabled = _simulationFrameIndex > 0;
         SimForwardButton.IsEnabled = _simulationFrameIndex < simulation.Frames.Count - 1;
         if (_simulationFrameIndex >= simulation.Frames.Count - 1)
