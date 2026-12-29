@@ -129,8 +129,8 @@ public partial class ToolpathSimulationWindow : Window
         var options = new GCodeGenerationOptions
         {
             UseInches = string.Equals(_project.Units, "inch", StringComparison.OrdinalIgnoreCase),
-            EnableA = enableA,
-            ExplicitAAngleDegrees = enableA ? angles[0] : null,
+            EnableA = false,
+            ExplicitAAngleDegrees = null,
             WorkCoordinateSystem = "G54",
             EnableArcs = ArcOutputCheck.IsChecked == true,
             SafeZ = null
