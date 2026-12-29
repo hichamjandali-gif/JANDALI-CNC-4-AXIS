@@ -88,7 +88,7 @@ jobs:
           "SHA256 checksums (SHA256SUMS.txt itself is intentionally excluded)" | Set-Content $manifest
           Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1).Replace('\','/')
+            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
             "$hash  publish/$relative" | Add-Content $manifest
           }
           $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
