@@ -1,6 +1,6 @@
 # Phase 16 — Physical Safety Architecture and Machine Bring-up
 
-**Status:** Safety architecture and fail-closed Core policy implemented for simulation review; physical validation and CI pending.
+**Status:** Safety architecture and fail-closed Core policy implemented for simulation review. User reported Windows CI Run #470 succeeded and explicitly approved Phase 16 closure on 2026-12-29.
 **Branch:** `phase-16-physical-safety`
 **Base:** `phase-15-grbl-integration`
 
