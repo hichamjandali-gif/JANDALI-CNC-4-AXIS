@@ -1,6 +1,6 @@
 # Phase 17 — Calibration, Reliability and Quality Assurance
 
-**Status:** Implementation and automated Windows CI complete; user review/closure pending.
+**Status:** CLOSED — user explicitly approved closure on 2026-12-29 after reviewing Runs #478 and #479 (236/236 tests passed; 0 failed, 0 skipped).
 **Branch:** `phase-17-calibration-qa`
 **Base:** `phase-16-physical-safety`
 
@@ -36,3 +36,8 @@
 ## Test plan
 
 CI must verify linear and rotary formulas, direction, reversal compensation, soft-limit rejection, G54–G59 independence, repeatability tolerance, structured logging, long synthetic jobs, pause/resume, alarms, disconnects, power interruption and fail-safe recovery behavior.
+
+
+## User acceptance and closure
+
+On 2026-12-29, the user explicitly approved Phase 17 closure based on the documented report and successful Windows CI Runs #478 and #479. Both runs tested source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78`; each reported 236 passed, 0 failed, 0 skipped. Release build reported 0 warnings and 0 errors. This acceptance closes the software implementation phase only; no physical machine calibration, homing, motor movement, or hardware commissioning is implied.
