@@ -11,9 +11,9 @@
 - CI-generated portable ZIP and SHA-256 manifest (produced only when the Phase 18 workflow succeeds).
 
 ## Language
-- Arabic and English are the currently implemented UI languages.
+- The only supported UI languages in this release are Arabic and English.
 - Arabic uses right-to-left flow; English uses left-to-right flow.
-- German is not included in this release candidate. The current UI language plumbing and embedded workspace interfaces are boolean Arabic/English switches rather than a complete resource-based locale system. Adding German safely requires a separate localization refactor and screen-by-screen review; no partial or misleading German translation is claimed.
+- No German language option or German translation is included or planned for this release.
 
 ## Explicit limitations
 - Physical motor movement and physical controller command output remain disabled.
