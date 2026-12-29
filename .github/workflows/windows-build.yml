@@ -36,7 +36,6 @@ on:
       - phase-15-grbl-integration
       - phase-16-physical-safety
       - phase-17-calibration-qa
-      - phase-18-final-release
   workflow_dispatch:
 
 permissions:
