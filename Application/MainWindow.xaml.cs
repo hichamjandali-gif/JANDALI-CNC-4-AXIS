@@ -851,7 +851,6 @@ public partial class MainWindow : Window
             _lastStockRemoval = null;
             _lastSweptVolume = null;
             _lastSimulationOptions = null;
-            _activeProject = null;
             EmbeddedGCodePreview.Clear();
             ExternalGCodeLines.ItemsSource = parsed.Lines;
             ExternalGCodeFileText.Text = $"{parsed.SourceName}  |  {parsed.Moves.Count} moves";
