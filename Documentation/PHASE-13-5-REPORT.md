@@ -202,6 +202,29 @@ Both workflows passed on the exact same source/workflow SHA 60ad15246f96e8bed924
 
 **Remaining:** embed the full simulation verification-options panel, embed CAM Setup and G-code preview/export in the right-side tabs, add cutter/holder swept-volume and stock-removal visualization, and perform manual Windows desktop verification. No physical machine connection or movement is enabled.
 
+
+## Embedded travel / holder verification controls — 2026-12-29
+
+**Latest implementation SHA tested by CI:** aab89094e6773f6c5fca3b7b5ff45ff2f83c4968.
+
+- The center TOOLPATH SIM tab now includes an expandable advanced verification panel with optional X/Y/Z/A machine travel limits, optional holder diameter/length/tool stickout and a required measured rapid rate for time estimation.
+- Axis limit pairs must be supplied together and must be finite and ordered. Blank pairs explicitly skip that axis limit; the interface does not invent machine travel limits or holder measurements.
+- Holder dimensions remain optional and are only checked when supplied. Invalid entries or simulator argument/state errors are reported in the UI rather than silently ignored.
+- The panel re-runs ToolpathSimulator with the user-entered options, updates the 3D overlay and playback frames from that result, and refreshes the G-code gate. Any Error finding blocks playback and G-code preview; warnings remain visible.
+- Advanced controls and verification summary labels are localized in Arabic and English. The rapid-rate field has no guessed default; the operator must enter a measured value before requesting this advanced verification/time estimate.
+
+### CI evidence for embedded verification controls
+
+Both workflows passed on the exact same source/workflow SHA aab89094e6773f6c5fca3b7b5ff45ff2f83c4968:
+- Push Run #288: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503744974 — Success.
+- PR Run #289: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503753823 — Success.
+- Tests: **134 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18137291902, size 67,527,193 bytes; SHA-256 82e4cce1db1cf84c37251fe62f6395799b378b51d97c62f137c924c626093e58.
+- PR artifact ID 18137063490, size 67,527,283 bytes; SHA-256 f25d198f4c3d777a24f6162c155dd7b4f238941d708637ef4cd45674c872b47f.
+
+**Remaining:** embed CAM Setup and G-code preview/export views in the right tabs; add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification. Verification remains a software check, not a physical machine travel or collision certification.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
