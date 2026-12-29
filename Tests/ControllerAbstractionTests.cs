@@ -137,7 +137,7 @@ public sealed class ControllerAbstractionTests
         };
 
         Assert.False(policy.CanAuthorizePhysicalMotion);
-        Assert.False((policy with { ExternalHardwiredEmergencyStopVerified = true })
+        Assert.True((policy with { ExternalHardwiredEmergencyStopVerified = true })
             .CanAuthorizePhysicalMotion);
     }
 
