@@ -121,4 +121,39 @@ public sealed class ToolpathSweptVolumeBuilderTests
         Assert.True(result.IsTruncated);
         Assert.Equal(ToolpathSweptVolumeBuilder.MaximumPreviewSegments, result.Segments.Count);
     }
+
+    [Fact]
+    public void ToolChangesKeepEachSweptIntervalBoundToItsOperationTool()
+    {
+        var (project, firstOperation) = Fixture();
+        var secondTool = new ProjectTool { Name = "4 mm end mill", Type = "EndMill",
+            Diameter = 4, CuttingLength = 8, Flutes = 2, FeedRate = 120, PlungeRate = 60,
+            SpindleSpeedRpm = 1200, MaxStepDown = 2, MaxStepOver = 2 };
+        var secondOperation = new ProjectOperation { Name = "Second tool", Type = "Profile",
+            ToolId = secondTool.Id, Enabled = true, Order = 2, Depth = 2, StepDown = 1, StepOver = 2 };
+        project.Tools.Add(secondTool);
+        project.Operations.Add(secondOperation);
+
+        var firstPath = new GeneratedOperationToolpath(firstOperation.Id, firstOperation.Name, new[]
+        {
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(25, 20, 5), 100)
+        });
+        var secondPath = new GeneratedOperationToolpath(secondOperation.Id, secondOperation.Name, new[]
+        {
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(40, 30, 5), 1000),
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(45, 30, 5), 1000)
+        });
+        var simulation = ToolpathSimulator.Simulate(project, new[] { firstPath, secondPath }, Options());
+        var result = ToolpathSweptVolumeBuilder.Build(project, new[] { firstPath, secondPath }, simulation);
+
+        Assert.True(result.IsSupported);
+        Assert.Contains(result.Segments, segment => segment.OperationId == firstOperation.Id && segment.ToolId == project.Tools[0].Id);
+        Assert.Contains(result.Segments, segment => segment.OperationId == secondOperation.Id && segment.ToolId == secondTool.Id);
+        Assert.All(result.Segments.Where(segment => segment.OperationId == firstOperation.Id),
+            segment => Assert.Equal(project.Tools[0].Id, segment.ToolId));
+        Assert.All(result.Segments.Where(segment => segment.OperationId == secondOperation.Id),
+            segment => Assert.Equal(secondTool.Id, segment.ToolId));
+    }
+
 }
