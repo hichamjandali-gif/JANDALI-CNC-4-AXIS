@@ -1,6 +1,6 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #422 / PR #423; 163 tests passed)  
+**Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #428 / PR #429; 165 tests passed)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Current phase:** Phase 13.5 — machine-control-first workflow, external G-code preview, optional CAD/CAM Wizards, and sampled cutter/holder swept-volume preview implemented; manual Windows desktop verification and user review remain.  
 **Active working branch:** `phase-13-5-unified-industrial-ui`  
@@ -240,7 +240,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Branch: `phase-13-5-unified-industrial-ui`, based on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
 - Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open, Draft, unmerged.
-- Latest tested source/test SHA: `d6748893845b086e844acbcb1e0828334d7239e8`.
+- Latest tested source/test SHA: `6bf22f89adae98133d36a64e3b45ed09823cf1a5`.
 - Main screen defaults to MACHINE CONTROL: DRO/Jog on the left; G-code source-line reader and 3D viewport together in the center; CAM, generated G-code and WIZARDS / CAD-CAM tabs on the right.
 - CAD/CAM is optional and is no longer required to import or preview externally generated G-code.
 - File picker accepts `.nc`, `.tap`, `.gcode`, `.ngc`, `.cnc`, `.txt`, and an All files choice; parser input is limited to 20 MB.
@@ -250,15 +250,15 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Unsupported or malformed syntax is reported with line numbers and the new file is not loaded. Non-zero A is rejected; G18/G19, canned cycles, macros, probing, machine-coordinate moves and G41/G42 are not supported. G54–G59 and G43/G49 are recognized only as metadata: offsets are not applied. M6/T are manual tool metadata only.
 - External preview is **not** machine-coordinate verification: no stock, travel-limit, work-offset, tool-length, collision or safe-to-run validation is performed for imported files. No hardware commands are sent.
 - Added external parser and machine-control UI tests; existing six swept-volume tests remain. Simulated spindle M3/M5 buttons and feed/spindle override sliders are UI-only.
-- Hardened external G-code parsing: contradictory G-code modal groups (motion, plane, units, distance, arc-center distance, feed mode, path control, work coordinate system, cutter compensation, tool-length compensation) now produce line-numbered errors instead of silently relying on word order. Conflicting spindle M3/M4/M5 words in one block are also rejected.
+- Hardened external G-code parsing: contradictory G-code modal groups (motion, plane, units, distance, arc-center distance, feed mode, path control, work coordinate system, cutter compensation, tool-length compensation) now produce line-numbered errors instead of silently relying on word order. Conflicting spindle M3/M4/M5 words in one block are also rejected. Unbalanced parenthesis comments are rejected with line-numbered diagnostics.
 - Existing embedded CAD, CAM Save/Cancel, generated toolpaths, Phase 11 verification, post-processors and generated G-code preview/export remain in the optional workflows.
 - Cutter/holder swept preview remains a piecewise-sampled cylindrical envelope based on Phase 11 frames; 3,000-interval bound, error blocking and A-axis exclusion remain. It is not a Boolean-unioned solid or physical collision certification.
-- Push Run #422: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550229447 — Success.
-- PR Run #423: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550239128 — Success.
-- Both tested exact source/test SHA `d6748893845b086e844acbcb1e0828334d7239e8`; **163/163 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18155788360`, size 67,566,309 bytes.
-- PR artifact ID `18157166237`, size 67,566,310 bytes.
-- The earlier 158-test runs #415/#416 verified the workflow-action refresh; an intermediate test-fixture escaping issue in #420/#421 was corrected before the final 163-test runs.
+- Push Run #428: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550874751 — Success.
+- PR Run #429: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550887563 — Success.
+- Both tested exact source/test SHA `6bf22f89adae98133d36a64e3b45ed09823cf1a5`; **165/165 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18157870380`, size 67,567,079 bytes.
+- PR artifact ID `18158150453`, size 67,567,013 bytes.
+- Previous 163-test runs #422/#423 validated the modal-conflict guard. The latest 165-test runs additionally validate unbalanced parenthesis comment rejection.
 - Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior.
 - No serial, USB, LPT, controller transport, step-pulse or physical machine movement is enabled. Spindle/coolant and override controls are simulation-only.
 
@@ -355,23 +355,23 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Machine-control-first CNC workflow. Active branch: `phase-13-5-unified-industrial-ui`. Latest verified application-source/test SHA: `d6748893845b086e844acbcb1e0828334d7239e8`.
+**Current stop point:** Phase 13.5 — Machine-control-first CNC workflow. Active branch: `phase-13-5-unified-industrial-ui`. Latest verified application-source/test SHA: `6bf22f89adae98133d36a64e3b45ed09823cf1a5`.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
 - Optional right-side CAD/CAM Wizards, CAM Setup, and generated G-code/post-processor workflow.
 - External G-code import for .nc/.tap/.gcode/.ngc/.cnc/.txt plus All files; 20 MB import limit.
-- Common ISO-style parser for modal units/coordinates/motion, comments, line numbers, checksums, M6/T metadata, G43/G49 and G54–G59 warnings, and G17 XY arcs using I/J or R. Contradictory modal G-code groups and conflicting spindle M3/M4/M5 commands within one block are rejected with line-numbered diagnostics.
+- Common ISO-style parser for modal units/coordinates/motion, comments, line numbers, checksums, M6/T metadata, G43/G49 and G54–G59 warnings, and G17 XY arcs using I/J or R. Contradictory modal G-code groups, conflicting spindle M3/M4/M5 commands within one block, and unbalanced parenthesis comments are rejected with line-numbered diagnostics.
 - Imported source lines stay synchronized with playback. 3D view fits the programmed XYZ path and distinguishes rapid/feed moves.
 - Unsupported syntax is line-numbered and rejected. Non-zero A, G18/G19, canned cycles, macros, probing, machine-coordinate moves and cutter compensation are not supported.
 - Work offsets and tool-length offsets are recognized but not applied. External preview is not a stock/travel/collision/safe-to-run verification.
 - Existing generated toolpath simulation, internal post-processors, G-code preview/export and Phase 13.5 swept cutter/holder preview remain available.
 
 Latest verification:
-- Push Run #422 and PR Run #423 both passed on SHA `d6748893845b086e844acbcb1e0828334d7239e8`.
-- 163/163 tests passed, 0 failed, 0 skipped in both.
+- Push Run #428 and PR Run #429 both passed on SHA `6bf22f89adae98133d36a64e3b45ed09823cf1a5`.
+- 165/165 tests passed, 0 failed, 0 skipped in both.
 - Release build: 0 compiler warnings, 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed.
-- Push artifact ID `18155788360`; PR artifact ID `18157166237`.
+- Push artifact ID `18157870380`; PR artifact ID `18158150453`.
 
 Remaining:
 1. Manual interactive WPF verification on Windows 10/11, including representative external files from several CAM post-processors.
