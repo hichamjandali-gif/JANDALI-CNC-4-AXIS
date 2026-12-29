@@ -30,7 +30,7 @@ public static class StockRemovalSimulator
     {
         var warnings = new List<string>();
         var errors = new List<string>();
-        if (project?.Stock is not { Length: double length, Width: double width, Height: double height } stock ||
+        if (project?.Stock is not { Length: double length, Width: double width, Height: double height } ||
             project.Cam is not { WorkOriginX: double originX, WorkOriginY: double originY, WorkOriginZ: double topZ })
             return Empty(errors: new[] { "Explicit stock dimensions and work origin are required." });
         if (!double.IsFinite(length) || length <= 0 || !double.IsFinite(width) || width <= 0 ||
@@ -106,7 +106,7 @@ public static class StockRemovalSimulator
                         previous = current;
                         continue;
                     }
-                    if (current.Position.Z < topZ - height - Epsilon)
+                    if (previous.Position.Z < topZ - height - Epsilon || current.Position.Z < topZ - height - Epsilon)
                     {
                         errors.Add($"Operation '{path.OperationName}' cuts below the stock bottom.");
                         previous = current;
@@ -117,6 +117,12 @@ public static class StockRemovalSimulator
                         current.ArcClockwise, sampleStep, errors, path.OperationName, index);
                     foreach (var point in points)
                     {
+                        if (point.X < originX - Epsilon || point.X > originX + length + Epsilon ||
+                            point.Y < originY - Epsilon || point.Y > originY + width + Epsilon)
+                        {
+                            errors.Add($"Operation '{path.OperationName}' has an arc sample outside the stock XY bounds.");
+                            break;
+                        }
                         sampleCount++;
                         if (sampleCount > MaximumSamples)
                         {
@@ -180,6 +186,11 @@ public static class StockRemovalSimulator
             var dz = end.Z - start.Z;
             var linearDistance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
             var linearCount = Math.Max(1, (int)Math.Ceiling(linearDistance / step));
+            if (linearCount + 1 > MaximumSamples)
+            {
+                errors.Add($"Operation '{operationName}' exceeds the path-sampling limit at segment {segmentIndex}.");
+                return Array.Empty<ToolpathPosition>();
+            }
             return Enumerable.Range(0, linearCount + 1).Select(i =>
             {
                 var t = (double)i / linearCount;
@@ -215,6 +226,11 @@ public static class StockRemovalSimulator
         var dzTotal = end.Z - start.Z;
         var arcDistance = Math.Sqrt(arcLength * arcLength + dzTotal * dzTotal);
         var arcCount = Math.Max(1, (int)Math.Ceiling(arcDistance / step));
+        if (arcCount + 1 > MaximumSamples)
+        {
+            errors.Add($"Operation '{operationName}' exceeds the path-sampling limit at segment {segmentIndex}.");
+            return Array.Empty<ToolpathPosition>();
+        }
         return Enumerable.Range(0, arcCount + 1).Select(i =>
         {
             var t = (double)i / arcCount;
