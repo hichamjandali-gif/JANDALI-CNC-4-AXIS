@@ -289,7 +289,7 @@ public partial class MainWindow : Window
     private void ViewportModes_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsInitialized || !ReferenceEquals(e.Source, ViewportModes)) return;
-        var mode = ViewportModes.SelectedIndex == 0 ? "CAD/CAM wizard" : "Machine control";
+        const string mode = "Machine control";
         SetStatus(_arabic ? $"وضع العرض: {mode} — معاينة فقط." : $"Viewport mode: {mode} — preview only.");
     }
 
@@ -769,7 +769,7 @@ public partial class MainWindow : Window
 
     private void OpenDrawingWorkspace()
     {
-        ViewportModes.SelectedItem = CadModeTab;
+        ProcessTabs.SelectedItem = WizardsTab;
         EmbeddedCadWorkspace.Focus();
     }
 
@@ -1348,8 +1348,8 @@ public partial class MainWindow : Window
         EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
         ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
-        CadModeTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
         SimulationModeTab.Header = _arabic ? "التحكم بالماكينة" : "MACHINE CONTROL";
+        WizardsTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
         XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
             _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";
         ACoordinateCaption.Text = _arabic ? "محور دوار مفهرس / محاكاة" : "INDEXED ROTARY / SIM";
