@@ -773,6 +773,165 @@ public partial class MainWindow : Window
         EmbeddedCadWorkspace.Focus();
     }
 
+    private void LoadExternalGCode_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = _arabic ? "فتح ملف G-code خارجي" : "Load external G-code",
+            Filter = "CNC G-code (*.nc;*.tap;*.gcode;*.ngc;*.cnc;*.txt)|*.nc;*.tap;*.gcode;*.ngc;*.cnc;*.txt|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var info = new FileInfo(dialog.FileName);
+            if (info.Length > 20 * 1024 * 1024)
+            {
+                SetStatus(_arabic ? "الملف أكبر من حد المعاينة 20 ميغابايت." : "File exceeds the 20 MB preview limit.");
+                return;
+            }
+
+            var source = File.ReadAllText(dialog.FileName);
+            var parsed = ExternalGCodeParser.Parse(source, Path.GetFileName(dialog.FileName));
+            if (!parsed.IsValid)
+            {
+                var details = string.Join(Environment.NewLine, parsed.Errors.Take(20)
+                    .Select(issue => $"Line {issue.LineNumber} [{issue.Code}]: {issue.Message}"));
+                MessageBox.Show(this, details, _arabic ? "تعذر تحليل ملف G-code" : "External G-code parse failed",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetStatus(_arabic ? $"لم يتم تحميل الملف: {parsed.Errors.Count} أخطاء تحليل." :
+                    $"File was not loaded: {parsed.Errors.Count} parser error(s).");
+                return;
+            }
+
+            _externalProgram = parsed;
+            _lastToolpaths = null;
+            _lastVerification = null;
+            _lastStockRemoval = null;
+            _lastSweptVolume = null;
+            _lastSimulationOptions = null;
+            _activeProject = null;
+            EmbeddedGCodePreview.Clear();
+            ExternalGCodeLines.ItemsSource = parsed.Lines;
+            ExternalGCodeFileText.Text = $"{parsed.SourceName}  |  {parsed.Moves.Count} moves";
+            SimVerificationExpander.Visibility = Visibility.Collapsed;
+
+            var findings = parsed.Warnings.Select(warning =>
+                new SimulationFinding(SimulationSeverity.Warning, "EXTERNAL_PREVIEW_ONLY", warning)).ToArray();
+            var frames = new List<SimulationFrame>();
+            var first = parsed.Moves[0];
+            frames.Add(new SimulationFrame(first.SourceLine, 0, parsed.Moves.Count,
+                first.Start, 0, 0, 0));
+            double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0, elapsed = 0;
+            for (var i = 0; i < parsed.Moves.Count; i++)
+            {
+                var move = parsed.Moves[i];
+                var dx = move.End.X - move.Start.X;
+                var dy = move.End.Y - move.Start.Y;
+                var dz = move.End.Z - move.Start.Z;
+                var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (move.Kind == ToolpathMoveKind.Rapid)
+                {
+                    rapidDistance += distance;
+                    rapidTime += distance / 3000d * 60d;
+                }
+                else
+                {
+                    feedDistance += distance;
+                    if (move.FeedRate > 0) feedTime += distance / move.FeedRate * 60d;
+                }
+                elapsed = feedTime + rapidTime;
+                frames.Add(new SimulationFrame(move.SourceLine, i + 1, parsed.Moves.Count,
+                    move.End, elapsed, feedDistance, rapidDistance));
+            }
+
+            _activeSimulation = new ToolpathSimulationResult(frames,
+                new ToolpathVerificationReport(findings), feedDistance, rapidDistance,
+                feedTime, rapidTime, elapsed, 0);
+            _simulationTimer.Stop();
+            _simulationFrameIndex = 0;
+            SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
+            SimProgressSlider.Value = 0;
+            SimProgressSlider.IsEnabled = frames.Count > 1;
+            SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimBackButton.IsEnabled = false;
+            SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+            SimVerificationText.Text = _arabic
+                ? $"تم تحليل الملف: {parsed.Lines.Count} سطراً، {parsed.Moves.Count} حركة. لم يُجرَ تحقق من حدود الآلة أو إزاحات العمل أو الخامة."
+                : $"Parsed {parsed.Lines.Count} source lines and {parsed.Moves.Count} preview moves. Machine limits, work offsets and stock have not been verified.";
+            SimulationNoteText.Text = _arabic
+                ? "معاينة ملف خارجي فقط. لا يتم إرسال أوامر للمغزل أو التبريد أو مبدل الأدوات أو وحدة التحكم."
+                : "External-file preview only. No spindle, coolant, tool changer or controller commands are sent.";
+            RenderExternalGCodePreview(parsed);
+            SetSimulationFrame(0);
+            SetStatus(_arabic
+                ? $"تم تحميل {parsed.SourceName} للمعاينة فقط. راجع التحذيرات قبل الاعتماد على الإحداثيات."
+                : $"Loaded {parsed.SourceName} for preview only. Review warnings before relying on coordinates.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            SetStatus((_arabic ? "تعذر قراءة ملف G-code: " : "Could not read G-code file: ") + ex.Message);
+        }
+    }
+
+    private void RenderExternalGCodePreview(ExternalGCodeProgram program)
+    {
+        if (_toolpathVisual?.Content is not Model3DGroup group) return;
+        group.Children.Clear();
+        if (_stockVisual is not null) _stockVisual.Content = new Model3DGroup();
+        if (_toolEnvelopeVisual is not null) _toolEnvelopeVisual.Content = new Model3DGroup();
+
+        var points = program.Moves.SelectMany(move => new[] { move.Start, move.End }).ToArray();
+        var minX = points.Min(point => point.X); var maxX = points.Max(point => point.X);
+        var minY = points.Min(point => point.Y); var maxY = points.Max(point => point.Y);
+        var minZ = points.Min(point => point.Z); var maxZ = points.Max(point => point.Z);
+        var span = Math.Max(1, Math.Max(maxX - minX, Math.Max(maxY - minY, maxZ - minZ)));
+        var scale = 100d / span;
+        var centerX = (minX + maxX) / 2; var centerY = (minY + maxY) / 2; var centerZ = (minZ + maxZ) / 2;
+        Point3D Map(ToolpathPosition p) => new((p.X - centerX) * scale,
+            (p.Z - centerZ) * scale, (p.Y - centerY) * scale);
+
+        var rapid = new MeshGeometry3D();
+        var cutting = new MeshGeometry3D();
+        foreach (var move in program.Moves)
+        {
+            var mesh = move.Kind == ToolpathMoveKind.Rapid ? rapid : cutting;
+            AddToolpathRibbon(mesh, Map(move.Start), Map(move.End), 0.7);
+        }
+        foreach (var item in new[]
+        {
+            (Mesh: rapid, Color: Color.FromRgb(45, 155, 235)),
+            (Mesh: cutting, Color: Color.FromRgb(245, 145, 55))
+        }.Where(item => item.Mesh.Positions.Count > 0))
+        {
+            var material = new DiffuseMaterial(new SolidColorBrush(item.Color));
+            group.Children.Add(new GeometryModel3D(item.Mesh, material) { BackMaterial = material });
+        }
+
+        Viewport3DNoteText.Text = _arabic
+            ? $"مسار ملف خارجي: {program.Moves.Count} مقطعاً. الأزرق حركة سريعة، والبرتقالي حركة تغذية. لا توجد خامة أو إزاحات أو حدود آلة متحققة."
+            : $"External path: {program.Moves.Count} segments. Blue = rapid, orange = feed. Stock, offsets and machine travel limits are not verified.";
+    }
+
+    private void ExternalGCodeLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingExternalLine || _externalProgram is null ||
+            ExternalGCodeLines.SelectedItem is not ExternalGCodeLine line || !line.MoveIndex.HasValue ||
+            _activeSimulation is null) return;
+        for (var i = 0; i < _activeSimulation.Frames.Count; i++)
+        {
+            if (_activeSimulation.Frames[i].SegmentIndex == line.LineNumber)
+            {
+                _simulationTimer.Stop();
+                SetSimulationFrame(i);
+                return;
+            }
+        }
+    }
+
     private void SimVerify_Click(object sender, RoutedEventArgs e)
     {
         if (_activeProject is null || _lastToolpaths is null)
