@@ -5,7 +5,7 @@
 - Feature branch: `phase-13-5-unified-industrial-ui`
 - Phase 13 base branch: `phase-13-post-processors`
 - Phase 13 base commit: `bf979c99483c5282c188d43bd023e6f7e456e2c4`
-- Latest code and test SHA: `7e8212d9442abf6f710025d550d712eeff544c21`
+- Latest code and test SHA: `8e36cfc0f94dacf6017876071355be2433366eee`
 - Draft PR #10: [phase 13.5 pull request](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.
 - `main` is unchanged.
 
@@ -39,7 +39,7 @@ Parser behavior:
 - Converts inch coordinates and feed rates to millimeters for the viewport.
 - Linear moves are shown as connected path segments. G2/G3 arcs in the G17 XY plane are tessellated into connected segments, supporting I/J center offsets and R radius form. Arc interpolation is capped at a 5-degree angular step by default.
 - Source lines are retained and synchronized with playback.
-- Files larger than 20 MB are rejected by the UI before parsing.
+- Files larger than 20 MB are rejected by the UI before parsing. Parser compatibility warnings are displayed in the machine-control status area.
 
 ### Compatibility boundary — important
 
@@ -102,10 +102,10 @@ The existing six swept-volume tests remain.
 
 ## 6. Final automated Windows CI
 
-Both final workflows tested the exact same source SHA: `7e8212d9442abf6f710025d550d712eeff544c21`.
+Both final workflows tested the exact same source SHA: `8e36cfc0f94dacf6017876071355be2433366eee`.
 
-- Push Run #401: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541578683) — Success.
-- PR Run #402: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541586932) — Success.
+- Push Run #409: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795) — Success.
+- PR Run #410: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542455990) — Success.
 - Unit tests: **158 passed, 0 failed, 0 skipped** in both.
 - Release build: **0 compiler warnings, 0 errors**.
 - Self-contained Windows x64 publish: passed.
@@ -114,10 +114,10 @@ Both final workflows tested the exact same source SHA: `7e8212d9442abf6f710025d5
 
 ### Windows x64 artifacts
 
-- Push artifact ID `18153616258`, size `67,559,561` bytes; SHA-256 `54a26766ecaaa347d96d5db71b4705f97495e72466640ebf6c5a6e06915e0ae8`.
-  - [Download from Push Run #401](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541578683/artifacts/18153616258)
-- PR artifact ID `18151144776`, size `67,559,585` bytes; SHA-256 `326388d616c78c55c0d2aa9f72ae0e917c71b7a1a4dfb86258bba0f1f3b4b3f4`.
-  - [Download from PR Run #402](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541586932/artifacts/18151144776)
+- Push artifact ID `18153523066`, size `67,559,806` bytes; SHA-256 `28563d879b64b149dd40ac52cdb9f5fff1a5040577aa9e1e3d619a46bccae95c`.
+  - [Download from Push Run #409](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795/artifacts/18153523066)
+- PR artifact ID `18154510684`, size `67,559,930` bytes; SHA-256 `b443345ddee295876821d78e7fdbcb64b6847c1103e11d2822148fb1f35d25ad`.
+  - [Download from PR Run #410](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542455990/artifacts/18154510684)
 
 ## 7. Remaining acceptance gate
 
