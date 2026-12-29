@@ -457,8 +457,11 @@ public partial class DrawingWorkspaceControl : UserControl
         }
         var verification = ToolpathSimulator.Simulate(_project, generated.Toolpaths);
         ToolpathsGenerated?.Invoke(_project, generated.Toolpaths, verification);
-        var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = HostWindow };
-        window.ShowDialog();
+        if (OpenSimulationWindowOnGenerate)
+        {
+            var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = HostWindow };
+            window.ShowDialog();
+        }
     }
 
     private void SaveProject_Click(object sender, RoutedEventArgs e)
