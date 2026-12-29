@@ -28,7 +28,6 @@ public partial class MainWindow : Window
     private double _viewportPitch = 28;
     private double _viewportDistance = 260;
     private ModelVisual3D? _stockVisual;
-    private ProjectDocument? _activeProject;
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -290,7 +289,6 @@ public partial class MainWindow : Window
 
     private void UpdateProjectPreview(ProjectDocument project)
     {
-        _activeProject = project;
         if (_stockVisual is null) return;
 
         var stock = project.Stock;

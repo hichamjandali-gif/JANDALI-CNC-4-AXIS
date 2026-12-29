@@ -102,17 +102,26 @@ public sealed class IndustrialUiContractTests
     [Fact]
     public void DrawingWorkspacePublishesProjectChangesToTheCommandCenterStockPreview()
     {
-        var drawing = Load("DrawingWindow.xaml.cs").ToString();
-        var main = Load("MainWindow.xaml.cs").ToString();
+        var assembly = Assembly.GetExecutingAssembly();
+        using var drawingStream = assembly.GetManifestResourceStream(
+            assembly.GetManifestResourceNames().Single(name => name.EndsWith("UiContract.DrawingWindow.xaml.cs", StringComparison.Ordinal)))
+            ?? throw new InvalidOperationException("Missing drawing code-behind fixture.");
+        using var drawingReader = new StreamReader(drawingStream);
+        var drawing = drawingReader.ReadToEnd();
+        var main = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var mainStream = assembly.GetManifestResourceStream(main)!;
+        using var mainReader = new StreamReader(mainStream);
+        var mainSource = mainReader.ReadToEnd();
         Assert.Contains("public event Action<ProjectDocument>? ProjectChanged;", drawing);
         Assert.Contains("public ProjectDocument CurrentProject => _project;", drawing);
         Assert.Contains("PublishProjectChanged();", drawing);
-        Assert.Contains("window.ProjectChanged += UpdateProjectPreview;", main);
-        Assert.Contains("private void UpdateProjectPreview(ProjectDocument project)", main);
-        Assert.Contains("stock.Length", main);
-        Assert.Contains("stock.Width", main);
-        Assert.Contains("stock.Height", main);
-        Assert.Contains("Project stock:", main);
+        Assert.Contains("window.ProjectChanged += UpdateProjectPreview;", mainSource);
+        Assert.Contains("private void UpdateProjectPreview(ProjectDocument project)", mainSource);
+        Assert.Contains("stock.Length", mainSource);
+        Assert.Contains("stock.Width", mainSource);
+        Assert.Contains("stock.Height", mainSource);
+        Assert.Contains("Project stock:", mainSource);
     }
 
 }

@@ -513,6 +513,7 @@ public partial class DrawingWindow : Window
         _isDirty = true;
         UpdateWindowTitle();
         RenderScene();
+        PublishProjectChanged();
         StatusText.Text = _arabic
             ? "تمت استعادة النسخة في الذاكرة. استخدم «حفظ باسم» حتى لا تستبدل الملف الأصلي."
             : "Backup recovered in memory. Use Save As to preserve the original project file.";
