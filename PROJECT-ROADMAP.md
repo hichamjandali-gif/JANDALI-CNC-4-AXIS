@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 14 — Controller Abstraction and Offline Controller Testing. Phase 13.5 was explicitly approved for closure by the user on 2026-12-29; manual Windows desktop acceptance remains a separate pre-release gate.  
-**Active working branch:** `phase-13-5-unified-industrial-ui`  
+**Current phase:** Phase 15 — GRBL Integration (bench-first). Phase 14 was explicitly approved for closure on 2026-12-29 after 181/181 tests passed.  
+**Active working branch:** `phase-15-grbl-integration`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -293,15 +293,20 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 **Exit gate:** automated implementation and Windows CI gates are met. User review remains. Offline mock success is not hardware verification.
 
-### Phase 15 — GRBL integration
+### Phase 15 — GRBL integration (bench-first)
 
-- Confirm the exact board revision, firmware build, supported axes, serial settings, command behavior, and electrical interface.
-- Implement serial connection and protocol parsing only for the confirmed GRBL target.
-- Add status polling, alarms, feed hold, reset, homing, limits, and error handling.
-- Enforce profile compatibility: unsupported axes must not be sent.
-- Treat A-axis support as unavailable until proven by the actual firmware/controller combination.
+<badge color="warning">Implementation in progress — Windows CI pending</badge>
 
-**Exit gate:** protocol tests and controlled disconnected/bench tests pass; no unverified board is enabled.
+- Branch: `phase-15-grbl-integration`, created from Phase 14 head `d123bcb4e2c198c63bfe229f10e228b7f0d5c82f`.
+- Report: [Documentation/PHASE-15-REPORT.md](Documentation/PHASE-15-REPORT.md).
+- Added `IGrblTransport`, isolated `LoopbackGrblTransport`, and a `System.IO.Ports` serial transport whose physical open/read/write methods are hard-disabled in Phase 15.
+- Added GRBL protocol parser for status, positions, feed/spindle, pins, acknowledgements, errors, alarms, startup and bracket messages.
+- Added real-time `?`, `!`, `~`, Ctrl-X operations and cancellable periodic status polling.
+- `$H` is available only as a loopback simulation; physical homing is blocked.
+- Standard GRBL 1.1h is X/Y/Z only. A is accepted only in an explicitly declared grblHAL/FluidNC profile with X/Y/Z/A axis order.
+- Added parser, profile, loopback and safety-gate tests. Final Windows CI is pending.
+
+**Exit gate:** final Windows CI passes on latest source/test SHA; bench tests pass. No physical I/O or machine movement is enabled.
 
 ### Phase 16 — Physical safety architecture and machine bring-up
 
@@ -374,7 +379,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 14 — Controller abstraction and offline controller testing. Active branch: `phase-14-controller-abstraction`. Latest verified source/test SHA: `3d7ce1a47285fc6c2bb573b26b2598e745f116f6`. Phase 13.5 was explicitly closed by user approval on 2026-12-29; manual WPF acceptance remains a pre-release requirement.
+**Current stop point:** Phase 15 — GRBL integration (bench-first). Active branch: `phase-15-grbl-integration`, based on Phase 14 head `d123bcb4e2c198c63bfe229f10e228b7f0d5c82f`. Phase 14 was explicitly closed by user approval on 2026-12-29. Phase 15 CI is pending.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
