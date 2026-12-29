@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 16 — Physical Safety Architecture and Machine Bring-up. Phases 14 and 15 were explicitly approved for closure on 2026-12-29.  
-**Active working branch:** `phase-16-physical-safety`  
+**Current phase:** Phase 17 — Calibration, Reliability, and Quality Assurance. Phases 14, 15, and 16 were explicitly approved for closure on 2026-12-29.  
+**Active working branch:** `phase-17-calibration-qa`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -312,7 +312,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 16 — Physical safety architecture and machine bring-up
 
-<badge color="info">In progress — simulation-first safety policy</badge>
+<badge color="success">User approved closure — CI Run #470 reported successful</badge>
 
 - Branch: `phase-16-physical-safety`, created from `phase-15-grbl-integration` after the user's explicit Phase 15 closure approval.
 - Added `Core/Safety/HardwarePermissionGate.cs`: fail-closed authorization requiring verified board/firmware, healthy limit switches and signal, completed homing, healthy independent E-STOP chain, healthy controller link, and explicit operator enable.
@@ -322,17 +322,23 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Physical serial I/O remains hard-locked. The permission policy is not yet wired to any physical sender and cannot enable movement.
 - Actual electrical design, exact machine/board/firmware verification, limit switch commissioning, STO/contactor validation and qualified-person sign-off remain outstanding.
 
-**Exit gate:** full automated CI on the latest branch head, safety review, and machine-specific electrical validation plan documented. No physical movement before independent review and sign-off.
+**Exit gate:** Phase 16 implementation and simulation CI were accepted by the user on 2026-12-29 after GitHub Actions Run #470 succeeded. Physical electrical validation and qualified-person sign-off remain outstanding; no physical movement before independent review and sign-off.
 
 ### Phase 17 — Calibration, reliability, and quality assurance
 
-- Calibrate linear steps/mm, rotary steps/degree, direction, backlash, and travel.
-- Validate work offsets and homing repeatability.
-- Test long-running jobs, pauses, alarms, disconnects, power interruption, and restart recovery.
-- Add logs, diagnostics, error reporting, performance checks, and regression tests.
-- Record machine-specific settings and backups.
+<badge color="info">Implementation in progress — simulation and CI verification</badge>
 
-**Exit gate:** documented repeatable machine tests and stable recovery behavior.
+- Branch: `phase-17-calibration-qa`, created from `phase-16-physical-safety` after the user's explicit Phase 16 closure approval.
+- Added `Core/Calibration/CalibrationEngine.cs` for linear steps/mm and rotary steps/degree formulas, direction sign, reversal-only backlash correction, finite-value/overflow validation and soft travel bounds.
+- Added independent G54–G59 work offset storage and programmed-to-machine coordinate conversion.
+- Added homing repeatability range evaluation against an explicit tolerance.
+- Added structured UTC diagnostics events, synchronized JSON Lines file logging and an in-memory sink.
+- Added deterministic synthetic long-job, pause/resume, alarm, controller-disconnect and power-loss scenarios.
+- Added atomic recovery checkpoints with job-fingerprint validation. Restore is inspection-only; automatic motion resume is always denied.
+- Added focused tests for calibration formulas, direction, backlash, limits, offsets, repeatability, logging, 100,000-block synthetic runs, faults and recovery.
+- No physical calibration, homing, controller setting writes, pulses, spindle operations or real power interruption tests are performed.
+
+**Exit gate:** all Phase 17 CI tests/build/publish/config validation pass on the latest branch SHA; documented limitation remains that real machine calibration and repeatability require measured machine data and controlled commissioning.
 
 ### Phase 18 — Documentation, packaging, and final release
 
@@ -384,7 +390,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 16 — Physical Safety Architecture and Machine Bring-up. Active branch: `phase-16-physical-safety`. Phase 15 was explicitly closed by user approval on 2026-12-29 after 202/202 tests passed. Phase 16 safety policy and simulation tests are committed; CI verification is pending.
+**Current stop point:** Phase 17 — Calibration, Reliability, and Quality Assurance. Active branch: `phase-17-calibration-qa`. Phase 16 was explicitly closed by user approval on 2026-12-29 after the user confirmed Run #470 success. Phase 17 algorithms, diagnostics, recovery model and simulation tests are committed; latest CI verification is pending.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
