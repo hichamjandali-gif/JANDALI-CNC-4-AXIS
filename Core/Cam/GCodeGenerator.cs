@@ -61,12 +61,17 @@ public static class GCodeGenerator
             return Invalid("A-axis angle must be finite.");
         if (options.WorkCoordinateSystem is not ("G54" or "G55" or "G56" or "G57" or "G58" or "G59"))
             return Invalid("Work coordinate system must be G54 through G59.");
-        var safeZ = options.SafeZ ?? project.Cam?.SafeHeight;
-        if (safeZ is not double safe || !double.IsFinite(safe) || safe <= 0)
-            return Invalid("An explicit positive Safe Z height is required.");
-        if (project.Cam is null || project.Cam.SafeHeight is not double configuredSafe ||
-            Math.Abs(configuredSafe - safe) > 1e-8)
-            return Invalid("Safe Z must match the validated CAM setup SafeHeight.");
+        if (project.Cam is null || project.Cam.WorkOriginZ is not double originZ ||
+            project.Cam.SafeHeight is not double configuredSafe ||
+            !double.IsFinite(originZ) || !double.IsFinite(configuredSafe) || configuredSafe <= 0)
+            return Invalid("A finite work-origin Z and positive CAM SafeHeight are required.");
+        var expectedSafeZ = originZ + configuredSafe;
+        var safeZ = options.SafeZ ?? expectedSafeZ;
+        if (!double.IsFinite(expectedSafeZ) || !double.IsFinite(safeZ) ||
+            Math.Abs(expectedSafeZ - safeZ) > 1e-8)
+            return Invalid("Safe Z must equal WorkOriginZ plus the validated CAM SafeHeight.");
+        if (options.UseInches != string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase))
+            return Invalid("G20/G21 selection must match the project's stored coordinate units.");
         var tools = project.Tools.ToDictionary(t => t.Id);
         var operations = project.Operations.ToDictionary(o => o.Id);
         if (toolpaths.Any(p => !operations.ContainsKey(p.OperationId) ||
@@ -80,7 +85,7 @@ public static class GCodeGenerator
         Add("G17");
         Add("G90");
         Add(options.WorkCoordinateSystem);
-        Add("G0 Z" + N(safe));
+        Add("G0 Z" + N(safeZ));
         foreach (var path in toolpaths)
         {
             var operation = operations[path.OperationId];
@@ -124,7 +129,7 @@ public static class GCodeGenerator
                 Add(words.ToString(), path, i, move.Kind);
                 previous = move.Position;
             }
-            Add("G0 Z" + N(safe), path, null);
+            Add("G0 Z" + N(safeZ), path, null);
         }
         Add("M5");
         Add("M30");
@@ -167,7 +172,7 @@ public static class GCodeValidator
         var feedKnown = false;
         var spindleStarted = false;
         var ended = false;
-        var x = 0d; var y = 0d; var z = 0d;
+        var x = 0d; var y = 0d;
         var lines = code.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         for (var index = 0; index < lines.Length; index++)
         {
