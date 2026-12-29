@@ -431,13 +431,13 @@ Phase 17 is formally closed by the user's explicit approval. Windows CI Runs #47
 
 ## Phase 18 — Documentation, Packaging and Final Release
 
-**Status:** CI verified on Runs #490 and #491; user desktop verification pending.  
+**Status:** Phases 1–18 formally approved for closure by the user on 2026-12-29; Windows desktop acceptance testing deferred until the user returns home.  
 **Branch:** `phase-18-final-release`, based on the approved Phase 17 line after recording closure.  
 **Report:** [Documentation/PHASE-18-REPORT.md](Documentation/PHASE-18-REPORT.md)
 
 Added guides: [Installation and Setup](Documentation/INSTALLATION-AND-SETUP.md), [Controller Compatibility Matrix](Documentation/CONTROLLER-COMPATIBILITY-MATRIX.md), [G-code Import and Operation](Documentation/GCODE-IMPORT-AND-OPERATION.md), [Safety and Troubleshooting](Documentation/SAFETY-AND-TROUBLESHOOTING.md), and [Phase 18 Release Notes](Documentation/RELEASE-NOTES-PHASE-18.md).
 
-The Windows workflow now includes this branch, creates a self-contained win-x64 publish, a portable ZIP, and a SHA-256 manifest for the published files and ZIP. CI must still pass before the artifact is considered releasable. The SHA manifest excludes itself by design.
+The Windows workflow now includes this branch, creates a self-contained win-x64 publish, a portable ZIP, and a SHA-256 manifest for the published files and ZIP. CI passed on the final source/workflow checkpoint recorded below; manual Windows runtime acceptance is deferred until the user returns home. The SHA manifest excludes itself by design.
 
 Localization audit: the UI currently supports Arabic (RTL) and English (LTR). German is not included: the current language plumbing is a binary Arabic/English switch across the main and embedded workspaces, not a resource-based locale system. A complete German translation requires a dedicated localization refactor and screen-by-screen review; no partial German support is claimed.
 
@@ -465,3 +465,10 @@ Localization audit: the UI currently supports Arabic (RTL) and English (LTR). Ge
 - Portable ZIP SHA-256: `2c59175c73e6f96232ab28d09b99c386b89e895c50d313b62d0ed0ae4786c855`.
 - Executable SHA-256: `69b6e1d78ebfb66ed015bbbb8ece8b55820dc13b61db55af322812b24f5d1a5f`.
 - Manual Windows 10/11 desktop verification remains the final user acceptance gate. No physical CNC hardware is approved or tested.
+
+
+### Formal Phase 18 closure and project approval — 2026-12-29
+
+The user formally approved closure of Phase 18 and all project phases 1–18, and authorized integration of the complete phase chain into `main`. The user is traveling and will manually test the Windows package upon returning home. The project is Arabic/English only (Arabic RTL, English LTR); no German language is included.
+
+Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical motor motion and controller command output remain locked. A future `v1.1` hardware-enabled version is only a target for consideration after field testing, independent safety validation, controller/firmware verification, staged commissioning and separate approval; it is not guaranteed by this release.
