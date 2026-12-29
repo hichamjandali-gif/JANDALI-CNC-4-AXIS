@@ -29,7 +29,7 @@ public partial class DrawingWorkspaceControl : UserControl
         RenderScene();
     }
 
-    private Window HostWindow => Window.GetWindow(this) ?? Application.Current.MainWindow ?? throw new InvalidOperationException("The drawing workspace must be hosted in a Window.");
+    private Window HostWindow => Window.GetWindow(this) ?? System.Windows.Application.Current?.MainWindow ?? throw new InvalidOperationException("The drawing workspace must be hosted in a Window.");
 
     public bool ConfirmSaveChangesForClose() => ConfirmSaveChanges();
 
