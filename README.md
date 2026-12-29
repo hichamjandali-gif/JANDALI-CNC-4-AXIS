@@ -1,8 +1,8 @@
 # JANDALI CNC 4 AXIS
 
 **Windows desktop application:** C# / WPF / .NET 8 / Windows 10 and 11.  
-**Current development checkpoint:** Phase 13.5 — machine-control-first workflow and external G-code preview.  
-**Working branch:** `phase-13-5-unified-industrial-ui`.
+**Current development checkpoint:** Phase 18 — documentation and Windows x64 release packaging in progress.  
+**Working branch:** `phase-18-final-release`.
 
 ## Main workflow
 - The default screen is MACHINE CONTROL: X/Y/Z/A DRO, Jog, G-code source-line reader, 3D path preview, step/playback and progress.
@@ -32,3 +32,14 @@ Manual interactive WPF verification on a Windows 10/11 desktop remains outstandi
 - [Complete project roadmap](PROJECT-ROADMAP.md)
 - [Phase 13.5 implementation and verification report](Documentation/PHASE-13-5-REPORT.md)
 - [Phase 13 post-processor report](Documentation/PHASE-13-REPORT.md)
+
+
+## Phase 18 release documentation
+- [Installation and setup](Documentation/INSTALLATION-AND-SETUP.md)
+- [Controller compatibility matrix](Documentation/CONTROLLER-COMPATIBILITY-MATRIX.md)
+- [G-code import and operation](Documentation/GCODE-IMPORT-AND-OPERATION.md)
+- [Safety and troubleshooting](Documentation/SAFETY-AND-TROUBLESHOOTING.md)
+- [Phase 18 release notes](Documentation/RELEASE-NOTES-PHASE-18.md)
+- [Phase 18 report](Documentation/PHASE-18-REPORT.md)
+
+Arabic RTL and English LTR are implemented. German is deferred pending a complete resource-based localization refactor. The release remains simulation-only: physical controller output and motor motion are locked.
