@@ -839,8 +839,6 @@ public partial class MainWindow : Window
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
-        SimulationFeaturesText.Text = _arabic ? "تشغيل • خطوة للخلف والأمام • شريط تقدم • إحداثيات X/Y/Z/A" :
-            "Play • Step backward/forward • Progress scrubber • X/Y/Z/A coordinates";
         SimulationNoteText.Text = _arabic ? "شغّل المسارات وتقدم بينها هنا بعد نجاح التحقق. هذه معاينة برمجية فقط ولا تحرّك الماكينة." :
             "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :
