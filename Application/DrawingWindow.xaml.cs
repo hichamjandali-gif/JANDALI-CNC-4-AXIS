@@ -579,8 +579,17 @@ public partial class DrawingWindow : Window
     private void MarkDirty()
     {
         if (_loadingProject || !IsLoaded) return;
+        _project.Units = CurrentUnits;
+        _project.Grid = new ProjectGridSettings
+        {
+            Visible = GridCheck.IsChecked == true,
+            Snap = SnapCheck.IsChecked == true,
+            Spacing = GridSpacing
+        };
+        _project.Shapes = _document.Shapes.ToList();
         _isDirty = true;
         UpdateWindowTitle();
+        PublishProjectChanged();
     }
 
     private void UpdateWindowTitle()

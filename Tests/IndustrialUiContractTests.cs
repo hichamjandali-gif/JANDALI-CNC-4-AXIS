@@ -176,4 +176,19 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("public void NotifyExternalProjectChanged()", drawing);
     }
 
+
+    [Fact]
+    public void DrawingEditsPublishFreshProjectGeometryAndInvalidateCommandCenterToolpaths()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var drawingResource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.DrawingWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(drawingResource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("_project.Shapes = _document.Shapes.ToList();", source);
+        Assert.Contains("PublishProjectChanged();", source);
+        Assert.Contains("MarkDirty();", source);
+    }
+
 }
