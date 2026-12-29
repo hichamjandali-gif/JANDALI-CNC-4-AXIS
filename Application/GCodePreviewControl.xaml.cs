@@ -191,13 +191,13 @@ public partial class GCodePreviewControl : UserControl
         if (!extension.Equals(".nc", StringComparison.OrdinalIgnoreCase) &&
             !extension.Equals(".gcode", StringComparison.OrdinalIgnoreCase))
         {
-            MessageBox.Show(this, _arabic ? "يسمح فقط بامتداد .nc أو .gcode." :
+            MessageBox.Show(HostWindow, _arabic ? "يسمح فقط بامتداد .nc أو .gcode." :
                 "Only .nc and .gcode extensions are allowed.", _arabic ? "امتداد غير مسموح" : "Unsupported extension",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         File.WriteAllText(dialog.FileName, _output.Code, new UTF8Encoding(false));
-        MessageBox.Show(this, _arabic ? "تم حفظ ملف نصي محلياً فقط. لم يتم الاتصال بأي لوحة أو ماكينة." :
+        MessageBox.Show(HostWindow, _arabic ? "تم حفظ ملف نصي محلياً فقط. لم يتم الاتصال بأي لوحة أو ماكينة." :
             "Offline text file saved. No controller or machine was contacted.",
             _arabic ? "تم الحفظ" : "Saved", MessageBoxButton.OK, MessageBoxImage.Information);
     }
