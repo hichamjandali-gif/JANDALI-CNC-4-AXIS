@@ -71,12 +71,12 @@ public sealed class SerialPortGrblTransport : IGrblTransport
         await _port.BaseStream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<string?> ReadLineAsync(CancellationToken cancellationToken = default)
+    public async Task<string?> ReadLineAsync(CancellationToken cancellationToken = default)
     {
         if (!Phase15PhysicalIoEnabled) throw new InvalidOperationException("Physical serial reads are hard-disabled until Phase 16.");
         var port = _port;
         if (port?.IsOpen != true) throw new InvalidOperationException("Serial port is not open.");
-        return Task.Run(() => port.ReadLine(), cancellationToken);
+        return await Task.Run(() => port.ReadLine(), cancellationToken).ConfigureAwait(false);
     }
 
     public ValueTask DisposeAsync()
