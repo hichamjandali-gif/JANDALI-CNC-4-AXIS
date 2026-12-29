@@ -13,6 +13,7 @@ on:
       - phase-12-gcode-generation
       - phase-13-post-processors
       - phase-13-5-unified-industrial-ui
+      - phase-14-controller-abstraction
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
@@ -26,6 +27,7 @@ on:
       - phase-11-toolpath-simulation
       - phase-12-gcode-generation
       - phase-13-post-processors
+      - phase-13-5-unified-industrial-ui
   workflow_dispatch:
 
 permissions:
