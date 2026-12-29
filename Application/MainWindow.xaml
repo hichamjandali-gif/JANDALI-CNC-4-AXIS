@@ -64,21 +64,21 @@
    <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
     <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="1" SelectionChanged="ViewportModes_SelectionChanged">
-     <TabItem x:Name="CadModeTab" Header="2D CAD"><Grid Background="#0D1421">
+     <TabItem x:Name="CadModeTab" Header="WIZARDS / CAD-CAM"><Grid Background="#0D1421">
       <drawing:DrawingWorkspaceControl x:Name="EmbeddedCadWorkspace"/>
      </Grid></TabItem>
-     <TabItem x:Name="SimulationModeTab" Header="TOOLPATH SIM"><Grid Background="#0D1421" Margin="10">
+     <TabItem x:Name="SimulationModeTab" Header="MACHINE CONTROL"><Grid Background="#0D1421" Margin="10">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel LastChildFill="True">
        <Button x:Name="LoadExternalGCodeButton" DockPanel.Dock="Right" Content="LOAD EXTERNAL G-CODE" Click="LoadExternalGCode_Click" Style="{StaticResource PrimaryButton}" MinWidth="190"/>
        <TextBlock Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
       </DockPanel>
-      <TextBlock x:Name="ExternalGCodeFileText" Grid.Row="0" Text="No external program loaded" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,200,2"/>
       <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4">
        <Button x:Name="SimPlayButton" Content="PLAY" Click="SimPlay_Click" MinWidth="72"/>
        <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
        <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
-       <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN DRAWING WORKSPACE" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+       <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN WIZARDS / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+       <TextBlock x:Name="ExternalGCodeFileText" Text="No external program loaded" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/>
       </WrapPanel>
       <Slider x:Name="SimProgressSlider" Grid.Row="2" Minimum="0" Maximum="0" Value="0" IsEnabled="False" ValueChanged="SimProgress_Changed" Margin="8,4"/>
       <TextBlock x:Name="SimCoordinateText" Grid.Row="3" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="4"/>
