@@ -1,6 +1,6 @@
 # Phase 17 — Calibration, Reliability and Quality Assurance
 
-**Status:** Core algorithms and deterministic simulation QA implemented; CI verification pending.
+**Status:** Implementation and automated Windows CI complete; user review/closure pending.
 **Branch:** `phase-17-calibration-qa`
 **Base:** `phase-16-physical-safety`
 
