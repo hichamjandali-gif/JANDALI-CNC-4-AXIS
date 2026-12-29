@@ -90,7 +90,7 @@ public sealed class IndustrialUiContractTests
         var main = Load("MainWindow.xaml").ToString();
         Assert.Contains("SIMULATION ONLY", main);
         Assert.Contains("HARDWARE MOTION DISABLED", main);
-        Assert.Contains("No controller transport", main);
+        Assert.Contains("No controller transport", Load("GCodePreviewControl.xaml").ToString());
         foreach (var file in new[] { "DrawingWindow.xaml", "ToolpathSimulationWindow.xaml",
                      "GCodePreviewWindow.xaml", "CamSetupWindow.xaml" })
         {
@@ -214,7 +214,7 @@ public sealed class IndustrialUiContractTests
         var source = reader.ReadToEnd();
         Assert.Contains("_activeSimulation = verification.Verification.HasErrors ? null : verification;", source);
         Assert.Contains("private void SetSimulationFrame(int index", source);
-        Assert.Contains("simulation.Frames[_simulationFrameIndex].Position", source);
+        Assert.Contains("var frame = simulation.Frames[_simulationFrameIndex];", source);
     }
 
 
