@@ -22,9 +22,11 @@ public sealed record GrblBoardProfile(
     {
         if (string.IsNullOrWhiteSpace(Id) || BaudRate <= 0)
             return ControllerOperationResult.Failure("INVALID_PROFILE", "Profile ID and baud rate are required.");
-        if (SupportedAxes.Count < 3 || !SupportedAxes.Contains(GrblAxis.X) ||
-            !SupportedAxes.Contains(GrblAxis.Y) || !SupportedAxes.Contains(GrblAxis.Z))
-            return ControllerOperationResult.Failure("INVALID_AXES", "GRBL profile must support X, Y and Z.");
+        var standardAxes = new[] { GrblAxis.X, GrblAxis.Y, GrblAxis.Z };
+        var extendedAxes = new[] { GrblAxis.X, GrblAxis.Y, GrblAxis.Z, GrblAxis.A };
+        if (!SupportedAxes.SequenceEqual(standardAxes) && !SupportedAxes.SequenceEqual(extendedAxes))
+            return ControllerOperationResult.Failure("INVALID_AXES",
+                "Supported axes must be exactly X,Y,Z or X,Y,Z,A in protocol order.");
         if (SupportedAxes.Contains(GrblAxis.A) && !SupportsFourthAxis)
             return ControllerOperationResult.Failure("A_AXIS_UNSUPPORTED",
                 "A axis requires an explicitly enabled grblHAL or FluidNC board profile.");
