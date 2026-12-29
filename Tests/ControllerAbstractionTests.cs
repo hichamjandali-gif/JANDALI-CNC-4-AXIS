@@ -151,4 +151,33 @@ public sealed class ControllerAbstractionTests
         Assert.DoesNotContain(methodNames, name => name.Contains("Spindle", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(methodNames, name => name.Contains("SendCommand", StringComparison.OrdinalIgnoreCase));
     }
+    [Fact]
+    public void OfflineMock_DisconnectReturnsToDisconnectedState()
+    {
+        var controller = new OfflineMockControllerAdapter();
+        controller.ConnectAsync().GetAwaiter().GetResult();
+
+        var result = controller.DisconnectAsync().GetAwaiter().GetResult();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ControllerConnectionState.Disconnected, controller.ConnectionState);
+        Assert.False(controller.GetStatusAsync().GetAwaiter().GetResult().Result.IsSuccess);
+    }
+
+    [Fact]
+    public void OfflineMock_InjectedFaultIsConsumedOnce()
+    {
+        var controller = new OfflineMockControllerAdapter();
+        controller.ConnectAsync().GetAwaiter().GetResult();
+        controller.InjectNextFault(MockControllerFault.PartialResponse);
+
+        var failed = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var recovered = controller.GetStatusAsync().GetAwaiter().GetResult();
+
+        Assert.Equal("PARTIAL_RESPONSE", failed.Result.Code);
+        Assert.False(failed.Result.IsSuccess);
+        Assert.True(recovered.Result.IsSuccess);
+        Assert.NotNull(recovered.Snapshot);
+    }
+
 }
