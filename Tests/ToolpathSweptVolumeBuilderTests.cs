@@ -15,7 +15,7 @@ public sealed class ToolpathSweptVolumeBuilderTests
             Enabled = true, Order = 1, Depth = 2, StepDown = 1, StepOver = 2 };
         return (new ProjectDocument
         {
-            Stock = new ProjectStock { Length = 100, Width = 80, Height = 20 },
+            Stock = new ProjectStock { Material = "Aluminum", Length = 100, Width = 80, Height = 20 },
             Cam = new CamSetup { WorkOriginX = 0, WorkOriginY = 0, WorkOriginZ = 0,
                 ClearanceHeight = 5, SafeHeight = 10 },
             Tools = new() { tool }, Operations = new() { operation }
