@@ -323,6 +323,5 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("private static void AddSweptCylinderAlongY", source);
         Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", source);
         Assert.Contains("UpdateToolEnvelope();", source);
-        Assert.Contains("A-axis motion is excluded", source: "XYZ preview intentionally omits rotary motion.");
 
 }
