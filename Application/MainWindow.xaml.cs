@@ -817,11 +817,6 @@ public partial class MainWindow : Window
         RotaryJogStepLabel.Text = _arabic ? "خطوة محور A (درجة)" : "A step (degrees)";
         ResetEStopButton.Content = _arabic ? "إعادة ضبط الطوارئ (محاكاة)" : "Reset E-STOP (simulation)";
         SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
-        OpenCadWorkspaceButton.Content = _arabic ? "فتح مساحة الرسم" : "OPEN 2D DRAWING WORKSPACE";
-        CadFeaturesText.Text = _arabic ? "خط • مستطيل • دائرة • قوس • شبكة • جذب • تراجع وإعادة • إعداد CAM" :
-            "Line • Rectangle • Circle • Arc • Grid • Snap • Undo / Redo • CAM Setup";
-        CadStatusText.Text = _arabic ? "محرر الرسم الحالي محفوظ كنافذة مستقلة خلال مرحلة توحيد الواجهة." :
-            "The established drawing editor remains available as a dedicated legacy workspace in this UI transition.";
         OpenSimulationWorkflowButton.Content = _arabic ? "فتح مساحة الرسم" : "OPEN DRAWING WORKSPACE";
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
