@@ -36,3 +36,19 @@ No physical motor motion or controller command output is enabled by Phase 18. No
 - Published executable SHA-256: `95285dfcb9ccf72c9fcfd906ec2b7bb0aa2a0f7ab7fbe6a04b855efbd0a7fb7d`.
 - SHA256SUMS.txt includes the executable, settings, all board profile JSON files and portable ZIP. The manifest intentionally does not hash itself.
 - The artifact is a Windows test candidate, not an approved machine-control release. Manual launch and UI review on Windows 10/11 are still required.
+
+
+## Final package verification — checksum manifest path correction
+
+A final workflow refinement made each file path in `SHA256SUMS.txt` relative to the root of the portable ZIP, so the manifest entries match the extracted package layout directly. The corrected workflow was verified again:
+
+- Push Run #493: [52576291082](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52576291082) — success.
+- Draft PR Run #494: [52576302036](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52576302036) — success.
+- Tested source/workflow SHA: `20d74aff4dcfe9ac247923be72063beb9bb664f3`.
+- Both runs: 236 passed, 0 failed, 0 skipped; build 0 warnings, 0 errors; self-contained publish, JSON validation, ZIP, corrected SHA-256 manifest and artifact upload all passed.
+- Final PR artifact ID: `18167067976`, 135,332,466 bytes; artifact digest: `sha256:99567cc79780c788ebb2f2fa8646d6be1bce39ecd9bcd88bc5a16547897a247f`.
+- Portable ZIP SHA-256 (PR artifact): `2c59175c73e6f96232ab28d09b99c386b89e895c50d313b62d0ed0ae4786c855`.
+- Executable SHA-256 (PR artifact): `69b6e1d78ebfb66ed015bbbb8ece8b55820dc13b61db55af322812b24f5d1a5f`.
+- Manifest lists the executable, settings, all six board-profile JSON files and ZIP using paths relative to the portable ZIP root; it excludes itself.
+
+This completes automated Phase 18 packaging verification. Manual Windows 10/11 launch and UI acceptance remain pending. Subsequent commits, if any, are documentation-only and do not alter the tested application source.
