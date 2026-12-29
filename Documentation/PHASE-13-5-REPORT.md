@@ -1,6 +1,6 @@
 # Phase 13.5 — Industrial CNC Machine-Control Workflow
 
-**Current status:** The primary machine-control workflow, external G-code importer, playback/source-line synchronization, 3D path preview, optional CAD/CAM wizard area, and sampled cutter/holder swept-volume preview are implemented. Final Push and PR CI both pass. Manual interactive WPF acceptance on a Windows 10/11 desktop and the user's explicit phase review remain outstanding. Phase 14 has not started.
+**Current status:** The primary machine-control workflow, external G-code importer, playback/source-line synchronization, 3D path preview, optional CAD/CAM wizard area, and sampled cutter/holder swept-volume preview are implemented. Final Push and PR CI both pass. The user explicitly approved Phase 13.5 closure on 2026-12-29. Manual interactive WPF acceptance on a Windows 10/11 desktop remains a separate pre-release requirement. Phase 14 proceeds on its own branch.
 
 - Feature branch: `phase-13-5-unified-industrial-ui`
 - Phase 13 base branch: `phase-13-post-processors`
@@ -145,4 +145,4 @@ The WPF application has **not** been manually launched or interactively tested o
 - No board profile is promoted to hardware-verified status.
 - Phase 14 Controller Abstraction has not started.
 
-**Disposition:** The revised machine-control workflow and external G-code preview are implemented and pass CI. Phase 13.5 is ready for manual Windows acceptance and user review, but is not yet closed. PR #10 remains Draft/open/unmerged. Do not merge it, modify `main`, or start Phase 14 before the user's explicit approval.
+**Disposition:** The revised machine-control workflow and external G-code preview are implemented and pass CI. The user explicitly approved closure of Phase 13.5 on 2026-12-29. Manual Windows acceptance remains a pre-release requirement. PR #10 remains Draft/open/unmerged. Do not merge it or modify `main` without explicit user approval.
