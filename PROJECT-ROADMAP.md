@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 17 — Calibration, Reliability, and Quality Assurance. Phases 14, 15, and 16 were explicitly approved for closure on 2026-12-29.  
+**Current phase:** Phase 18 — Documentation, Packaging, and Final Release. Phases 14–17 were explicitly approved for closure on 2026-12-29.  
 **Active working branch:** `phase-17-calibration-qa`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -418,3 +418,8 @@ Remaining:
 3. Fix runtime-only issues, rerun CI, and obtain explicit user approval to close Phase 13.5.
 
 PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. Phase 14 PR #11 is Draft/open/unmerged and targets `phase-13-5-unified-industrial-ui`. `main` remains untouched. Phase 14 implementation and CI are complete; user review remains. No serial, USB, LPT, controller transport, spindle, coolant, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
+
+
+## Phase 17 closure — user approval (2026-12-29)
+
+Phase 17 (`phase-17-calibration-qa`) is formally closed by explicit user approval. CI Runs #478 and #479 both passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78`: 236 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors. The tested implementation includes calibration calculations, G54–G59 work offsets, homing-repeatability evaluation from supplied measurements, structured diagnostics, synthetic reliability scenarios, and inspection-only recovery checkpoints. No physical calibration, homing, motor movement, controller setting write, or hardware test was performed. Phase 18 proceeds on its own branch; `main` remains protected and no merge is authorized.
