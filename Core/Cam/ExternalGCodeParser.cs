@@ -6,7 +6,7 @@ namespace JandaliCnc4Axis.Core.Cam;
 public sealed record ExternalGCodeIssue(int LineNumber, string Code, string Message);
 public sealed record ExternalGCodeLine(int LineNumber, string Text, int? MoveIndex);
 public sealed record ExternalGCodeMove(int SourceLine, ToolpathMoveKind Kind,
-    ToolpathPosition Start, ToolpathPosition End, double FeedRate, double? SpindleRpm,
+    ToolpathPosition Start, ToolpathPosition End, double FeedRate, double? SpindleRpm, bool SpindleOn,
     int MotionCode);
 
 public sealed record ExternalGCodeProgram(
@@ -187,7 +187,7 @@ public static class ExternalGCodeParser
                         var previous = start;
                         foreach (var point in arcPoints)
                         {
-                            moves.Add(new(lineNumber, ToolpathMoveKind.Cutting, previous, point, feed, spindle, motion));
+                            moves.Add(new(lineNumber, ToolpathMoveKind.Cutting, previous, point, feed, spindle, spindleOn, motion));
                             previous = point;
                         }
                     }
@@ -196,7 +196,7 @@ public static class ExternalGCodeParser
                 {
                     lineMoveIndex = moves.Count;
                     moves.Add(new(lineNumber, motion == 0 ? ToolpathMoveKind.Rapid : ToolpathMoveKind.Cutting,
-                        start, end, feed, spindle, motion));
+                        start, end, feed, spindle, spindleOn, motion));
                 }
                 position = end;
                 if (motion is 1 or 2 or 3 && feed <= 0)
