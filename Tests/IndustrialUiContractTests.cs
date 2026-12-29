@@ -307,4 +307,21 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("public void SyncToFrame(Guid? operationId, int segmentIndex)", source);
     }
 
+
+    [Fact]
+    public void CommandCenterRendersVoxelStockRemovalAndCurrentCutterHolderEnvelope()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("StockRemovalSimulator.Simulate(project, toolpaths)", source);
+        Assert.Contains("CreateStockRemovalVisual", source);
+        Assert.Contains("UpdateToolEnvelope(frame)", source);
+        Assert.Contains("CreateCylinderAlongY", source);
+        Assert.Contains("Tool envelope is hidden for rotary A motion.", source);
+    }
+
 }
