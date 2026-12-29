@@ -119,6 +119,23 @@ public sealed class IndustrialUiContractTests
     }
 
 
+
+    [Fact]
+    public void MachineControlExposesExternalFormatsAndSimulationOnlySpindleFeedControls()
+    {
+        var document = Load("MainWindow.xaml");
+        var names = document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value).ToHashSet();
+        Assert.Contains("LoadExternalGCodeButton", names);
+        Assert.Contains("FeedOverrideSlider", names);
+        Assert.Contains("SpindleOverrideSlider", names);
+        Assert.Contains("SpindleStartButton", names);
+        Assert.Contains("SpindleStopButton", names);
+        var source = ReadMainWindowCode();
+        Assert.Contains("*.nc;*.tap;*.gcode;*.ngc;*.cnc;*.txt", source);
+        Assert.Contains("SpindleStartSimulation_Click", source);
+        Assert.Contains("no hardware command was sent", source);
+    }
+
     [Fact]
     public void CommandCenterKeepsExplicitSimulationOnlyWarningAndLegacyWorkspaces()
     {
