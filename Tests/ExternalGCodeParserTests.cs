@@ -83,7 +83,7 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void RejectsUnknownCommandsCannedCyclesAndNonZeroRotaryMotion()
     {
-        var unknown = ExternalGCodeParser.Parse("G0 X1\nG43 H1\nM30");
+        var unknown = ExternalGCodeParser.Parse("G0 X1\nG41 D1\nM30");
         var canned = ExternalGCodeParser.Parse("G81 X1 Z-5 R1 F100\nM30");
         var rotary = ExternalGCodeParser.Parse("G0 X0\nG1 X10 A30 F100\nM30");
 
@@ -104,7 +104,7 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void KeepsToolAndSpindleWordsAsPreviewMetadataWithoutExecutingThem()
     {
-        var result = ExternalGCodeParser.Parse("O1001\\nT3 M6\\nG43 H3\\nS9000 M3\\nG1 X10 F300\\nM5\\nM30");
+        var result = ExternalGCodeParser.Parse("O1001\nT3 M6\nG43 H3\nS9000 M3\nG1 X10 F300\nM5\nM30");
 
         Assert.True(result.IsValid);
         Assert.Contains(result.Warnings, warning => warning.Contains("M6 tool change"));
