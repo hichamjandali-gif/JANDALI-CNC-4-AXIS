@@ -33,7 +33,7 @@ public sealed class IndustrialUiContractTests
         };
         var resources = document.Descendants().Where(element => element.Attribute(Xaml + "Key") is not null)
             .ToDictionary(element => (string)element.Attribute(Xaml + "Key")!,
-                element => (string?)element.Attribute("Color") ?? string.Empty);
+                element => element.Name.LocalName == "Color" ? element.Value.Trim() : (string?)element.Attribute("Color") ?? string.Empty);
         foreach (var item in expected)
             Assert.Equal(item.Value, resources[item.Key]);
     }
