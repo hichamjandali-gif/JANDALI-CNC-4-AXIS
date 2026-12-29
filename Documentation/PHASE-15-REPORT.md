@@ -1,6 +1,6 @@
 # Phase 15 — GRBL Integration (bench-first)
 
-**Status:** Implementation and automated Windows CI complete. User review/closure pending.
+**Status:** Implementation and automated Windows CI complete. User explicitly approved closure on 2026-12-29 after 202/202 tests passed.
 **Feature branch:** `phase-15-grbl-integration`
 **Base branch:** `phase-14-controller-abstraction`
 **Base SHA:** `d123bcb4e2c198c63bfe229f10e228b7f0d5c82f`
