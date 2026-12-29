@@ -956,6 +956,7 @@ public partial class MainWindow : Window
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :
             "Project stock and verified toolpath overlay — not machine-scale or a safety certification.";
         CamTab.Header = _arabic ? "إعداد CAM" : "CAM";
+        ReloadCamButton.Content = _arabic ? "إعادة تحميل CAM من المشروع (إلغاء التعديلات)" : "RELOAD CAM FROM PROJECT (DISCARD UNSAVED EDITS)";
         EmbeddedCamSetup.SetLanguage(_arabic);
         GCodeProcessorsText.Text = "Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0";
         GCodeInfoText.Text = _arabic ? "يتاح الكود بعد توليد المسارات واجتياز تحقق المرحلة 11." :
