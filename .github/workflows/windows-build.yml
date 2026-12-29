@@ -16,6 +16,7 @@ on:
       - phase-14-controller-abstraction
       - phase-15-grbl-integration
       - phase-16-physical-safety
+      - phase-17-calibration-qa
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
@@ -33,6 +34,7 @@ on:
       - phase-14-controller-abstraction
       - phase-15-grbl-integration
       - phase-16-physical-safety
+      - phase-17-calibration-qa
   workflow_dispatch:
 
 permissions:
