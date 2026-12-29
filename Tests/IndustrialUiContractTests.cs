@@ -165,7 +165,7 @@ public sealed class IndustrialUiContractTests
 
         var xaml = Load("MainWindow.xaml").ToString();
         var main = Read("MainWindow.xaml.cs");
-        var drawing = Read("DrawingWindow.xaml.cs");
+        var drawing = Read("DrawingWorkspaceControl.xaml.cs");
         Assert.Contains("Click=\"CamSetupButton_Click\"", xaml);
         Assert.Contains("Click=\"GCodePreviewButton_Click\"", xaml);
         Assert.Contains("new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic)", main);

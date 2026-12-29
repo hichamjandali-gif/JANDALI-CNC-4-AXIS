@@ -363,7 +363,7 @@ public partial class DrawingWorkspaceControl : UserControl
         var result = ProjectStore.LoadFromFile(dialog.FileName);
         if (!result.IsSuccess || result.Project is null)
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+            MessageBox.Show(HostWindow, string.Join(Environment.NewLine, result.Errors),
                 _arabic ? "تعذر فتح المشروع" : "Project could not be opened",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -375,7 +375,7 @@ public partial class DrawingWorkspaceControl : UserControl
         }
         catch (ArgumentException ex)
         {
-            MessageBox.Show(this, ex.Message, _arabic ? "ملف مشروع غير صالح" : "Invalid project",
+            MessageBox.Show(HostWindow, ex.Message, _arabic ? "ملف مشروع غير صالح" : "Invalid project",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -415,7 +415,7 @@ public partial class DrawingWorkspaceControl : UserControl
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            MessageBox.Show(this, ex.Message, _arabic ? "تعذر فتح إعداد CAM" : "CAM setup unavailable",
+            MessageBox.Show(HostWindow, ex.Message, _arabic ? "تعذر فتح إعداد CAM" : "CAM setup unavailable",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -441,7 +441,7 @@ public partial class DrawingWorkspaceControl : UserControl
             if (!double.TryParse(AIndexAngleBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedAngle) ||
                 !double.IsFinite(parsedAngle))
             {
-                MessageBox.Show(this, _arabic ? "أدخل زاوية A رقمية وصحيحة." : "Enter a finite numeric A angle.",
+                MessageBox.Show(HostWindow, _arabic ? "أدخل زاوية A رقمية وصحيحة." : "Enter a finite numeric A angle.",
                     _arabic ? "زاوية غير صالحة" : "Invalid A angle", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -450,14 +450,14 @@ public partial class DrawingWorkspaceControl : UserControl
         var generated = ToolpathGenerator.Generate(_project, aAngle);
         if (!generated.IsValid)
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, generated.Errors),
+            MessageBox.Show(HostWindow, string.Join(Environment.NewLine, generated.Errors),
                 _arabic ? "تعذر توليد مسارات المحاكاة" : "Toolpath generation failed",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var verification = ToolpathSimulator.Simulate(_project, generated.Toolpaths);
         ToolpathsGenerated?.Invoke(_project, generated.Toolpaths, verification);
-        var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = this };
+        var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = HostWindow };
         window.ShowDialog();
     }
 
@@ -480,7 +480,7 @@ public partial class DrawingWorkspaceControl : UserControl
             AddExtension = true,
             FileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? "Untitled" : System.IO.Path.GetFileNameWithoutExtension(_currentProjectPath)
         };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(HostWindow) == true)
             SaveProjectToPath(dialog.FileName);
     }
 
@@ -493,12 +493,12 @@ public partial class DrawingWorkspaceControl : UserControl
             Filter = _arabic ? "نسخة احتياطية (*.jcnc.bak)|*.jcnc.bak|كل الملفات (*.*)|*.*" : "JANDALI backup (*.jcnc.bak)|*.jcnc.bak|All files (*.*)|*.*",
             CheckFileExists = true
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(HostWindow) != true) return;
 
         var result = ProjectStore.LoadFromFile(dialog.FileName);
         if (!result.IsSuccess || result.Project is null)
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+            MessageBox.Show(HostWindow, string.Join(Environment.NewLine, result.Errors),
                 _arabic ? "تعذر استعادة النسخة الاحتياطية" : "Backup recovery failed",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -510,7 +510,7 @@ public partial class DrawingWorkspaceControl : UserControl
         }
         catch (ArgumentException ex)
         {
-            MessageBox.Show(this, ex.Message, _arabic ? "نسخة احتياطية غير صالحة" : "Invalid backup",
+            MessageBox.Show(HostWindow, ex.Message, _arabic ? "نسخة احتياطية غير صالحة" : "Invalid backup",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -556,7 +556,7 @@ public partial class DrawingWorkspaceControl : UserControl
         var result = ProjectStore.SaveToFile(path, _project);
         if (!result.IsSuccess)
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, result.Errors),
+            MessageBox.Show(HostWindow, string.Join(Environment.NewLine, result.Errors),
                 _arabic ? "فشل حفظ المشروع" : "Project save failed",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
@@ -575,7 +575,7 @@ public partial class DrawingWorkspaceControl : UserControl
     private bool ConfirmSaveChanges()
     {
         if (!_isDirty) return true;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(HostWindow,
             _arabic ? "توجد تغييرات غير محفوظة. هل تريد حفظها قبل المتابعة؟" : "There are unsaved changes. Save them before continuing?",
             _arabic ? "تغييرات غير محفوظة" : "Unsaved changes",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
