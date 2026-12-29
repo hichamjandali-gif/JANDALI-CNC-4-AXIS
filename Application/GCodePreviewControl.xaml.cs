@@ -41,14 +41,23 @@ public partial class GCodePreviewControl : UserControl
         ProcessorLabel.Text = arabic ? "معالج التصدير:" : "Post-processor:";
         AEnableCheck.Content = arabic ? "تفعيل محور A المفهرس (اختياري)" : "Enable indexed A (explicit opt-in)";
         ExportButton.Content = arabic ? "تصدير .nc / .gcode" : "Export .nc / .gcode";
-        if (_output is not null) RefreshProcessor();
-        else Clear();
+        if (_project is not null && _toolpaths is not null && _verification is not null && _options is not null)
+            RefreshProcessor();
+        else
+        {
+            ValidationText.Text = arabic
+                ? "ولّد المسارات واجتز التحقق لعرض برنامج G-code."
+                : "Generate toolpaths and pass verification to preview G-code.";
+            MappingText.Text = arabic ? "لا يوجد برنامج محمّل." : "No program loaded.";
+            ExportButton.IsEnabled = false;
+        }
     }
 
     public void BindProgram(ProjectDocument project, IReadOnlyList<GeneratedOperationToolpath> toolpaths,
         ToolpathSimulationResult verification, GCodeGenerationOptions options, bool arabic,
         Action<Guid?, int?>? selectSimulationMove = null)
     {
+        _output = null;
         _project = project;
         _toolpaths = toolpaths;
         _verification = verification;
@@ -65,7 +74,6 @@ public partial class GCodePreviewControl : UserControl
         ProcessorSelector.SelectedIndex = 0;
         _initializing = false;
         SetLanguage(arabic);
-        RefreshProcessor();
     }
 
     public void Clear()
