@@ -132,10 +132,10 @@ public sealed class ExternalGCodeParserTests
     }
 
     [Theory]
-    [InlineData("G20 G21 G0 X1\\nM30", 1)]
-    [InlineData("G90 G91 G0 X1\\nM30", 1)]
-    [InlineData("G0 G1 X1 F100\\nM30", 1)]
-    [InlineData("G17 G18 G0 X1\\nM30", 1)]
+    [InlineData("G20 G21 G0 X1\nM30", 1)]
+    [InlineData("G90 G91 G0 X1\nM30", 1)]
+    [InlineData("G0 G1 X1 F100\nM30", 1)]
+    [InlineData("G17 G18 G0 X1\nM30", 1)]
     public void RejectsConflictingGCodeModalGroups(string code, int expectedLine)
     {
         var result = ExternalGCodeParser.Parse(code);
