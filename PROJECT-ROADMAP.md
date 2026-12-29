@@ -250,8 +250,9 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - MainWindow now has three-column command-center layout, simulated DRO / jog controls / per-axis zero, board profile, language switch, simulated E-STOP, central mode tabs, CAM and G-code entry panels.
 - Added native interactive WPF Viewport3D with illustrative stock and XYZ axes, mouse orbit and wheel zoom.
 - Added five UI contract tests for palette, button states, mode tabs/3D, RTL/LTR switching and legacy/safety contracts.
-- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. Current center/right tabs still launch those windows; they are not yet embedded.
+- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. The command-center CAM button now edits the active project through a deep working copy; the G-code button opens preview only from the latest simulation-reviewed paths. CAD and playback, plus CAM/G-code views, remain separate windows and are not yet embedded.
 - The 3D viewport now binds to the active ProjectStock and overlays generated toolpath centerlines after Phase 11 simulation reports no Error findings. Rapid/retract, lead and cutting moves are color-coded; any Error finding blocks the overlay. Warnings remain visible. This is not a cutter/holder swept-volume or stock-removal simulation.
+- Drawing edits publish current geometry/units/grid to the active ProjectDocument and invalidate cached toolpaths/G-code preview. The command center reuses one drawing window rather than spawning duplicates.
 - DRO does not implement separate machine and G54 coordinate systems.
 - Offline simulation/UI only; no serial, USB, LPT, controller, spindle, motor or machine transport.
 - Intermediate CI corrections are documented in the phase report; final Push/PR runs #240/#241 pass on the final tested SHA.
