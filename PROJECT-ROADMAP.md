@@ -349,7 +349,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Unified Industrial Command Center UI. Active branch: `phase-13-5-unified-industrial-ui`. Latest branch head and exact CI-tested SHA: `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
+**Current stop point:** Phase 13.5 — Unified Industrial Command Center UI. Active branch: `phase-13-5-unified-industrial-ui`. Latest branch head: `78b3cebbf1d2a5542a6d2badb576c93a133dd4de` (documentation-only commits after the latest code-tested SHA `c910cb51cdcf73d05ed8e1721de85a1e172858fb`).
 
 Implemented:
 - Three-column industrial command center, simulated DRO/Jog, profile selection, bilingual RTL/LTR UI and simulated E-STOP.
