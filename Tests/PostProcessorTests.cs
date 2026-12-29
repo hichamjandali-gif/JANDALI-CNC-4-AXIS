@@ -43,16 +43,17 @@ public sealed class PostProcessorTests
     }
 
     [Theory]
-    [InlineData("generic-safe", "; JANDALI", "M30")]
-    [InlineData("grbl", "(JANDALI)", "M30")]
-    [InlineData("mach3", "(JANDALI MACH3 POST PROCESSOR v1.0)", "M30")]
-    public void GoldenHeaderFooterAndIndependentValidator(string id, string header, string footer)
+    [InlineData("generic-safe")]
+    [InlineData("grbl")]
+    [InlineData("mach3")]
+    public void GoldenFileHeaderFooterAndIndependentValidator(string id)
     {
         var output = Generate(PostProcessorCatalog.Get(id));
         Assert.True(output.IsValid, string.Join("; ", output.Errors));
+        var golden = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "GoldenFiles", id + ".golden"));
         var lines = output.Code.Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(header, lines[0]);
-        Assert.Equal(footer, lines[^1]);
+        Assert.Equal(golden[0]["HEADER=".Length..], lines[0]);
+        Assert.Equal(golden[1]["FOOTER=".Length..], lines[^1]);
         Assert.True(GCodeValidator.Validate(output.Code).IsValid);
         Assert.Equal(new Version(1, 0), output.Metadata.Version);
     }
