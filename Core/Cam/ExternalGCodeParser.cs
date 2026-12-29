@@ -61,6 +61,12 @@ public static class ExternalGCodeParser
         {
             var raw = sourceLines[index];
             var lineNumber = index + 1;
+            if (!HasBalancedParentheses(raw))
+            {
+                AddError(lineNumber, "COMMENT_UNBALANCED", "Parenthesis comments must be balanced on each source line.");
+                lines.Add(new(lineNumber, raw, null));
+                continue;
+            }
             var clean = StripComments(raw);
             var trimmed = clean.Trim();
             if (trimmed.Length == 0 || trimmed == "%") { lines.Add(new(lineNumber, raw, null)); continue; }
@@ -327,6 +333,22 @@ public static class ExternalGCodeParser
         if (Math.Abs(start.X - end.X) < 1e-7 && Math.Abs(start.Y - end.Y) < 1e-7)
             sweep = clockwise ? -2 * Math.PI : 2 * Math.PI;
         return sweep;
+    }
+
+    private static bool HasBalancedParentheses(string line)
+    {
+        var depth = 0;
+        foreach (var character in line)
+        {
+            if (character == ';' && depth == 0) break;
+            if (character == '(') depth++;
+            else if (character == ')')
+            {
+                if (depth == 0) return false;
+                depth--;
+            }
+        }
+        return depth == 0;
     }
 
     private static string StripComments(string line)
