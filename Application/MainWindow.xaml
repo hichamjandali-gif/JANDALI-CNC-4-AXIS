@@ -81,7 +81,7 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel LastChildFill="True">
        <Button x:Name="LoadExternalGCodeButton" DockPanel.Dock="Right" Content="LOAD EXTERNAL G-CODE" Click="LoadExternalGCode_Click" Style="{StaticResource PrimaryButton}" MinWidth="190"/>
-       <TextBlock Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
+       <TextBlock x:Name="MachineControlTitleText" Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
       </DockPanel>
       <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4">
        <Button x:Name="SimPlayButton" Content="PLAY" Click="SimPlay_Click" MinWidth="72"/>
@@ -118,7 +118,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
       <Border Grid.Row="0" Grid.Column="0" BorderBrush="#334155" BorderThickness="1" Margin="0,0,4,0" Padding="3">
        <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="G-CODE SOURCE LINES" Foreground="{StaticResource CyanBrush}" FontWeight="Bold" Margin="4"/>
+        <TextBlock x:Name="ExternalGCodeLinesHeading" DockPanel.Dock="Top" Text="G-CODE SOURCE LINES" Foreground="{StaticResource CyanBrush}" FontWeight="Bold" Margin="4"/>
         <ListBox x:Name="ExternalGCodeLines" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto">
          <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
         </ListBox>
