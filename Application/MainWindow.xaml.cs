@@ -492,31 +492,57 @@ public partial class MainWindow : Window
     {
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
-        BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
-        CadModeTab.Header = _arabic ? "الرسم 2D" : "2D CAD";
-        SimulationModeTab.Header = _arabic ? "محاكاة المسارات" : "TOOLPATH SIM";
-        Viewport3DTab.Header = _arabic ? "منظور ثلاثي الأبعاد" : "3D ISOMETRIC";
-        DrawingButton.Content = _arabic ? "مساحة الرسم / مشروع .jcnc" : "2D Workspace / .jcnc";
-        EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
-        DrawingButton.Content = _arabic ? "الرسم ثنائي الأبعاد" : "2D Drawing";
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
-        ModeLabel.Text = _arabic ? "محاكاة فقط — التحكم الحقيقي معطل" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
-        BoardLabel.Text = _arabic ? "لوحة التحكم" : "Control board";
-        DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "Digital Readout (DRO)";
-        ControlHeading.Text = _arabic ? "أدوات التحكم" : "Machine controls";
-        UpdateSimulationReadout();
-        ZeroButton.Content = _arabic ? "تصفير إحداثيات المحاكاة" : "Zero simulated coordinates";
+        ModeLabel.Text = _arabic ? "محاكاة فقط — الحركة العتادية معطلة" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
+        BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
+        DrawingButton.Content = _arabic ? "مساحة الرسم / مشروع .jcnc" : "2D Workspace / .jcnc";
+        EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
+        DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
+        ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
+        CadModeTab.Header = _arabic ? "الرسم ثنائي الأبعاد" : "2D CAD";
+        SimulationModeTab.Header = _arabic ? "محاكاة المسارات" : "TOOLPATH SIM";
+        Viewport3DTab.Header = _arabic ? "منظور ثلاثي الأبعاد" : "3D ISOMETRIC";
+        XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
+            _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";
+        ACoordinateCaption.Text = _arabic ? "محور دوار مفهرس / محاكاة" : "INDEXED ROTARY / SIM";
+        ZeroXButton.Content = _arabic ? "تصفير X" : "ZERO X";
+        ZeroYButton.Content = _arabic ? "تصفير Y" : "ZERO Y";
+        ZeroZButton.Content = _arabic ? "تصفير Z" : "ZERO Z";
+        ZeroAButton.Content = _arabic ? "تصفير A" : "ZERO A";
+        ZeroButton.Content = _arabic ? "تصفير جميع المحاور — محاكاة" : "ZERO ALL — SIMULATION";
+        JogStepLabel.Text = _arabic ? "خطوة المحاور الخطية" : "Linear step";
+        RotaryJogStepLabel.Text = _arabic ? "خطوة محور A (درجة)" : "A step (degrees)";
         ResetEStopButton.Content = _arabic ? "إعادة ضبط الطوارئ (محاكاة)" : "Reset E-STOP (simulation)";
         SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
-        StatusHeading.Text = _arabic ? "الحالة" : "Status";
-        SafetyNote.Text = _arabic
-            ? "لا يوجد اتصال عتادي أو إرسال نبضات للمحركات في هذه النسخة."
-            : "No hardware connection or motor pulses are possible in this build.";
-
-        FooterText.Text = _arabic
-            ? "JANDALI CNC 4 AXIS | الإصدار التأسيسي 0.1.0 | محاكاة فقط"
-            : "JANDALI CNC 4 AXIS | Foundation build 0.1.0 | Simulation only";
+        OpenCadWorkspaceButton.Content = _arabic ? "فتح مساحة الرسم" : "OPEN 2D DRAWING WORKSPACE";
+        CadFeaturesText.Text = _arabic ? "خط • مستطيل • دائرة • قوس • شبكة • جذب • تراجع وإعادة • إعداد CAM" :
+            "Line • Rectangle • Circle • Arc • Grid • Snap • Undo / Redo • CAM Setup";
+        CadStatusText.Text = _arabic ? "محرر الرسم الحالي محفوظ كنافذة مستقلة خلال مرحلة توحيد الواجهة." :
+            "The established drawing editor remains available as a dedicated legacy workspace in this UI transition.";
+        OpenSimulationWorkflowButton.Content = _arabic ? "فتح سير عمل المحاكاة" : "OPEN DRAWING & SIMULATION WORKFLOW";
+        SimulationFeaturesText.Text = _arabic ? "تشغيل وإيقاف • خطوة • شريط تقدم • سرعة • فحص التصادم • معاينة G-code" :
+            "Play / Pause • Step • Scrubber • Speed • Collision verification • G-code preview";
+        SimulationNoteText.Text = _arabic ? "أنشئ المسارات وتحقق منها في مساحة الرسم قبل فتح التشغيل. لا توجد حركة فعلية." :
+            "Generate and verify paths from the drawing workspace before opening playback. No physical motion is available.";
+        Viewport3DNoteText.Text = _arabic ? "معاينة تفاعلية للخامة واتجاه المحاور. لم تُربط مسارات القطع المعتمدة بهذا المنظور بعد." :
+            "Interactive stock / axis orientation preview. Verified toolpath overlay is not yet integrated.";
+        OpenCamButton.Content = _arabic ? "فتح إعداد CAM" : "OPEN CAM SETUP";
+        CamFeaturesText.Text = _arabic ? "الخامة • صفر العمل • ارتفاعات الأمان • الأدوات • العمليات" :
+            "Stock • Work origin • Safe heights • Tool library • Operations";
+        CamInfoText.Text = _arabic ? "تعديل وحفظ بيانات CAM متاحان في مساحة الرسم الحالية." :
+            "Edit and save CAM data in the established .jcnc drawing workspace.";
+        GCodeProcessorsText.Text = "Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0";
+        GCodeInfoText.Text = _arabic ? "يتاح الكود بعد توليد المسارات واجتياز تحقق المرحلة 11." :
+            "Final code is available only after toolpath generation and Phase 11 verification.";
+        OpenGCodeButton.Content = _arabic ? "فتح سير عمل توليد G-code" : "OPEN G-CODE GENERATION WORKFLOW";
+        GCodeSafetyText.Text = _arabic ? "معاينة وتصدير ملف نصي دون اتصال فقط. لا يوجد اتصال بالمتحكم." :
+            "Offline text preview/export only. No controller transport.";
+        StatusHeading.Text = _arabic ? "الحالة" : "STATUS";
+        SafetyNote.Text = _arabic ? "لا يوجد اتصال عتادي أو إرسال نبضات للمحركات في هذه النسخة." :
+            "No hardware connection or motor pulses are possible in this build.";
+        FooterText.Text = _arabic ? "جندالي CNC أربعة محاور | محاكاة فقط" : "JANDALI CNC 4 AXIS | Simulation only";
+        UpdateSimulationReadout();
         RefreshBoardList();
     }
 }
