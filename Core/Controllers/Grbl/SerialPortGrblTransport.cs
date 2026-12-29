@@ -9,7 +9,7 @@ namespace JandaliCnc4Axis.Core.Controllers.Grbl;
 /// </summary>
 public sealed class SerialPortGrblTransport : IGrblTransport
 {
-    private const bool Phase15PhysicalIoEnabled = false;
+    private static readonly bool Phase15PhysicalIoEnabled = false;
     private readonly string _portName;
     private readonly int _baudRate;
     private SerialPort? _port;
