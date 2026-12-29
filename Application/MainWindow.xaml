@@ -77,22 +77,22 @@
       </WrapPanel>
       <Slider x:Name="SimProgressSlider" Grid.Row="2" Minimum="0" Maximum="0" Value="0" IsEnabled="False" ValueChanged="SimProgress_Changed" Margin="8,4"/>
       <TextBlock x:Name="SimCoordinateText" Grid.Row="3" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="4"/>
-      <Expander Grid.Row="4" Header="ADVANCED TRAVEL / HOLDER VERIFICATION" Foreground="{StaticResource CyanBrush}" IsExpanded="False" Margin="4">
+      <Expander x:Name="SimVerificationExpander" Grid.Row="4" Header="ADVANCED TRAVEL / HOLDER VERIFICATION" Foreground="{StaticResource CyanBrush}" IsExpanded="False" Margin="4">
        <ScrollViewer MaxHeight="175" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="4">
-         <TextBlock Text="Optional machine travel limits — leave both fields blank to skip that axis limit." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+         <TextBlock x:Name="SimTravelLimitsHintText" Text="Optional machine travel limits — leave both fields blank to skip that axis limit." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
          <WrapPanel Margin="0,4">
-          <TextBlock Text="X min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimXMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimXMaxBox" Width="58" Margin="3,0"/>
-          <TextBlock Text="Y min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimYMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimYMaxBox" Width="58" Margin="3,0"/>
-          <TextBlock Text="Z min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimZMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimZMaxBox" Width="58" Margin="3,0"/>
-          <TextBlock Text="A min/max °" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimAMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimAMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimXLabel" Text="X min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimXMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimXMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimYLabel" Text="Y min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimYMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimYMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimZLabel" Text="Z min/max" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimZMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimZMaxBox" Width="58" Margin="3,0"/>
+          <TextBlock x:Name="SimALabel" Text="A min/max °" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimAMinBox" Width="58" Margin="3,0"/><TextBox x:Name="SimAMaxBox" Width="58" Margin="3,0"/>
          </WrapPanel>
-         <TextBlock Text="Optional holder geometry; enter measured values only." Foreground="{StaticResource MutedBrush}" Margin="0,5,0,2"/>
+         <TextBlock x:Name="SimHolderHintText" Text="Optional holder geometry; enter measured values only." Foreground="{StaticResource MutedBrush}" Margin="0,5,0,2"/>
          <WrapPanel>
-          <TextBlock Text="Holder Ø" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderDiameterBox" Width="70" Margin="3,0"/>
-          <TextBlock Text="Length" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderLengthBox" Width="70" Margin="3,0"/>
-          <TextBlock Text="Stickout" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimToolStickoutBox" Width="70" Margin="3,0"/>
-          <TextBlock Text="Rapid mm/min" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimRapidRateBox" Width="75" Text="3000" Margin="3,0"/>
+          <TextBlock x:Name="SimHolderDiameterLabel" Text="Holder Ø" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderDiameterBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimHolderLengthLabel" Text="Length" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimHolderLengthBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimToolStickoutLabel" Text="Stickout" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimToolStickoutBox" Width="70" Margin="3,0"/>
+          <TextBlock x:Name="SimRapidRateLabel" Text="Measured rapid mm/min" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimRapidRateBox" Width="75" ToolTip="Enter the measured machine rapid rate for time estimation." Margin="3,0"/>
           <Button x:Name="SimVerifyButton" Content="VERIFY" Click="SimVerify_Click" Style="{StaticResource PrimaryButton}"/>
          </WrapPanel>
         </StackPanel>

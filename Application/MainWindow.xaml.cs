@@ -557,8 +557,11 @@ public partial class MainWindow : Window
 
         var project = _activeProject;
         var paths = _lastToolpaths;
-        var result = ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions
+        ToolpathSimulationResult result;
+        try
         {
+            result = ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions
+            {
             RapidRate = rapidRate,
             MaximumInterpolationStep = 1,
             XLimits = x,
@@ -568,7 +571,13 @@ public partial class MainWindow : Window
             HolderDiameter = holderDiameter,
             HolderLength = holderLength,
             ToolStickout = stickout
-        });
+            });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            SimVerificationText.Text = (_arabic ? "تعذر تنفيذ التحقق: " : "Verification could not run: ") + ex.Message;
+            return;
+        }
         UpdateToolpathPreview(project, paths, result);
         SetStatus(result.Verification.HasErrors
             ? (_arabic ? "فشل تحقق المسار؛ تم حجب التشغيل ومعاينة G-code." : "Toolpath verification failed; playback and G-code preview are blocked.")
@@ -610,7 +619,12 @@ public partial class MainWindow : Window
         var warnings = result.Verification.Findings.Count(f => f.Severity == SimulationSeverity.Warning);
         var first = result.Verification.Findings.FirstOrDefault(f => f.Severity != SimulationSeverity.Pass)?.Message
             ?? (_arabic ? "لم تُكتشف مخالفات هندسية." : "No geometric violations found.");
-        SimVerificationText.Text = $"{result.Verification.Overall} | Errors: {errors} | Warnings: {warnings} | Feed: {result.FeedDistance:0.##} | Rapid: {result.RapidDistance:0.##} | Time: {result.TotalTimeSeconds:0.##} s | {first}";
+        var errorLabel = _arabic ? "أخطاء" : "Errors";
+        var warningLabel = _arabic ? "تحذيرات" : "Warnings";
+        var feedLabel = _arabic ? "مسافة التغذية" : "Feed";
+        var rapidLabel = _arabic ? "المسافة السريعة" : "Rapid";
+        var timeLabel = _arabic ? "الزمن" : "Time";
+        SimVerificationText.Text = $"{result.Verification.Overall} | {errorLabel}: {errors} | {warningLabel}: {warnings} | {feedLabel}: {result.FeedDistance:0.##} | {rapidLabel}: {result.RapidDistance:0.##} | {timeLabel}: {result.TotalTimeSeconds:0.##} s | {first}";
         SimVerificationText.Foreground = result.Verification.HasErrors ? Brushes.OrangeRed :
             result.Verification.HasWarnings ? Brushes.Gold : Brushes.LightGreen;
     }
@@ -906,6 +920,18 @@ public partial class MainWindow : Window
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
+        SimVerificationExpander.Header = _arabic ? "تحقق متقدم من حدود المحاور وحامل الأداة" : "ADVANCED TRAVEL / HOLDER VERIFICATION";
+        SimTravelLimitsHintText.Text = _arabic ? "حدود حركة الآلة اختيارية — اترك الحقلين فارغين لتجاوز حد ذلك المحور." : "Optional machine travel limits — leave both fields blank to skip that axis limit.";
+        SimXLabel.Text = _arabic ? "حدود X" : "X min/max";
+        SimYLabel.Text = _arabic ? "حدود Y" : "Y min/max";
+        SimZLabel.Text = _arabic ? "حدود Z" : "Z min/max";
+        SimALabel.Text = _arabic ? "حدود A بالدرجات" : "A min/max °";
+        SimHolderHintText.Text = _arabic ? "أبعاد الحامل اختيارية؛ أدخل القياسات الفعلية فقط." : "Optional holder geometry; enter measured values only.";
+        SimHolderDiameterLabel.Text = _arabic ? "قطر الحامل" : "Holder Ø";
+        SimHolderLengthLabel.Text = _arabic ? "الطول" : "Length";
+        SimToolStickoutLabel.Text = _arabic ? "بروز الأداة" : "Stickout";
+        SimRapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة المقاسة" : "Measured rapid mm/min";
+        SimVerifyButton.Content = _arabic ? "تحقق" : "VERIFY";
         SimulationNoteText.Text = _arabic ? "شغّل المسارات وتقدم بينها هنا بعد نجاح التحقق. هذه معاينة برمجية فقط ولا تحرّك الماكينة." :
             "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :

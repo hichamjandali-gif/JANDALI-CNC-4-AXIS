@@ -243,7 +243,7 @@ public sealed class IndustrialUiContractTests
         var names = document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value).ToArray();
         foreach (var name in new[] { "SimXMinBox", "SimXMaxBox", "SimYMinBox", "SimYMaxBox", "SimZMinBox", "SimZMaxBox",
                      "SimAMinBox", "SimAMaxBox", "SimHolderDiameterBox", "SimHolderLengthBox", "SimToolStickoutBox",
-                     "SimRapidRateBox", "SimVerifyButton", "SimVerificationText" })
+                     "SimRapidRateBox", "SimVerifyButton", "SimVerificationText", "SimVerificationExpander", "SimTravelLimitsHintText" })
             Assert.Contains(name, names);
 
         var assembly = Assembly.GetExecutingAssembly();
@@ -256,6 +256,8 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("private static bool TrySimulationLimits", source);
         Assert.Contains("private void UpdateVerificationSummary", source);
         Assert.Contains("result.Verification.HasErrors", source);
+        Assert.Contains("SimVerificationExpander.Header = _arabic", source);
+        Assert.Contains("Measured rapid mm/min", source);
     }
 
 }
