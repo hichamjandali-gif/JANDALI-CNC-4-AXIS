@@ -1,27 +1,23 @@
 # JANDALI CNC 4 AXIS
 
-Foundation build 0.1.0 — C# WPF / .NET 8 / Windows 10 and 11.
+**Windows desktop application:** C# / WPF / .NET 8 / Windows 10 and 11.  
+**Current development checkpoint:** Phase 13.5 — Unified Industrial Command Center UI.  
+**Working branch:** `phase-13-5-unified-industrial-ui`.
 
-## Current scope
-- WPF main window with four simulated DRO axes: X, Y, Z, A.
-- Arabic/English UI toggle with RTL/LTR layout.
-- Simulated Jog, zero, and simulated E-STOP state.
-- Board profile selector backed by JSON files in `BoardProfiles/`.
-- GRBL, LPT Green, LPT Blue, USB RnR Red, USB AKZ250, and Custom profile files.
-- Settings stored in `Application/Settings/Settings.json`.
+## Current implementation
+- Four simulated axes: X, Y, Z and A; B is reserved only.
+- Arabic/English command-center UI with RTL/LTR layout.
+- Embedded 2D CAD workspace, CAM editor, G-code preview/export and toolpath simulation playback.
+- Offline post-processors: Generic Safe, GRBL and Mach3 dialects.
+- Native WPF 3D viewport with proportional stock, toolpath overlay, approximate voxel stock-removal preview and current cutter/optional holder visualization.
+- Latest verified automated build: Push Run #325 and PR Run #326, 142/142 tests passed on commit `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
 
-## Safety boundary
-This build is simulation-only. It contains no serial, USB, LPT, plugin, step-pulse, or real motion implementation. The E-STOP button is a software simulation control and is NOT a machine safety circuit.
+## Safety and verification boundary
+This application remains **simulation/offline only**. No serial, USB, LPT, controller transport, spindle, motor pulses or physical machine movement is implemented. E-STOP is a simulated UI state, not a physical safety circuit. Voxel stock removal and the current cutter/holder drawing are approximate visualization aids, not machine-scale collision certification. Non-zero A-axis stock-removal and cutter/holder visualization are not supported.
 
-Unknown board pins are intentionally null. The Green LPT mapping is recorded from the user's supplied mapping and is not independently verified. GRBL pin mapping is a common Uno reference and must be checked against the exact board and firmware.
+Manual WPF desktop verification on Windows 10/11 remains outstanding. Do not treat successful CI as proof of interactive desktop behavior or hardware support.
 
-## Build
-Requires Windows 10/11 and .NET 8 SDK with WPF targeting support.
-
-```powershell
-dotnet restore
-dotnet build -c Release
-dotnet run
-```
-
-See `Documentation/PHASE-05-REPORT.md` for the latest implementation and verification status.
+## Project records
+- [Complete project roadmap](PROJECT-ROADMAP.md)
+- [Phase 13.5 implementation and verification report](Documentation/PHASE-13-5-REPORT.md)
+- [Phase 13 post-processor report](Documentation/PHASE-13-REPORT.md)
