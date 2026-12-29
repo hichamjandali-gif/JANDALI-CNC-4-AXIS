@@ -125,7 +125,6 @@ public partial class ToolpathSimulationWindow : Window
                 _arabic ? "محور A" : "A-axis", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var enableA = angles.Length == 1;
         var options = new GCodeGenerationOptions
         {
             UseInches = string.Equals(_project.Units, "inch", StringComparison.OrdinalIgnoreCase),
