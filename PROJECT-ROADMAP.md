@@ -1,8 +1,8 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-29  
+**Last updated:** 2026-12-29 (latest verified checkpoint: Push #325 / PR #326)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 13.5 — unified industrial UI foundation implemented; in-window CAD/simulation/CAM/G-code integration remains outstanding.  
+**Current phase:** Phase 13.5 — unified CAD/simulation/CAM/G-code workspaces and approximate 3D stock/tool visualization implemented; manual Windows desktop verification and user review remain.  
 **Active working branch:** `phase-13-5-unified-industrial-ui`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
@@ -235,30 +235,29 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ##### Phase 13.5 — Industrial unified command-center UI
 
-<badge color="warning">UI foundation and automated CI complete — full in-window integration still outstanding</badge>
+<badge color="warning">Implementation and automated CI complete; manual Windows desktop verification and user review remain</badge>
 
-- Branch: `phase-13-5-unified-industrial-ui`, created directly from exact Phase 13 branch head `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- Branch: `phase-13-5-unified-industrial-ui`, based directly on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
 - Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open and unmerged.
-- Final tested source/workflow SHA: `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`.
-- Push Run #240: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490130628) — Success.
-- PR Run #241: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490137681) — Success.
-- Both runs tested the same SHA; 127/127 tests passed, 0 compiler warnings and 0 errors. Windows x64 publish and JSON validation passed.
-- Follow-up toolpath-overlay integration commit c6a11e412fc7758d0d38d5617b93cba5eed34727 passed Push Run #249 and PR Run #250: 129/129 tests, Release build, Windows x64 publish, JSON validation and artifact upload all succeeded. Push artifact ID 18133619882; SHA-256 2b413d538482dfe9e7c268b491cded64f1d27ab492d2e609337a941c451f1cc7.
-- Push artifact ID `18130908143`, size 67,515,118 bytes, SHA-256 `bf614a703ebf89430d1918029fc573d8e73cfcbcb4aa3ddc1cce8f86be7a6629`.
-- Added Deep Carbon / Graphite / Cyan / Amber / Emerald / Crimson palette and custom Button ControlTemplate states.
-- MainWindow now has three-column command-center layout, simulated DRO / jog controls / per-axis zero, board profile, language switch, simulated E-STOP, central mode tabs, CAM and G-code entry panels.
-- Added native interactive WPF Viewport3D with illustrative stock and XYZ axes, mouse orbit and wheel zoom.
-- Added five UI contract tests for palette, button states, mode tabs/3D, RTL/LTR switching and legacy/safety contracts.
-- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. The command-center CAM button now edits the active project through a deep working copy; the G-code button opens preview only from the latest simulation-reviewed paths. CAD and playback, plus CAM/G-code views, remain separate windows and are not yet embedded.
-- The 3D viewport now binds to the active ProjectStock and overlays generated toolpath centerlines after Phase 11 simulation reports no Error findings. Rapid/retract, lead and cutting moves are color-coded; any Error finding blocks the overlay. Warnings remain visible. This is not a cutter/holder swept-volume or stock-removal simulation.
-- Drawing edits publish current geometry/units/grid to the active ProjectDocument and invalidate cached toolpaths/G-code preview. The command center reuses one drawing window rather than spawning duplicates.
-- DRO does not implement separate machine and G54 coordinate systems.
-- Offline simulation/UI only; no serial, USB, LPT, controller, spindle, motor or machine transport.
-- Intermediate CI corrections are documented in the phase report; final Push/PR runs #240/#241 pass on the final tested SHA.
+- Latest branch head and tested source/workflow SHA: `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
+- Implemented the industrial three-column command center, simulated DRO/Jog/E-STOP, profile selector and Arabic/English UI.
+- Embedded the actual editable 2D CAD workspace, project open/save/recovery and drawing tools in the main window.
+- Embedded Phase 11 simulation playback and advanced optional X/Y/Z/A travel limits, optional holder dimensions and required measured rapid rate.
+- Embedded full CAM Setup with deep-copy Save/Cancel behavior and full G-code preview/export with validation and synchronized simulation line selection.
+- Added proportional ProjectStock display, simulation-reviewed toolpath ribbons, approximate voxel stock-removal visualization and current-frame cylindrical cutter/optional holder visualization.
+- Stock-removal preview is bounded and approximate; it is XYZ-only, and non-zero A motion is explicitly not simulated. Current cutter/holder rendering is not a swept-volume mesh. Neither is machine-scale or physical-safety certification.
+- Any Phase 11 Error finding blocks playback and the command-center G-code path. Project edits invalidate stale path and code caches.
+- Push Run #325: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507587918 — Success.
+- PR Run #326: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507595955 — Success.
+- Both tested the exact same SHA; **142/142 tests passed**, 0 failed, 0 skipped. Release build, self-contained Windows x64 publish, JSON validation and artifact upload passed.
+- Push artifact ID `18138967696`, 67,554,857 bytes; SHA-256 `af2231d0fa9c206a650408826c0a7ea50035048437a22b8305fa96a658836cad`.
+- PR artifact ID `18139051598`, 67,554,810 bytes; SHA-256 `9cfcef25cd146687a3330dbc305ac6ef36af60a28fcafbbf61fb1fbe92b57725`.
+- Manual Windows desktop runtime verification remains outstanding. The automated build does not prove WPF interaction behavior.
+- No serial, USB, LPT, controller transport, spindle, motor, step-pulse or physical machine movement is enabled.
 
-**Exit gate:** automated Windows CI is met, but Phase 13.5 remains open until the real CAD, simulation, CAM and live G-code workflows are integrated into the main window and manual Windows desktop verification is completed. Do not begin Phase 14 before the user reviews and closes Phase 13.5.
-
+**Exit gate:** automated implementation and CI gates are met. Manual Windows desktop verification and explicit user review/closure remain. Do not start Phase 14 until Phase 13.5 is reviewed and explicitly closed.
+  
 # Phase 14 — Controller abstraction and offline controller testing
 
 - Create a controller interface separate from UI, CAM, and G-code generation.
@@ -350,26 +349,28 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Unified Industrial Command Center UI. The working branch is `phase-13-5-unified-industrial-ui`, based on the approved Phase 13 branch head. Latest implementation SHA tested by CI: `99dcc5dd11c49ac39b01a9edc0297193fbc9c696`.
+**Current stop point:** Phase 13.5 — Unified Industrial Command Center UI. Active branch: `phase-13-5-unified-industrial-ui`. Latest branch head and exact CI-tested SHA: `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
 
-Implemented in Phase 13.5:
-- Three-column industrial command-center shell, simulated DRO/Jog, board-profile selector, Arabic/English UI and clearly simulated E-STOP.
-- The actual editable 2D drawing editor is extracted as a reusable WPF UserControl and hosted directly inside MainWindow's CAD tab. New/open/save/recovery, geometry tools, grid/snap, units and undo/redo remain available in the embedded workspace. The old DrawingWindow remains as a compatibility host.
-- The center TOOLPATH SIM tab embeds advanced verification options: optional X/Y/Z/A travel limits, optional holder geometry and required measured rapid rate. It re-runs ToolpathSimulator with those values and refreshes playback/3D/G-code gates. No unentered machine travel or holder dimensions are assumed; Error findings block playback and G-code preview.
-- The full CAM Setup editor is embedded in the right CAM tab with deep-copy Save/Cancel semantics and an explicit reload/discard action. The old CamSetupWindow remains as a compatibility host.
-- The full G-code preview/export editor is embedded in the right G-code tab. It displays processor output/findings, supports valid .nc/.gcode export, synchronizes selected code segments with simulation frames and explicitly remains offline-only. The old GCodePreviewWindow remains as a compatibility host.
-- Interactive WPF 3D viewport with proportional ProjectStock dimensions and simulation-reviewed toolpath centerline ribbons. This is not a machine-scale model, swept-volume model or physical-safety certification.
-- The center TOOLPATH SIM tab embeds Play/Pause, Step Back/Forward, progress scrubber and X/Y/Z/A frame coordinates from the Phase 11 simulation result. Playback is disabled when Error findings exist, and project edits invalidate stale playback frames.
-- CAM Setup uses a deep working copy of the active project; cancel discards changes and save updates the drawing workspace.
-- G-code preview uses the latest simulation-reviewed toolpaths and is blocked on verification errors.
-- Drawing workspace is reused rather than duplicated; drawing edits publish current geometry, units and grid to the active project.
+Implemented:
+- Three-column industrial command center, simulated DRO/Jog, profile selection, bilingual RTL/LTR UI and simulated E-STOP.
+- Embedded editable 2D CAD workspace with project open/save/recovery, geometry tools, grid/snap, units and undo/redo.
+- Embedded TOOLPATH SIM playback, optional axis travel bounds, optional holder verification inputs and measured rapid-rate input.
+- Embedded CAM editor with transactional working-copy Save/Cancel.
+- Embedded G-code preview/export, post-processor selection, validation and synchronized code/simulation selection.
+- Interactive native WPF 3D viewport with project stock proportions and simulation-reviewed path ribbons.
+- Approximate voxel stock-removal visualization plus current-frame cutter and optional holder cylinders. This is not a true swept-volume rendering, complete machining simulation or physical collision certification. Non-zero A-axis stock-removal/tool visualization is not supported.
+- Project edits invalidate stale toolpath, simulation and G-code state; simulation Error findings block playback and the G-code workflow.
 
-**CI evidence for the latest implementation SHA:**
-- Push Run #308: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505667528 — Success.
-- PR Run #309: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505677269 — Success.
-- 136/136 tests passed, 0 failed, 0 skipped. Release build, Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18138770808`, SHA-256 `0b1c5501a3b30cb92608364c342e95e604bc22f7aa36236f7cb1a03334d2dc90`.
+Latest verification:
+- Push Run #325 and PR Run #326 both passed on SHA `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
+- 142/142 tests passed, 0 failed, 0 skipped in both workflows.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18138967696`; SHA-256 `af2231d0fa9c206a650408826c0a7ea50035048437a22b8305fa96a658836cad`.
+- PR artifact ID `18139051598`; SHA-256 `9cfcef25cd146687a3330dbc305ac6ef36af60a28fcafbbf61fb1fbe92b57725`.
 
-**Remaining before Phase 13.5 closure:** add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification.
+Remaining:
+1. Manual interactive verification on a Windows 10/11 desktop, especially WPF layout, dialogs, file operations, CAM Save/Cancel, simulation controls, G-code export and 3D rendering.
+2. Fix any runtime-only defects found in that test.
+3. Obtain the user's explicit review and closure of Phase 13.5.
 
-Draft PR #10 remains open and unmerged. `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not start Phase 14 until Phase 13.5 is reviewed and explicitly closed by the user. Do not merge PR #10 or modify `main` without explicit approval.
+PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`. Phase 14 Controller Abstraction has not started. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
