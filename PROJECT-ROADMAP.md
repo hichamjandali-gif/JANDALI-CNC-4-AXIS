@@ -356,6 +356,8 @@ Implemented in Phase 13.5:
 - Three-column industrial command-center shell, simulated DRO/Jog, board-profile selector, Arabic/English UI and clearly simulated E-STOP.
 - The actual editable 2D drawing editor is extracted as a reusable WPF UserControl and hosted directly inside MainWindow's CAD tab. New/open/save/recovery, geometry tools, grid/snap, units and undo/redo remain available in the embedded workspace. The old DrawingWindow remains as a compatibility host.
 - The center TOOLPATH SIM tab embeds advanced verification options: optional X/Y/Z/A travel limits, optional holder geometry and required measured rapid rate. It re-runs ToolpathSimulator with those values and refreshes playback/3D/G-code gates. No unentered machine travel or holder dimensions are assumed; Error findings block playback and G-code preview.
+- The full CAM Setup editor is embedded in the right CAM tab with deep-copy Save/Cancel semantics and an explicit reload/discard action. The old CamSetupWindow remains as a compatibility host.
+- The full G-code preview/export editor is embedded in the right G-code tab. It displays processor output/findings, supports valid .nc/.gcode export, synchronizes selected code segments with simulation frames and explicitly remains offline-only. The old GCodePreviewWindow remains as a compatibility host.
 - Interactive WPF 3D viewport with proportional ProjectStock dimensions and simulation-reviewed toolpath centerline ribbons. This is not a machine-scale model, swept-volume model or physical-safety certification.
 - The center TOOLPATH SIM tab embeds Play/Pause, Step Back/Forward, progress scrubber and X/Y/Z/A frame coordinates from the Phase 11 simulation result. Playback is disabled when Error findings exist, and project edits invalidate stale playback frames.
 - CAM Setup uses a deep working copy of the active project; cancel discards changes and save updates the drawing workspace.
@@ -363,11 +365,11 @@ Implemented in Phase 13.5:
 - Drawing workspace is reused rather than duplicated; drawing edits publish current geometry, units and grid to the active project.
 
 **CI evidence for the latest implementation SHA:**
-- Push Run #288: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503744974 — Success.
-- PR Run #289: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503753823 — Success.
-- 134/134 tests passed, 0 failed, 0 skipped. Release build, Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18137291902`, SHA-256 `82e4cce1db1cf84c37251fe62f6395799b378b51d97c62f137c924c626093e58`.
+- Push Run #308: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505667528 — Success.
+- PR Run #309: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52505677269 — Success.
+- 136/136 tests passed, 0 failed, 0 skipped. Release build, Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18138770808`, SHA-256 `0b1c5501a3b30cb92608364c342e95e604bc22f7aa36236f7cb1a03334d2dc90`.
 
-**Remaining before Phase 13.5 closure:** embed CAM Setup and G-code preview/export views in the right tabs; add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification.
+**Remaining before Phase 13.5 closure:** add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification.
 
 Draft PR #10 remains open and unmerged. `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not start Phase 14 until Phase 13.5 is reviewed and explicitly closed by the user. Do not merge PR #10 or modify `main` without explicit approval.
