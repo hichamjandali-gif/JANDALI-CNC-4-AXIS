@@ -454,3 +454,14 @@ Localization audit: the UI currently supports Arabic (RTL) and English (LTR). Ge
 - Portable ZIP SHA-256: `ec32f648f7b2c27b9617e9b2251a0b742c6032490c9458a7b785806065594861`.
 - Executable SHA-256: `95285dfcb9ccf72c9fcfd906ec2b7bb0aa2a0f7ab7fbe6a04b855efbd0a7fb7d`.
 - Manual Windows 10/11 launch, language/layout inspection and acceptance remain outstanding. No physical machine test or hardware release is approved.
+
+
+### Final Phase 18 packaging verification — Runs #493 and #494
+
+- Corrected SHA-256 manifest paths to be relative to the portable ZIP root.
+- Push Run #493 [52576291082](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52576291082) and Draft PR Run #494 [52576302036](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52576302036): both succeeded.
+- Tested source/workflow SHA: `20d74aff4dcfe9ac247923be72063beb9bb664f3`; 236 tests passed, 0 failed, 0 skipped; 0 warnings and 0 errors.
+- Final PR artifact ID: `18167067976`; digest `sha256:99567cc79780c788ebb2f2fa8646d6be1bce39ecd9bcd88bc5a16547897a247f`.
+- Portable ZIP SHA-256: `2c59175c73e6f96232ab28d09b99c386b89e895c50d313b62d0ed0ae4786c855`.
+- Executable SHA-256: `69b6e1d78ebfb66ed015bbbb8ece8b55820dc13b61db55af322812b24f5d1a5f`.
+- Manual Windows 10/11 desktop verification remains the final user acceptance gate. No physical CNC hardware is approved or tested.
