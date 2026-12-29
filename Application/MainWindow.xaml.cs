@@ -32,6 +32,9 @@ public partial class MainWindow : Window
     private double _viewportDistance = 260;
     private ModelVisual3D? _stockVisual;
     private ModelVisual3D? _toolpathVisual;
+    private ModelVisual3D? _toolEnvelopeVisual;
+    private StockRemovalPreviewResult? _lastStockRemoval;
+    private ToolpathSimulationOptions? _lastSimulationOptions;
     private ProjectDocument? _activeProject;
     private ProjectDocument? _camWorkingCopy;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
@@ -298,6 +301,8 @@ public partial class MainWindow : Window
         MachineViewport.Children.Add(_stockVisual);
         _toolpathVisual = new ModelVisual3D { Content = new Model3DGroup() };
         MachineViewport.Children.Add(_toolpathVisual);
+        _toolEnvelopeVisual = new ModelVisual3D { Content = new Model3DGroup() };
+        MachineViewport.Children.Add(_toolEnvelopeVisual);
 
         var axisX = CreateBox(-58, -13, -1, 116, 1.4, 1.4, Color.FromRgb(220, 65, 65), Color.FromRgb(220, 65, 65));
         var axisY = CreateBox(-1, -13, -1, 1.4, 58, 1.4, Color.FromRgb(16, 185, 129), Color.FromRgb(16, 185, 129));
@@ -321,6 +326,9 @@ public partial class MainWindow : Window
         _activeProject = project;
         _lastToolpaths = null;
         _lastVerification = null;
+        _lastStockRemoval = null;
+        _lastSimulationOptions = null;
+        if (_toolEnvelopeVisual is not null) _toolEnvelopeVisual.Content = new Model3DGroup();
         EmbeddedGCodePreview.Clear();
         _activeSimulation = null;
         _simulationTimer.Stop();
@@ -369,9 +377,15 @@ public partial class MainWindow : Window
     }
 
     private void UpdateToolpathPreview(ProjectDocument project,
-        IReadOnlyList<GeneratedOperationToolpath> toolpaths, ToolpathSimulationResult verification)
+        IReadOnlyList<GeneratedOperationToolpath> toolpaths, ToolpathSimulationResult verification) =>
+        UpdateToolpathPreviewWithOptions(project, toolpaths, verification, null);
+
+    private void UpdateToolpathPreviewWithOptions(ProjectDocument project,
+        IReadOnlyList<GeneratedOperationToolpath> toolpaths, ToolpathSimulationResult verification,
+        ToolpathSimulationOptions? simulationOptions)
     {
         UpdateProjectPreview(project);
+        _lastSimulationOptions = simulationOptions ?? new ToolpathSimulationOptions();
         _lastToolpaths = toolpaths;
         _lastVerification = verification;
         _activeSimulation = verification.Verification.HasErrors ? null : verification;
@@ -441,6 +455,146 @@ public partial class MainWindow : Window
         Viewport3DNoteText.Text = _arabic
             ? $"مسارات معروضة: {verification.Frames.Count} إطاراً | تحذيرات: {warningCount}. العرض هندسي فقط ولا يثبت صلاحية الماكينة."
             : $"Verified path preview: {verification.Frames.Count} frames | Warnings: {warningCount}. Geometry preview only; machine travel and hardware safety are not certified.";
+
+        UpdateStockRemovalPreview(project, toolpaths);
+        var removalNote = _lastStockRemoval is { IsValid: true, HasRemoval: true } removal
+            ? (_arabic ? $"إزالة خامة تقريبية: {removal.RemovedVoxelCount}/{removal.TotalVoxelCount} خلية." :
+                $"Approximate stock removal: {removal.RemovedVoxelCount}/{removal.TotalVoxelCount} voxels.")
+            : _lastStockRemoval?.Warnings.FirstOrDefault() ?? _lastStockRemoval?.Errors.FirstOrDefault() ??
+                (_arabic ? "لم تُعرض إزالة الخامة." : "No stock-removal surface shown.");
+        var rotaryPresent = toolpaths.SelectMany(path => path.Moves)
+            .Any(move => move.Position.A is double a && Math.Abs(a) > 1e-8);
+        var envelopeNote = rotaryPresent
+            ? (_arabic ? "عرض القاطع/الحامل لا يدعم دوران A حالياً." : "Cutter/holder envelope is hidden for rotary A motion.")
+            : (_arabic ? "القاطع أسطوانة تقريبية؛ الحامل يظهر فقط عند إدخال قياساته." :
+                "Cutter is a cylindrical approximation; holder appears only when its measured dimensions are supplied.");
+        Viewport3DNoteText.Text += $" | {removalNote} | {envelopeNote}";
+    }
+
+    private void UpdateStockRemovalPreview(ProjectDocument project,
+        IReadOnlyList<GeneratedOperationToolpath> toolpaths)
+    {
+        _lastStockRemoval = StockRemovalSimulator.Simulate(project, toolpaths);
+        if (_stockVisual is null || _lastStockRemoval is not { IsValid: true, HasRemoval: true, GridX: > 0 }) return;
+        var stock = project.Stock;
+        if (stock?.Length is not double length || stock.Width is not double width || stock.Height is not double height) return;
+        var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        _stockVisual.Content = CreateStockRemovalVisual(_lastStockRemoval, scale);
+    }
+
+    private static Model3DGroup CreateStockRemovalVisual(StockRemovalPreviewResult result, double scale)
+    {
+        var exterior = new MeshGeometry3D();
+        var cutSurface = new MeshGeometry3D();
+        bool Occupied(int x, int y, int z) =>
+            x >= 0 && x < result.GridX && y >= 0 && y < result.GridY && z >= 0 && z < result.GridZ &&
+            result.RemainingMaterial[(z * result.GridY + y) * result.GridX + x];
+
+        void Face(MeshGeometry3D mesh, Point3D p0, Point3D p1, Point3D p2, Point3D p3, Vector3D normal)
+        {
+            var first = mesh.Positions.Count;
+            mesh.Positions.Add(p0); mesh.Positions.Add(p1); mesh.Positions.Add(p2); mesh.Positions.Add(p3);
+            for (var i = 0; i < 4; i++) mesh.Normals.Add(normal);
+            mesh.TriangleIndices.Add(first); mesh.TriangleIndices.Add(first + 1); mesh.TriangleIndices.Add(first + 2);
+            mesh.TriangleIndices.Add(first); mesh.TriangleIndices.Add(first + 2); mesh.TriangleIndices.Add(first + 3);
+        }
+
+        for (var z = 0; z < result.GridZ; z++)
+        for (var y = 0; y < result.GridY; y++)
+        for (var x = 0; x < result.GridX; x++)
+        {
+            if (!Occupied(x, y, z)) continue;
+            var x0 = (x * result.CellSizeX - result.StockLength / 2) * scale;
+            var x1 = ((x + 1) * result.CellSizeX - result.StockLength / 2) * scale;
+            var y0 = (z * result.CellSizeZ - result.StockHeight / 2) * scale;
+            var y1 = ((z + 1) * result.CellSizeZ - result.StockHeight / 2) * scale;
+            var z0 = (y * result.CellSizeY - result.StockWidth / 2) * scale;
+            var z1 = ((y + 1) * result.CellSizeY - result.StockWidth / 2) * scale;
+
+            if (!Occupied(x - 1, y, z)) Face(x == 0 ? exterior : cutSurface,
+                new(x0,y0,z0), new(x0,y0,z1), new(x0,y1,z1), new(x0,y1,z0), new(-1,0,0));
+            if (!Occupied(x + 1, y, z)) Face(x == result.GridX - 1 ? exterior : cutSurface,
+                new(x1,y0,z0), new(x1,y1,z0), new(x1,y1,z1), new(x1,y0,z1), new(1,0,0));
+            if (!Occupied(x, y, z - 1)) Face(z == 0 ? exterior : cutSurface,
+                new(x0,y0,z0), new(x1,y0,z0), new(x1,y0,z1), new(x0,y0,z1), new(0,-1,0));
+            if (!Occupied(x, y, z + 1)) Face(z == result.GridZ - 1 ? exterior : cutSurface,
+                new(x0,y1,z0), new(x0,y1,z1), new(x1,y1,z1), new(x1,y1,z0), new(0,1,0));
+            if (!Occupied(x, y - 1, z)) Face(y == 0 ? exterior : cutSurface,
+                new(x0,y0,z0), new(x0,y1,z0), new(x1,y1,z0), new(x1,y0,z0), new(0,0,-1));
+            if (!Occupied(x, y + 1, z)) Face(y == result.GridY - 1 ? exterior : cutSurface,
+                new(x0,y0,z1), new(x1,y0,z1), new(x1,y1,z1), new(x0,y1,z1), new(0,0,1));
+        }
+
+        var group = new Model3DGroup();
+        var stockMaterial = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(52, 83, 112)));
+        var cutMaterial = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(235, 135, 55)));
+        if (exterior.Positions.Count > 0) group.Children.Add(new GeometryModel3D(exterior, stockMaterial) { BackMaterial = stockMaterial });
+        if (cutSurface.Positions.Count > 0) group.Children.Add(new GeometryModel3D(cutSurface, cutMaterial) { BackMaterial = cutMaterial });
+        return group;
+    }
+
+    private void UpdateToolEnvelope(SimulationFrame frame)
+    {
+        if (_toolEnvelopeVisual is null) return;
+        var group = new Model3DGroup();
+        _toolEnvelopeVisual.Content = group;
+        if (_activeProject is null || (frame.Position.A is double a && Math.Abs(a) > 1e-8)) return;
+        var operation = _activeProject.Operations.FirstOrDefault(item => item.Id == frame.OperationId);
+        if (operation?.ToolId is not Guid toolId) return;
+        var tool = _activeProject.Tools.FirstOrDefault(item => item.Id == toolId);
+        var stock = _activeProject.Stock;
+        var cam = _activeProject.Cam;
+        if (tool is null || stock?.Length is not double length || stock.Width is not double width ||
+            stock.Height is not double height || cam?.WorkOriginX is not double originX ||
+            cam.WorkOriginY is not double originY || cam.WorkOriginZ is not double originZ ||
+            !double.IsFinite(tool.Diameter) || tool.Diameter <= 0 ||
+            tool.CuttingLength is not double cuttingLength || cuttingLength <= 0) return;
+
+        var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        var tip = new Point3D(
+            (frame.Position.X - originX - length / 2) * scale,
+            (frame.Position.Z - originZ + height / 2) * scale,
+            (frame.Position.Y - originY - width / 2) * scale);
+        group.Children.Add(CreateCylinderAlongY(tip.X, tip.Y, tip.Z, tool.Diameter / 2 * scale,
+            cuttingLength * scale, Color.FromRgb(245, 180, 55)));
+
+        if (_lastSimulationOptions?.HolderDiameter is double holderDiameter &&
+            _lastSimulationOptions.HolderLength is double holderLength &&
+            _lastSimulationOptions.ToolStickout is double stickout &&
+            holderDiameter > 0 && holderLength > 0 && stickout >= 0)
+            group.Children.Add(CreateCylinderAlongY(tip.X, tip.Y + stickout * scale, tip.Z,
+                holderDiameter / 2 * scale, holderLength * scale, Color.FromRgb(150, 165, 180)));
+    }
+
+    private static GeometryModel3D CreateCylinderAlongY(double centerX, double bottomY, double centerZ,
+        double radius, double height, Color color)
+    {
+        var mesh = new MeshGeometry3D();
+        const int sides = 24;
+        var bottomCenter = new Point3D(centerX, bottomY, centerZ);
+        var topCenter = new Point3D(centerX, bottomY + height, centerZ);
+        for (var i = 0; i < sides; i++)
+        {
+            var angle0 = 2 * Math.PI * i / sides;
+            var angle1 = 2 * Math.PI * (i + 1) / sides;
+            var b0 = new Point3D(centerX + Math.Cos(angle0) * radius, bottomY, centerZ + Math.Sin(angle0) * radius);
+            var b1 = new Point3D(centerX + Math.Cos(angle1) * radius, bottomY, centerZ + Math.Sin(angle1) * radius);
+            var t1 = new Point3D(b1.X, bottomY + height, b1.Z);
+            var t0 = new Point3D(b0.X, bottomY + height, b0.Z);
+            var first = mesh.Positions.Count;
+            mesh.Positions.Add(b0); mesh.Positions.Add(b1); mesh.Positions.Add(t1); mesh.Positions.Add(t0);
+            mesh.TriangleIndices.Add(first); mesh.TriangleIndices.Add(first + 1); mesh.TriangleIndices.Add(first + 2);
+            mesh.TriangleIndices.Add(first); mesh.TriangleIndices.Add(first + 2); mesh.TriangleIndices.Add(first + 3);
+
+            var bottom = mesh.Positions.Count;
+            mesh.Positions.Add(bottomCenter); mesh.Positions.Add(b1); mesh.Positions.Add(b0);
+            mesh.TriangleIndices.Add(bottom); mesh.TriangleIndices.Add(bottom + 1); mesh.TriangleIndices.Add(bottom + 2);
+            var top = mesh.Positions.Count;
+            mesh.Positions.Add(topCenter); mesh.Positions.Add(t0); mesh.Positions.Add(t1);
+            mesh.TriangleIndices.Add(top); mesh.TriangleIndices.Add(top + 1); mesh.TriangleIndices.Add(top + 2);
+        }
+        var material = new DiffuseMaterial(new SolidColorBrush(color));
+        return new GeometryModel3D(mesh, material) { BackMaterial = material };
     }
 
     private static void AddToolpathRibbon(MeshGeometry3D mesh, Point3D start, Point3D end, double thickness)
@@ -567,11 +721,8 @@ public partial class MainWindow : Window
 
         var project = _activeProject;
         var paths = _lastToolpaths;
-        ToolpathSimulationResult result;
-        try
+        var options = new ToolpathSimulationOptions
         {
-            result = ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions
-            {
             RapidRate = rapidRate,
             MaximumInterpolationStep = 1,
             XLimits = x,
@@ -581,14 +732,18 @@ public partial class MainWindow : Window
             HolderDiameter = holderDiameter,
             HolderLength = holderLength,
             ToolStickout = stickout
-            });
+        };
+        ToolpathSimulationResult result;
+        try
+        {
+            result = ToolpathSimulator.Simulate(project, paths, options);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             SimVerificationText.Text = (_arabic ? "تعذر تنفيذ التحقق: " : "Verification could not run: ") + ex.Message;
             return;
         }
-        UpdateToolpathPreview(project, paths, result);
+        UpdateToolpathPreviewWithOptions(project, paths, result, options);
         SetStatus(result.Verification.HasErrors
             ? (_arabic ? "فشل تحقق المسار؛ تم حجب التشغيل ومعاينة G-code." : "Toolpath verification failed; playback and G-code preview are blocked.")
             : result.Verification.HasWarnings
@@ -690,6 +845,7 @@ public partial class MainWindow : Window
         var frame = simulation.Frames[_simulationFrameIndex];
         var p = frame.Position;
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
+        UpdateToolEnvelope(frame);
         SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         SimBackButton.IsEnabled = _simulationFrameIndex > 0;
         SimForwardButton.IsEnabled = _simulationFrameIndex < simulation.Frames.Count - 1;
