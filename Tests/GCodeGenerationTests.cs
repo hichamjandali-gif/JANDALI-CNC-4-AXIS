@@ -135,19 +135,36 @@ public sealed class GCodeGenerationTests
         Assert.True(GCodeValidator.Validate(result.Code, allowA: true).IsValid);
     }
 
+    [Theory]
+    [InlineData(true, "G2")]
+    [InlineData(false, "G3")]
+    public void ArcMetadataProducesClockwiseAndCounterclockwiseCommands(bool clockwise, string command)
+    {
+        var (project, op) = Fixture();
+        var path = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(10, 10, 10), 3000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(20, 10, 0), 600,
+                new ToolpathPosition(15, 10, 0), ArcClockwise: clockwise));
+        var result = GCodeGenerator.Generate(project, new[] { path }, Verify(project, path),
+            new GCodeGenerationOptions { EnableArcs = true });
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        Assert.Contains(command + " ", result.Code);
+        Assert.True(GCodeValidator.Validate(result.Code).IsValid);
+    }
+
     [Fact]
-    public void ArcMetadataProducesG2AndValidCenterRadius()
+    public void ArcMetadataFallsBackToLinearMotionWhenArcOutputIsDisabled()
     {
         var (project, op) = Fixture();
         var path = Path(op,
             new ToolpathMove(ToolpathMoveKind.Rapid, new(10, 10, 10), 3000),
             new ToolpathMove(ToolpathMoveKind.Cutting, new(20, 10, 0), 600,
                 new ToolpathPosition(15, 10, 0), ArcClockwise: true));
-        var result = GCodeGenerator.Generate(project, new[] { path }, Verify(project, path),
-            new GCodeGenerationOptions { EnableArcs = true });
+        var result = GCodeGenerator.Generate(project, new[] { path }, Verify(project, path));
         Assert.True(result.IsValid, string.Join("; ", result.Errors));
-        Assert.Contains("G2 ", result.Code);
-        Assert.True(GCodeValidator.Validate(result.Code).IsValid);
+        Assert.Contains("G1 X20 Y10 Z0 F600", result.Code);
+        Assert.DoesNotContain("G2 ", result.Code);
+        Assert.DoesNotContain("G3 ", result.Code);
     }
 
     [Fact]
