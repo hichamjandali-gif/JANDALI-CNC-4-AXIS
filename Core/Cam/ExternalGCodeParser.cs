@@ -95,7 +95,7 @@ public static class ExternalGCodeParser
                     AddError(lineNumber, "NON_FINITE", $"Word {letter} must contain a finite number.");
                     continue;
                 }
-                if (letter == 'N') continue;
+                if (letter is 'N' or 'O') continue;
                 if (letter == 'G') { gCodes.Add(value); continue; }
                 if (letter == 'M')
                 {
@@ -103,7 +103,7 @@ public static class ExternalGCodeParser
                     else mCodes.Add((int)value);
                     continue;
                 }
-                if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'K' or 'R' or 'F' or 'S' or 'A' or 'T')
+                if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'K' or 'R' or 'F' or 'S' or 'A' or 'T' or 'H')
                 {
                     if (!values.TryAdd(letter, value)) AddError(lineNumber, "DUPLICATE_WORD", $"Duplicate {letter} word.");
                     continue;
@@ -127,7 +127,7 @@ public static class ExternalGCodeParser
                 else if (Near(g, 90.1)) absoluteArcCenter = true;
                 else if (Near(g, 91.1)) absoluteArcCenter = false;
                 else if (Near(g, 94) || Near(g, 61) || Near(g, 64) ||
-                         Enumerable.Range(54, 6).Any(n => Near(g, n)) || Near(g, 40) || Near(g, 49))
+                         Enumerable.Range(54, 6).Any(n => Near(g, n)) || Near(g, 40) || Near(g, 43) || Near(g, 49))
                     warnings.Add($"G{g.ToString("0.###", CultureInfo.InvariantCulture)} is accepted as modal metadata only; work offsets/compensation are not applied in this preview.");
                 else
                     AddError(lineNumber, "UNSUPPORTED_G", $"G{g.ToString("0.###", CultureInfo.InvariantCulture)} is not supported; its semantics are not guessed.");
@@ -154,6 +154,7 @@ public static class ExternalGCodeParser
                 else if (m == 5) spindleOn = false;
                 else if (m is 7 or 8 or 9) warnings.Add("Coolant M-codes are retained as source text only; no coolant output exists.");
                 else if (m is 0 or 1) warnings.Add("Program pause M-code is retained as source text only in offline preview.");
+                else if (m == 6) warnings.Add("M6 tool change is not executed; tool selection remains an operator-managed manual action.");
                 else if (m is 2 or 30) ended = true;
                 else AddError(lineNumber, "UNSUPPORTED_M", $"M{m} is not supported by the offline preview parser.");
             }
