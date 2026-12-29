@@ -244,12 +244,15 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Push Run #240: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490130628) — Success.
 - PR Run #241: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490137681) — Success.
 - Both runs tested the same SHA; 127/127 tests passed, 0 compiler warnings and 0 errors. Windows x64 publish and JSON validation passed.
+- Follow-up toolpath-overlay integration commit c6a11e412fc7758d0d38d5617b93cba5eed34727 passed Push Run #249 and PR Run #250: 129/129 tests, Release build, Windows x64 publish, JSON validation and artifact upload all succeeded. Push artifact ID 18133619882; SHA-256 2b413d538482dfe9e7c268b491cded64f1d27ab492d2e609337a941c451f1cc7.
 - Push artifact ID `18130908143`, size 67,515,118 bytes, SHA-256 `bf614a703ebf89430d1918029fc573d8e73cfcbcb4aa3ddc1cce8f86be7a6629`.
 - Added Deep Carbon / Graphite / Cyan / Amber / Emerald / Crimson palette and custom Button ControlTemplate states.
 - MainWindow now has three-column command-center layout, simulated DRO / jog controls / per-axis zero, board profile, language switch, simulated E-STOP, central mode tabs, CAM and G-code entry panels.
 - Added native interactive WPF Viewport3D with illustrative stock and XYZ axes, mouse orbit and wheel zoom.
 - Added five UI contract tests for palette, button states, mode tabs/3D, RTL/LTR switching and legacy/safety contracts.
-- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. Current center/right tabs launch those windows; they are not yet embedded. The 3D model is illustrative, not bound to ProjectStock or actual toolpaths. DRO does not implement separate machine and G54 coordinate systems.
+- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. Current center/right tabs still launch those windows; they are not yet embedded.
+- The 3D viewport now binds to the active ProjectStock and overlays generated toolpath centerlines after Phase 11 simulation reports no Error findings. Rapid/retract, lead and cutting moves are color-coded; any Error finding blocks the overlay. Warnings remain visible. This is not a cutter/holder swept-volume or stock-removal simulation.
+- DRO does not implement separate machine and G54 coordinate systems.
 - Offline simulation/UI only; no serial, USB, LPT, controller, spindle, motor or machine transport.
 - Intermediate CI corrections are documented in the phase report; final Push/PR runs #240/#241 pass on the final tested SHA.
 
