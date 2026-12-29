@@ -37,6 +37,19 @@ public sealed class GCodeGenerationTests
             new ToolpathMove(ToolpathMoveKind.Retract, new(30, 20, 10, a), 180));
 
 
+
+    [Fact]
+    public void GeneratorRejectsProjectChangesAfterPhase11Verification()
+    {
+        var (project, op) = Fixture();
+        var path = SafePath(op);
+        var verified = Verify(project, path);
+        project.Stock!.Length = 200;
+        var result = GCodeGenerator.Generate(project, new[] { path }, verified);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("exact project configuration"));
+    }
+
     [Fact]
     public void GeneratorRejectsDifferentToolpathsThanTheVerifiedSnapshot()
     {

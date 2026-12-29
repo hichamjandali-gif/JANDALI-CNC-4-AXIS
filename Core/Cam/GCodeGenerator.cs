@@ -47,6 +47,8 @@ public static class GCodeGenerator
             return Invalid("A Phase 11 verification report is mandatory.");
         if (verification.Verification.HasErrors)
             return Invalid("G-code generation blocked: Phase 11 verification contains Error findings.");
+        if (!string.Equals(verification.VerifiedProjectFingerprint, ProjectFingerprint.Compute(project), StringComparison.Ordinal))
+            return Invalid("G-code generation blocked: the project is not the exact project configuration verified by Phase 11.");
         if (!string.Equals(verification.VerifiedToolpathFingerprint, ToolpathFingerprint.Compute(toolpaths), StringComparison.Ordinal))
             return Invalid("G-code generation blocked: the supplied toolpaths are not the exact toolpaths verified by Phase 11.");
         if (!verification.IsValid)

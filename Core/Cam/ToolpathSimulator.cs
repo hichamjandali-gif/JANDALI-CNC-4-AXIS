@@ -46,7 +46,7 @@ public sealed record ToolpathVerificationReport(IReadOnlyList<SimulationFinding>
 public sealed record ToolpathSimulationResult(IReadOnlyList<SimulationFrame> Frames,
     ToolpathVerificationReport Verification, double FeedDistance, double RapidDistance,
     double FeedTimeSeconds, double RapidTimeSeconds, double TotalTimeSeconds,
-    double RotaryTravelDegrees, string VerifiedToolpathFingerprint = "")
+    double RotaryTravelDegrees, string VerifiedToolpathFingerprint = "", string VerifiedProjectFingerprint = "")
 {
     public bool IsValid => Verification.IsSafeToReview;
 }
@@ -202,7 +202,7 @@ public static class ToolpathSimulator
 
         ToolpathSimulationResult Result() => new(frames, new ToolpathVerificationReport(findings),
             feedDistance, rapidDistance, feedTime, rapidTime, feedTime + rapidTime, rotary,
-            ToolpathFingerprint.Compute(toolpaths));
+            ToolpathFingerprint.Compute(toolpaths), ProjectFingerprint.Compute(project));
     }
 
     private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings, bool hasRotaryMoves)
@@ -351,6 +351,18 @@ public static class ToolpathFingerprint
     {
         if (toolpaths is null) return string.Empty;
         var payload = System.Text.Json.JsonSerializer.Serialize(toolpaths);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(payload)));
+    }
+}
+
+/// <summary>Stable identity for the project configuration that Phase 11 verified.</summary>
+public static class ProjectFingerprint
+{
+    public static string Compute(ProjectDocument? project)
+    {
+        if (project is null) return string.Empty;
+        var payload = System.Text.Json.JsonSerializer.Serialize(project);
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(payload)));
     }
