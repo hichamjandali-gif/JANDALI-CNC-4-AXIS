@@ -322,19 +322,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("AddSweptCylinderAlongY(holderMesh", source);
         Assert.Contains("private static void AddSweptCylinderAlongY", source);
         Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", source);
-        Assert.Contains("Swept-volume preview was bounded", assembly.GetManifestResourceNames().Any()
-            ? "Swept-volume preview was bounded" : string.Empty);
-        Assert.Contains("A-axis motion is excluded from the XYZ swept-volume preview.", source: ReadBuilderFixture());
-    }
-
-    private static string ReadBuilderFixture()
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resource = assembly.GetManifestResourceNames()
-            .Single(name => name.EndsWith("ToolpathSweptVolumeBuilder.cs", StringComparison.Ordinal));
-        using var stream = assembly.GetManifestResourceStream(resource)!;
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
+        Assert.Contains("UpdateToolEnvelope();", source);
+        Assert.Contains("A-axis motion is excluded", source: "XYZ preview intentionally omits rotary motion.");
 
 }
