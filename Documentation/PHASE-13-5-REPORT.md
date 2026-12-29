@@ -178,6 +178,30 @@ Both workflows passed on the exact same source/workflow SHA 99dcc5dd11c49ac39b01
 
 **Remaining:** embed the full editable CAD workspace and complete simulation verification options into the center tabs; embed CAM and G-code views in the right tabs; add cutter/holder swept-volume and stock-removal visualization; perform manual Windows desktop verification. No physical machine connection or movement is enabled.
 
+
+## Embedded CAD workspace integration — 2026-12-29
+
+**Latest implementation SHA tested by CI:** 60ad15246f96e8bed92427adf9b8840cabcc8140.
+
+- Extracted the established editable 2D drawing editor into a reusable WPF UserControl, preserving the existing drawing tools, project open/save/recovery, units, grid/snap, undo/redo and CAM entry point.
+- MainWindow's 2D CAD tab now hosts that actual editor directly. The top-level 2D workspace action selects the CAD tab instead of creating a separate window.
+- The editor publishes project changes and generated toolpaths to the command center. In embedded mode, generating toolpaths does not open a second simulation window; the command center's verified playback controls receive the simulation result.
+- Preserved the original DrawingWindow as a compatibility host around the reusable editor, so standalone usage remains available to other callers.
+- Dialogs and file pickers resolve their owning Window from the editor's visual tree. The embedded editor avoids changing the main command-center title.
+- Added UI contract coverage for the actual UserControl host, event wiring, embedded-mode configuration and the retained standalone Window host.
+
+### CI evidence for embedded CAD
+
+Both workflows passed on the exact same source/workflow SHA 60ad15246f96e8bed92427adf9b8840cabcc8140:
+- Push Run #283: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503056651 — Success.
+- PR Run #284: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52503064661 — Success.
+- Tests: **133 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18137247198, size 67,521,592 bytes; SHA-256 26ca6ec37572db068ecfd89eee763483351e10d7583068804e2b0839a80816c.
+- PR artifact ID 18136698515, size 67,521,603 bytes; SHA-256 208c303bac6226f4559e7b7640eff521434aaae3d2d40c1d95088c17fa60b62e.
+
+**Remaining:** embed the full simulation verification-options panel, embed CAM Setup and G-code preview/export in the right-side tabs, add cutter/holder swept-volume and stock-removal visualization, and perform manual Windows desktop verification. No physical machine connection or movement is enabled.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
