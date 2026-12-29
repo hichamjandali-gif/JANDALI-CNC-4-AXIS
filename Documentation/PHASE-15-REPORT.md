@@ -29,8 +29,8 @@
 ## Verification
 
 Both final Windows CI runs passed on the exact same source/test SHA `5ad3da57982545c43453c385c3dbe5258ee3e175`:
-- Push Run #464: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52558692738 — success.
-- Draft PR Run #465: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52558692739 — success.
+- Push Run #464: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52558851284 — success.
+- Draft PR Run #465: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52558855766 — success.
 - Full suite: **202 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 warnings, 0 errors**.
 - Restore, self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
