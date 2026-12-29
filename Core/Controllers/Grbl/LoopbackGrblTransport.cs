@@ -28,7 +28,7 @@ public sealed class LoopbackGrblTransport : IGrblTransport
         cancellationToken.ThrowIfCancellationRequested();
         _isOpen = false;
         while (_available.Wait(0)) { }
-        lock (_sync) _responses.Clear();
+        lock (_sync) { _responses.Clear(); _commandBuffer.Clear(); }
         return Task.CompletedTask;
     }
 
@@ -45,7 +45,14 @@ public sealed class LoopbackGrblTransport : IGrblTransport
                 case (byte)'~': Enqueue("<Idle|MPos:0.000,0.000,0.000|FS:0,0>"); break;
                 case 0x18: Enqueue("Grbl 1.1h ['$' for help]"); break;
                 case 0x0A:
+                    if (_commandBuffer.ToString().Trim().Equals("$H", StringComparison.OrdinalIgnoreCase))
+                        Enqueue("ok");
+                    _commandBuffer.Clear();
+                    break;
                 case 0x0D: break;
+                default:
+                    if (value is >= 0x20 and <= 0x7E) _commandBuffer.Append((char)value);
+                    break;
             }
         }
         return Task.CompletedTask;
