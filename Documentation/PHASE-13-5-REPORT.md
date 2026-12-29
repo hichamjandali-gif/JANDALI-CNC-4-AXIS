@@ -1,0 +1,116 @@
+# Phase 13.5 — Industrial Unified Command Center UI
+
+**Implementation status:** Industrial UI foundation implemented; full in-window CAD / simulation / live G-code integration remains outstanding. Do not treat this report as approval to begin Phase 14.  
+**Branch:** `phase-13-5-unified-industrial-ui`  
+**Exact base:** Phase 13 branch head `bf979c99483c5282c188d43bd023e6f7e456e2c4`  
+**Draft PR #10:** [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.  
+**Final tested source/workflow SHA:** `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`
+
+## 1. Industrial theme
+
+Updated `App.xaml` with the requested palette:
+- Deep Carbon `#0B0F19`
+- Slate Graphite `#151C2C`
+- Electric Cyan `#06B6D4`
+- Amber Gold `#F59E0B`
+- Emerald `#10B981`
+- Crimson `#DC2626`
+
+Replaced the implicit default WPF Button template with a custom rounded industrial template and Hover, Pressed, Disabled and keyboard-focus states. Added reusable Primary, Danger and PanelCard styles, and themed ComboBox / TextBox / Tab controls. The main status area uses an amber simulation LED and emerald readiness text; E-STOP is prominent crimson and remains software simulation only.
+
+## 2. Main command-center shell
+
+Rebuilt `Application/MainWindow.xaml` as a three-column command-center layout:
+- Top bar: application identity, Simulation-Only status, board-profile selector, 2D/.jcnc workspace entry, language toggle and simulated E-STOP.
+- Left: X/Y/Z/A digital readouts, per-axis simulated zero, Zero All, linear and rotary jog-step selection, XY jog pad, Z/A jog controls, simulated E-STOP reset and settings save.
+- Center: 2D CAD, Toolpath Simulation and 3D Isometric tabs.
+- Right: CAM and G-code workflow tabs.
+- Bottom: status and explicit hardware-disabled notice.
+
+The language toggle applies root RTL/LTR direction and updates the primary command-center labels and mode tabs in Arabic/English. The simulated DRO does not introduce a separate G54 work-offset model: it explicitly labels the values as simulated positions rather than claiming distinct machine and work coordinates.
+
+## 3. Native WPF 3D viewport
+
+Added a native WPF `Viewport3D` with:
+- A fixed illustrative stock block and colored XYZ orientation axes.
+- Mouse-drag orbit and mouse-wheel zoom.
+- No external 3D library.
+
+**Important boundary:** the block is an illustrative default model, not loaded from the current ProjectStock. Verified toolpath geometry, cutting animation and stock removal are not yet overlaid. This is a viewport interaction foundation, not a finished CAM 3D simulation.
+
+## 4. Legacy workflow preservation and integration boundary
+
+The established windows remain present and callable:
+- `DrawingWindow`
+- `CamSetupWindow`
+- `ToolpathSimulationWindow`
+- `GCodePreviewWindow`
+
+The new center tabs and right-side CAM/G-code panels currently act as launch/entry panels into those existing windows. The actual CAD canvas, simulation playback, CAM editor, processor selector, live G-code line synchronization and text export have **not** yet been embedded into the main window. The user must still open the dedicated workspace windows to use those existing functions.
+
+This is deliberately recorded as outstanding rather than represented as completed unified integration. The current top-level workspace button opens the established drawing/project workflow where .jcnc open/save is available; it does not yet provide separate one-click Open and Save actions in the command bar.
+
+## 5. Safety
+
+- Simulation state remains in-memory application state; per-axis zero and jog never address hardware.
+- Software E-STOP remains simulated and is not a physical emergency-stop circuit.
+- No serial, USB, LPT, controller transport, spindle, motor, machine command or physical movement code was added.
+- No machine profile was promoted to hardware-verified status.
+
+## 6. UI contract tests
+
+Added `Tests/IndustrialUiContractTests.cs` and embedded XAML/code-behind fixtures without copying XAML into the main project build tree. Five UI contract tests cover:
+1. Required industrial palette values.
+2. Button Hover / Pressed / Disabled template triggers.
+3. Three viewport tabs, 3D viewport and simulated per-axis zero controls.
+4. Arabic RTL / English LTR and mode-switching code contracts.
+5. Simulation-only warning and preservation of legacy windows.
+
+## 7. Final Windows CI evidence
+
+Both final runs tested the same source/workflow SHA: `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`.
+
+- Push Run #240: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490130628) — Success.
+- PR Run #241: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490137681) — Success.
+- Unit tests: **127 passed, 0 failed, 0 skipped**.
+- Release build: **0 compiler warnings, 0 errors**.
+- Self-contained Windows x64 publish: passed.
+- JSON configuration validation: passed.
+- Artifact upload: passed.
+
+### Windows x64 artifact
+
+- Name: `JANDALI-CNC-4-AXIS-Windows-x64`
+- Push artifact ID: `18130908143`
+- Size: `67,515,118` bytes
+- SHA-256: `bf614a703ebf89430d1918029fc573d8e73cfcbcb4aa3ddc1cce8f86be7a6629`
+- [Download from Push Run #240](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490130628/artifacts/18130908143)
+
+## 8. CI correction history
+
+Intermediate CI failures were investigated and corrected on this feature branch:
+- Early push/PR runs #227–#232 exposed code-behind references being committed before the new XAML names were present. The matching command-center XAML was then committed.
+- Runs #233–#235 exposed duplicate WPF Page compilation because linked XAML test fixtures were copied into the main project tree. Fixtures were changed to embedded resources.
+- Run #234 also exposed a palette test reading a XAML `Color` element as an attribute; the test was corrected to read element text.
+- Push Run #236 passed 126/126 tests after those corrections.
+- The language/mode contract test was then added, and the final runs #240/#241 passed 127/127 on the final tested SHA.
+
+## 9. Remaining acceptance work before Phase 13.5 can be closed
+
+The requested full unified experience is **not yet complete**:
+- Embed the real 2D CAD workspace into the center tab, including its existing tools and project open/save.
+- Embed the real toolpath simulation and playback controls in the center tab.
+- Bind the 3D stock model to actual ProjectStock and overlay the verified toolpath geometry.
+- Integrate CAM setup and live post-processor G-code preview/line synchronization/export into the right-side tabs.
+- Add true machine-coordinate vs G54 work-coordinate separation only when supported by a defined coordinate model; do not label identical simulated values as distinct offsets.
+- Complete manual Windows desktop visual/interaction verification of the full command center.
+
+Automated CI verifies compilation, publishing and tests; it does not prove that the WPF interface has been manually exercised on a Windows desktop.
+
+## 10. Repository state
+
+- Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`.
+- `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
+- Phase 14 Controller Abstraction has **not** started.
+- No physical CNC controller has been connected and no motor movement has been tested or enabled.

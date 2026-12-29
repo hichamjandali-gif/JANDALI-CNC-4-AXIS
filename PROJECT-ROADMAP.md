@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-29  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 11 — implementation in progress; automated Windows push CI is running after initial compile fixes.  
-**Active working branch:** `phase-11-toolpath-simulation`  
+**Current phase:** Phase 13.5 — unified industrial UI foundation implemented; in-window CAD/simulation/CAM/G-code integration remains outstanding.  
+**Active working branch:** `phase-13-5-unified-industrial-ui`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -233,7 +233,29 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 **Exit gate:** automated Windows Push and PR CI gates are met. WPF desktop runtime verification remains a separate manual pre-merge/release requirement.
 
-### Phase 14 — Controller abstraction and offline controller testing
+##### Phase 13.5 — Industrial unified command-center UI
+
+<badge color="warning">UI foundation and automated CI complete — full in-window integration still outstanding</badge>
+
+- Branch: `phase-13-5-unified-industrial-ui`, created directly from exact Phase 13 branch head `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
+- Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open and unmerged.
+- Final tested source/workflow SHA: `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`.
+- Push Run #240: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490130628) — Success.
+- PR Run #241: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52490137681) — Success.
+- Both runs tested the same SHA; 127/127 tests passed, 0 compiler warnings and 0 errors. Windows x64 publish and JSON validation passed.
+- Push artifact ID `18130908143`, size 67,515,118 bytes, SHA-256 `bf614a703ebf89430d1918029fc573d8e73cfcbcb4aa3ddc1cce8f86be7a6629`.
+- Added Deep Carbon / Graphite / Cyan / Amber / Emerald / Crimson palette and custom Button ControlTemplate states.
+- MainWindow now has three-column command-center layout, simulated DRO / jog controls / per-axis zero, board profile, language switch, simulated E-STOP, central mode tabs, CAM and G-code entry panels.
+- Added native interactive WPF Viewport3D with illustrative stock and XYZ axes, mouse orbit and wheel zoom.
+- Added five UI contract tests for palette, button states, mode tabs/3D, RTL/LTR switching and legacy/safety contracts.
+- Existing CAD, CAM, toolpath simulation and G-code windows are preserved. Current center/right tabs launch those windows; they are not yet embedded. The 3D model is illustrative, not bound to ProjectStock or actual toolpaths. DRO does not implement separate machine and G54 coordinate systems.
+- Offline simulation/UI only; no serial, USB, LPT, controller, spindle, motor or machine transport.
+- Intermediate CI corrections are documented in the phase report; final Push/PR runs #240/#241 pass on the final tested SHA.
+
+**Exit gate:** automated Windows CI is met, but Phase 13.5 remains open until the real CAD, simulation, CAM and live G-code workflows are integrated into the main window and manual Windows desktop verification is completed. Do not begin Phase 14 before the user reviews and closes Phase 13.5.
+
+# Phase 14 — Controller abstraction and offline controller testing
 
 - Create a controller interface separate from UI, CAM, and G-code generation.
 - Add a mock/offline controller for connection state, alarms, status, feed hold, reset, and cancellation tests.
@@ -324,8 +346,8 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 12 was explicitly approved by the user on 2026-12-29. Phase 13 implementation and automated Windows CI are complete on `phase-13-post-processors`, created from exact Phase 12 handover commit `f16ed2604cfe8af41cb7400c96afa707018cc44c`. Draft PR #9 targets `phase-12-gcode-generation`, remains open and unmerged. Final tested source/workflow SHA is `2a47a6321317e354b10d33fa40a130769125db3e`. Push Run #222 and PR Run #223 both succeeded on that same SHA; 122/122 tests passed with 0 compiler warnings and 0 errors. Windows x64 artifact ID: `18099304362`.
+**Current stop point:** Phase 13 was explicitly approved by the user. Phase 13.5 is being developed on `phase-13-5-unified-industrial-ui`, created from exact Phase 13 branch head `bf979c99483c5282c188d43bd023e6f7e456e2c4`. Draft PR #10 targets `phase-13-post-processors`, remains open and unmerged. Final tested source/workflow SHA is `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`. Push Run #240 and PR Run #241 both succeeded on that SHA; 127/127 tests passed with 0 compiler warnings and 0 errors. Windows x64 artifact ID: `18130908143`.
 
-**Next project action:** present Phase 13 for user review and await explicit closure approval before beginning Phase 14. Do not merge PR #9 or modify main without explicit user approval.
+**Next project action:** complete the outstanding full in-window integration (2D CAD, toolpath simulation, CAM setup, live G-code and verified 3D toolpath overlay), then perform manual Windows desktop verification. Present Phase 13.5 for user review and await explicit closure approval. Do not begin Phase 14 until Phase 13.5 is closed by the user. Do not merge PR #10 or modify `main` without explicit approval.
 
-**Still outstanding:** manual Windows desktop runtime verification of Phase 13 selector/live preview/A-axis opt-in/export and earlier Phase 5/6/drawing workspace checks remain separate pre-merge/release tasks. No physical CNC controller has been connected and no motor movement has been tested or enabled. Main remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
+**Still outstanding:** manual Windows desktop verification; actual CAD/simulation/CAM/G-code embedding in MainWindow; 3D model binding to ProjectStock and verified toolpaths; separate work-coordinate model. No physical CNC controller has been connected and no motor movement has been tested or enabled. Main remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
