@@ -284,8 +284,9 @@ Both workflows passed on the exact same branch head `c910cb51cdcf73d05ed8e1721de
 
 ### Remaining before Phase 13.5 closure
 
-1. Manual launch and interaction check of the WPF application on Windows 10/11: CAD edit/open/save, CAM Save/Cancel, toolpath generation/playback, G-code preview/export, Arabic/English direction, 3D orbit/zoom and stock/tool visualization.
-2. Resolve any runtime-only UI issues discovered during that desktop check.
-3. Review the final report and explicitly approve closure before any later phase begins.
+1. Implement true cutter/holder swept-volume visualization along the simulated tool motion. The current-frame cylinders are only a position marker; they do not show the full volume swept by the cutter/holder. Keep A-axis motion explicitly unsupported until its kinematics are defined.
+2. Manually launch and interact with the WPF application on Windows 10/11: CAD edit/open/save, CAM Save/Cancel, toolpath generation/playback, G-code preview/export, Arabic/English direction, 3D orbit/zoom and stock/tool visualization.
+3. Resolve any runtime-only UI issues discovered during that desktop check.
+4. Review the final report and explicitly approve closure before any later phase begins.
 
 No controller transport, spindle, motor, step pulses or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
