@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Xml.Linq;
 using Xunit;
 
@@ -5,8 +6,15 @@ namespace JandaliCnc4Axis.Tests;
 
 public sealed class IndustrialUiContractTests
 {
-    private static XDocument Load(string file) =>
-        XDocument.Load(Path.Combine(AppContext.BaseDirectory, "UiContract", file));
+    private static XDocument Load(string file)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract." + file, StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Missing embedded UI contract resource: {file}");
+        return XDocument.Load(stream);
+    }
 
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
