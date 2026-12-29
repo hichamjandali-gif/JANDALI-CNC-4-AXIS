@@ -295,7 +295,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 15 — GRBL integration (bench-first)
 
-<badge color="warning">Implementation in progress — Windows CI pending</badge>
+<badge color="success">Implementation and Windows CI complete — Runs #464 and #465</badge>
 
 - Branch: `phase-15-grbl-integration`, created from Phase 14 head `d123bcb4e2c198c63bfe229f10e228b7f0d5c82f`.
 - Report: [Documentation/PHASE-15-REPORT.md](Documentation/PHASE-15-REPORT.md).
@@ -304,9 +304,11 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Added real-time `?`, `!`, `~`, Ctrl-X operations and cancellable periodic status polling.
 - `$H` is available only as a loopback simulation; physical homing is blocked.
 - Standard GRBL 1.1h is X/Y/Z only. A is accepted only in an explicitly declared grblHAL/FluidNC profile with X/Y/Z/A axis order.
-- Added parser, profile, loopback and safety-gate tests. Final Windows CI is pending.
+- Added parser, profile, loopback and safety-gate tests.
+- Push Run #464 and Draft PR Run #465 both passed on exact source/test SHA `5ad3da57982545c43453c385c3dbe5258ee3e175`: **202 passed, 0 failed, 0 skipped**, Release build **0 warnings, 0 errors**, restore/publish/JSON validation/artifact upload all passed.
+- Push artifact `18160531924` (67,605,523 bytes); PR artifact `18161475236` (67,605,651 bytes).
 
-**Exit gate:** final Windows CI passes on latest source/test SHA; bench tests pass. No physical I/O or machine movement is enabled.
+**Exit gate:** implementation and automated Windows CI gates are met. User review/closure remains. No physical I/O or machine movement is enabled.
 
 ### Phase 16 — Physical safety architecture and machine bring-up
 
@@ -379,7 +381,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 15 — GRBL integration (bench-first). Active branch: `phase-15-grbl-integration`, based on Phase 14 head `d123bcb4e2c198c63bfe229f10e228b7f0d5c82f`. Phase 14 was explicitly closed by user approval on 2026-12-29. Phase 15 CI is pending.
+**Current stop point:** Phase 15 — GRBL integration (bench-first). Active branch: `phase-15-grbl-integration`. Latest verified source/test SHA: `5ad3da57982545c43453c385c3dbe5258ee3e175`. Phase 14 was explicitly closed by user approval on 2026-12-29. Phase 15 implementation and automated CI are complete; user review/closure remains.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
