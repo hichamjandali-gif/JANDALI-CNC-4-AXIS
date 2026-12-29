@@ -54,16 +54,19 @@ public sealed class IndustrialUiContractTests
     }
 
     [Fact]
-    public void MainCommandCenterDeclaresThreeViewportModesAndInteractive3D()
+    public void MainCommandCenterMakesMachineControlPrimaryWithGCodeAnd3D()
     {
         var document = Load("MainWindow.xaml");
         var names = document.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name"))
             .Where(name => name is not null).ToHashSet(StringComparer.Ordinal);
         Assert.Contains("ViewportModes", names);
-        Assert.Contains("CadModeTab", names);
         Assert.Contains("SimulationModeTab", names);
-        Assert.Contains("Viewport3DTab", names);
+        Assert.Contains("WizardsTab", names);
+        Assert.Contains("EmbeddedCadWorkspace", names);
+        Assert.Contains("LoadExternalGCodeButton", names);
+        Assert.Contains("ExternalGCodeLines", names);
         Assert.Contains("MachineViewport", names);
+        Assert.Contains("SelectedIndex=\"0\"", document.ToString());
         Assert.Contains("AxisZero_Click", document.ToString());
         Assert.Contains("Viewport3D_MouseWheel", document.ToString());
     }
@@ -78,11 +81,43 @@ public sealed class IndustrialUiContractTests
         using var reader = new StreamReader(stream);
         var source = reader.ReadToEnd();
         Assert.Contains("FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;", source);
-        Assert.Contains("CadModeTab.Header", source);
+        Assert.Contains("WizardsTab.Header", source);
         Assert.Contains("SimulationModeTab.Header", source);
-        Assert.Contains("Viewport3DTab.Header", source);
         Assert.Contains("ViewportModes_SelectionChanged", source);
     }
+
+    [Fact]
+    public void ExternalGCodeIsLoadedInThePrimaryMachineControlScreenAndWizardsAreOptional()
+    {
+        var document = Load("MainWindow.xaml");
+        var machineTab = document.Descendants().Single(element =>
+            (string?)element.Attribute(Xaml + "Name") == "SimulationModeTab");
+        Assert.Contains(machineTab.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name")),
+            name => name == "LoadExternalGCodeButton");
+        Assert.Contains(machineTab.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name")),
+            name => name == "ExternalGCodeLines");
+        Assert.Contains(machineTab.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name")),
+            name => name == "MachineViewport");
+        var wizardTab = document.Descendants().Single(element =>
+            (string?)element.Attribute(Xaml + "Name") == "WizardsTab");
+        Assert.Contains(wizardTab.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name")),
+            name => name == "EmbeddedCadWorkspace");
+        var mainSource = ReadMainWindowCode();
+        Assert.Contains("ExternalGCodeParser.Parse(source", mainSource);
+        Assert.Contains("RenderExternalGCodePreview(parsed)", mainSource);
+        Assert.Contains("ExternalGCodeLines_SelectionChanged", mainSource);
+    }
+
+    private static string ReadMainWindowCode()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
 
     [Fact]
     public void CommandCenterKeepsExplicitSimulationOnlyWarningAndLegacyWorkspaces()
@@ -235,7 +270,7 @@ public sealed class IndustrialUiContractTests
         var source = reader.ReadToEnd();
         Assert.Contains("EmbeddedCadWorkspace.EmbeddedMode = true;", source);
         Assert.Contains("EmbeddedCadWorkspace.OpenSimulationWindowOnGenerate = false;", source);
-        Assert.Contains("ViewportModes.SelectedItem = CadModeTab;", source);
+        Assert.Contains("ProcessTabs.SelectedItem = WizardsTab;", source);
     }
 
 
