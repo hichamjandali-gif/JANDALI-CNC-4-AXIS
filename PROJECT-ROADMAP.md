@@ -371,6 +371,7 @@ Latest verification:
 Remaining:
 1. Manual interactive verification on a Windows 10/11 desktop, especially WPF layout, dialogs, file operations, CAM Save/Cancel, simulation controls, G-code export and 3D rendering.
 2. Fix any runtime-only defects found in that test.
-3. Obtain the user's explicit review and closure of Phase 13.5.
+3. Implement and test true cutter/holder swept-volume visualization along simulated tool motion; do not describe the current-frame cylinder as a swept volume.
+4. Obtain the user's explicit review and closure of Phase 13.5.
 
 PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`. Phase 14 Controller Abstraction has not started. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
