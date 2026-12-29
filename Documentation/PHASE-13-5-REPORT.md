@@ -6,7 +6,7 @@
 - Phase 13 base branch: `phase-13-post-processors`
 - Phase 13 base commit: `bf979c99483c5282c188d43bd023e6f7e456e2c4`
 - Latest application-source SHA: `8c451e06555fc47862c2983e5974f4da94fd68a6` (modal-conflict and balanced-comment guards).  
-- Latest tested branch/workflow SHA: `3c0f125d634f850ef02db1c50223f3c78e095755`.
+- Latest tested branch/source-and-test SHA: `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
 - Draft PR #10: [phase 13.5 pull request](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.
 - `main` is unchanged.
 
@@ -95,7 +95,7 @@ Added `Tests/ExternalGCodeParserTests.cs` for:
 10. Conflicting spindle M3/M4/M5 commands in one block are rejected rather than applying source-order state silently.
 11. Unbalanced opening or closing parenthesis comments are rejected with a line-numbered diagnostic; semicolon comments are handled without interpreting parentheses after the semicolon.
 12. Existing nested-parenthesis comment support remains covered.
-13. Added a Windows STA-thread WPF startup smoke test that instantiates the application and main command-center window, then checks that the external G-code reader, 3D viewport, embedded CAD workspace, CAM setup and generated G-code preview controls are constructed.
+13. Added a Windows STA-thread WPF startup and interaction smoke test that instantiates the application and main command-center window, verifies the external G-code reader, 3D viewport, embedded CAD workspace, CAM setup and generated G-code preview controls, then exercises Arabic/English direction switching, feed override, simulated spindle start/stop and simulated E-STOP/reset event handlers.
 
 Updated `Tests/IndustrialUiContractTests.cs` to assert:
 - Machine control is the default/primary workspace.
@@ -113,18 +113,18 @@ The Windows workflow uses current Node 24-compatible actions:
 - `actions/setup-dotnet@v6.1.0`
 - `actions/upload-artifact@v7.0.2`
 
-The latest branch/workflow head `3c0f125d634f850ef02db1c50223f3c78e095755` was tested by both:
-- Push Run #435: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551937333) — Success.
-- PR Run #436: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551954997) — Success.
+The latest application-source and UI-test changes were validated on the same SHA, `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`:
+- Push Run #439: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52552712995) — Success.
+- PR Run #440: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52552723743) — Success.
 - Unit tests: **166 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 compiler warnings, 0 errors**.
 - Self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
-- Push artifact ID `18157468045`, 67,567,052 bytes.
-- PR artifact ID `18156763656`, 67,567,036 bytes.
+- Push artifact ID `18156374209`, 67,566,997 bytes.
+- PR artifact ID `18158615585`, 67,567,107 bytes.
 
-A Windows STA-thread WPF startup smoke test now constructs the App and main command-center window and verifies that the primary external G-code, 3D viewport, CAD, CAM and generated G-code controls are present. This is stronger than static XAML inspection, but it is **not** a manual interactive desktop acceptance test: it does not prove mouse/keyboard interaction, rendering quality, playback behavior or operation on a user's Windows 10/11 machine.
+The Windows STA-thread WPF smoke test now exercises event handlers for language direction switching, feed override changes, simulation-only spindle start/stop, and simulated E-STOP/reset, in addition to constructing the primary command center and embedded controls. It does not replace manual interactive desktop acceptance: it does not verify physical screen rendering quality, actual mouse/keyboard input, long-running playback or behavior on the user's own Windows 10/11 machine.
 
-The initial attempt to enable WPF references for this test exposed missing `System.IO` global imports in the test project. The explicit global using was added; the final Push/PR runs above pass. Earlier 165-test runs #428/#429 remain historical evidence before the WPF smoke test.
+The preceding runs #435/#436 validated the initial WPF construction smoke test. The latest #439/#440 runs include the added event-handler assertions.
 
 ## 7. Remaining acceptance gate
 
