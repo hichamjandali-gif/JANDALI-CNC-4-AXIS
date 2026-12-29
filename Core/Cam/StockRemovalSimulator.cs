@@ -178,11 +178,11 @@ public static class StockRemovalSimulator
             var dx = end.X - start.X;
             var dy = end.Y - start.Y;
             var dz = end.Z - start.Z;
-            var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            var count = Math.Max(1, (int)Math.Ceiling(distance / step));
-            return Enumerable.Range(0, count + 1).Select(i =>
+            var linearDistance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            var linearCount = Math.Max(1, (int)Math.Ceiling(linearDistance / step));
+            return Enumerable.Range(0, linearCount + 1).Select(i =>
             {
-                var t = (double)i / count;
+                var t = (double)i / linearCount;
                 return new ToolpathPosition(start.X + dx * t, start.Y + dy * t,
                     start.Z + dz * t, 0);
             }).ToArray();
@@ -213,11 +213,11 @@ public static class StockRemovalSimulator
         }
         var arcLength = Math.Abs(sweep) * r0;
         var dzTotal = end.Z - start.Z;
-        var distance = Math.Sqrt(arcLength * arcLength + dzTotal * dzTotal);
-        var count = Math.Max(1, (int)Math.Ceiling(distance / step));
-        return Enumerable.Range(0, count + 1).Select(i =>
+        var arcDistance = Math.Sqrt(arcLength * arcLength + dzTotal * dzTotal);
+        var arcCount = Math.Max(1, (int)Math.Ceiling(arcDistance / step));
+        return Enumerable.Range(0, arcCount + 1).Select(i =>
         {
-            var t = (double)i / count;
+            var t = (double)i / arcCount;
             var angle = startAngle + sweep * t;
             return new ToolpathPosition(arcCenter.X + Math.Cos(angle) * r0,
                 arcCenter.Y + Math.Sin(angle) * r0, start.Z + dzTotal * t, 0);
