@@ -611,7 +611,7 @@ public partial class DrawingWorkspaceControl : UserControl
     {
         var baseTitle = _arabic ? "جندالي — مساحة الرسم ثنائية الأبعاد" : "JANDALI — 2D Drawing";
         var fileName = string.IsNullOrWhiteSpace(_currentProjectPath) ? (_arabic ? "مشروع جديد" : "Untitled") : System.IO.Path.GetFileName(_currentProjectPath);
-        if (!EmbeddedMode && HostWindow is Window host)
+        if (!EmbeddedMode && Window.GetWindow(this) is Window host)
             host.Title = $"{baseTitle} — {fileName}{(_isDirty ? " *" : string.Empty)}";
     }
 

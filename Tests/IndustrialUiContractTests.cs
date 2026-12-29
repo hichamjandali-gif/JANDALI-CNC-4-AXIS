@@ -182,7 +182,7 @@ public sealed class IndustrialUiContractTests
     {
         var assembly = Assembly.GetExecutingAssembly();
         var drawingResource = assembly.GetManifestResourceNames()
-            .Single(name => name.EndsWith("UiContract.DrawingWindow.xaml.cs", StringComparison.Ordinal));
+            .Single(name => name.EndsWith("UiContract.DrawingWorkspaceControl.xaml.cs", StringComparison.Ordinal));
         using var stream = assembly.GetManifestResourceStream(drawingResource)!;
         using var reader = new StreamReader(stream);
         var source = reader.ReadToEnd();
