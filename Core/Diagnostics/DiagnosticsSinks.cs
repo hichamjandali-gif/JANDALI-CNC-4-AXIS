@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace JandaliCnc4Axis.Core.Diagnostics;
 
@@ -14,9 +15,17 @@ public interface IDiagnosticsSink
 
 public sealed class JsonLineDiagnosticsSink : IDiagnosticsSink, IDisposable
 {
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
     private readonly object _sync = new();
     private readonly StreamWriter _writer;
     private bool _disposed;
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions();
+        options.Converters.Add(new JsonStringEnumConverter());
+        return options;
+    }
 
     public JsonLineDiagnosticsSink(string filePath)
     {
@@ -33,7 +42,7 @@ public sealed class JsonLineDiagnosticsSink : IDiagnosticsSink, IDisposable
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            _writer.WriteLine(JsonSerializer.Serialize(diagnosticEvent));
+            _writer.WriteLine(JsonSerializer.Serialize(diagnosticEvent, JsonOptions));
         }
     }
 
