@@ -117,12 +117,12 @@
       <cam:CamSetupControl x:Name="EmbeddedCamSetup" Grid.Row="1"/>
      </Grid>
     </TabItem>
-     <TabItem Header="G-CODE"><StackPanel Margin="8" VerticalAlignment="Top">
-      <TextBlock Text="POST-PROCESSOR PREVIEW" Foreground="{StaticResource AmberBrush}" FontWeight="Bold" FontSize="16"/>
-      <TextBlock x:Name="GCodeProcessorsText" Text="Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8"/>
-      <TextBlock x:Name="GCodeInfoText" Text="Final code is available only after toolpath generation and Phase 11 verification." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4"/>
-      <Button x:Name="OpenGCodeButton" Content="OPEN G-CODE GENERATION WORKFLOW" Click="GCodePreviewButton_Click" Style="{StaticResource PrimaryButton}"/>
-      <TextBlock x:Name="GCodeSafetyText" Text="Offline text preview/export only. No controller transport." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" Margin="4,8"/></StackPanel></TabItem>
+     <TabItem x:Name="GCodeTab" Header="G-CODE">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Button x:Name="OpenGCodeButton" Grid.Row="0" Content="REFRESH VERIFIED G-CODE PREVIEW" Click="GCodePreviewButton_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="8"/>
+      <drawing:GCodePreviewControl x:Name="EmbeddedGCodePreview" Grid.Row="1"/>
+     </Grid>
+    </TabItem>
     </TabControl></Grid></Border>
   </Grid>
   <Border Grid.Row="2" Style="{StaticResource PanelCard}" Padding="7" Margin="0,8,0,0"><DockPanel>

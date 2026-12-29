@@ -174,7 +174,8 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("_activeProject.Operations = _camWorkingCopy.Operations;", main);
         Assert.Contains("EmbeddedCadWorkspace.NotifyExternalProjectChanged();", main);
         Assert.Contains("_lastVerification.Verification.HasErrors", main);
-        Assert.Contains("new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(", main);
+        Assert.Contains("EmbeddedGCodePreview.BindProgram(", main);
+        Assert.Contains("EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);", main);
         Assert.Contains("public void NotifyExternalProjectChanged()", drawing);
     }
 
@@ -282,6 +283,28 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("public event Action? CancelRequested;", source);
         Assert.Contains("SaveRequested?.Invoke();", source);
         Assert.Contains("CancelRequested?.Invoke();", source);
+    }
+
+
+    [Fact]
+    public void CommandCenterEmbedsVerifiedGCodePreviewAndExportControl()
+    {
+        var mainXaml = Load("MainWindow.xaml");
+        Assert.Contains(mainXaml.Descendants(), element => element.Name.LocalName == "GCodePreviewControl" &&
+            (string?)element.Attribute(Xaml + "Name") == "EmbeddedGCodePreview");
+        var editor = Load("GCodePreviewControl.xaml");
+        Assert.Equal("UserControl", editor.Root!.Name.LocalName);
+
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.GCodePreviewControl.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("GCodeValidator.Validate(_output.Code, BuildOptions().EnableA)", source);
+        Assert.Contains("new SaveFileDialog", source);
+        Assert.Contains("Only .nc and .gcode extensions are allowed.", source);
+        Assert.Contains("public void SyncToFrame(Guid? operationId, int segmentIndex)", source);
     }
 
 }

@@ -78,6 +78,8 @@ public partial class MainWindow : Window
         EmbeddedCamSetup.CancelRequested += EmbeddedCamSetup_CancelRequested;
         _camWorkingCopy = CreateProjectWorkingCopy(_activeProject!);
         EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
+        EmbeddedGCodePreview.SetLanguage(_arabic);
+        EmbeddedGCodePreview.Clear();
         UpdateDro();
 
         if (!_settingsLoaded)
@@ -319,6 +321,7 @@ public partial class MainWindow : Window
         _activeProject = project;
         _lastToolpaths = null;
         _lastVerification = null;
+        EmbeddedGCodePreview.Clear();
         _activeSimulation = null;
         _simulationTimer.Stop();
         _simulationFrameIndex = 0;
@@ -382,6 +385,7 @@ public partial class MainWindow : Window
         SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         UpdateVerificationSummary(verification);
+        EmbeddedGCodePreview.BindProgram(project, toolpaths, verification, BuildGCodeOptions(project), _arabic, SelectSimulationMove);
         if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
         else SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق" : "Playback blocked by verification errors";
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
@@ -683,7 +687,9 @@ public partial class MainWindow : Window
             SimProgressSlider.Value = _simulationFrameIndex;
             _changingSimulationSlider = false;
         }
-        var p = simulation.Frames[_simulationFrameIndex].Position;
+        var frame = simulation.Frames[_simulationFrameIndex];
+        var p = frame.Position;
+        EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         SimBackButton.IsEnabled = _simulationFrameIndex > 0;
         SimForwardButton.IsEnabled = _simulationFrameIndex < simulation.Frames.Count - 1;
@@ -741,6 +747,31 @@ public partial class MainWindow : Window
         SetStatus(_arabic ? "أُلغيت تعديلات CAM غير المحفوظة." : "Uncommitted CAM edits were discarded.");
     }
 
+    private static GCodeGenerationOptions BuildGCodeOptions(ProjectDocument project) => new()
+    {
+        UseInches = string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase),
+        EnableA = false,
+        ExplicitAAngleDegrees = null,
+        WorkCoordinateSystem = "G54",
+        EnableArcs = true,
+        SafeZ = null,
+        ProgramName = "JANDALI"
+    };
+
+    private void SelectSimulationMove(Guid? operationId, int? segmentIndex)
+    {
+        if (_activeSimulation is null || !segmentIndex.HasValue) return;
+        for (var i = 0; i < _activeSimulation.Frames.Count; i++)
+        {
+            var frame = _activeSimulation.Frames[i];
+            if (frame.OperationId == operationId && frame.SegmentIndex == segmentIndex.Value)
+            {
+                SetSimulationFrame(i);
+                return;
+            }
+        }
+    }
+
     private void GCodePreviewButton_Click(object sender, RoutedEventArgs e)
     {
         if (_activeProject is null || _lastToolpaths is null || _lastVerification is null)
@@ -758,19 +789,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        var options = new GCodeGenerationOptions
-        {
-            UseInches = string.Equals(_activeProject.Units, "inch", StringComparison.OrdinalIgnoreCase),
-            EnableA = false,
-            ExplicitAAngleDegrees = null,
-            WorkCoordinateSystem = "G54",
-            EnableArcs = true,
-            SafeZ = null,
-            ProgramName = "JANDALI"
-        };
-        var preview = new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(
-            _activeProject, _lastToolpaths, _lastVerification, options, _arabic) { Owner = this };
-        preview.Show();
+        EmbeddedGCodePreview.BindProgram(_activeProject, _lastToolpaths, _lastVerification,
+            BuildGCodeOptions(_activeProject), _arabic, SelectSimulationMove);
+        ProcessTabs.SelectedItem = GCodeTab;
     }
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
@@ -958,12 +979,9 @@ public partial class MainWindow : Window
         CamTab.Header = _arabic ? "إعداد CAM" : "CAM";
         ReloadCamButton.Content = _arabic ? "إعادة تحميل CAM من المشروع (إلغاء التعديلات)" : "RELOAD CAM FROM PROJECT (DISCARD UNSAVED EDITS)";
         EmbeddedCamSetup.SetLanguage(_arabic);
-        GCodeProcessorsText.Text = "Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0";
-        GCodeInfoText.Text = _arabic ? "يتاح الكود بعد توليد المسارات واجتياز تحقق المرحلة 11." :
-            "Final code is available only after toolpath generation and Phase 11 verification.";
-        OpenGCodeButton.Content = _arabic ? "فتح سير عمل توليد G-code" : "OPEN G-CODE GENERATION WORKFLOW";
-        GCodeSafetyText.Text = _arabic ? "معاينة وتصدير ملف نصي دون اتصال فقط. لا يوجد اتصال بالمتحكم." :
-            "Offline text preview/export only. No controller transport.";
+        GCodeTab.Header = _arabic ? "برنامج G-code" : "G-CODE";
+        OpenGCodeButton.Content = _arabic ? "تحديث معاينة G-code المتحقق منها" : "REFRESH VERIFIED G-CODE PREVIEW";
+        EmbeddedGCodePreview.SetLanguage(_arabic);
         StatusHeading.Text = _arabic ? "الحالة" : "STATUS";
         SafetyNote.Text = _arabic ? "لا يوجد اتصال عتادي أو إرسال نبضات للمحركات في هذه النسخة." :
             "No hardware connection or motor pulses are possible in this build.";
