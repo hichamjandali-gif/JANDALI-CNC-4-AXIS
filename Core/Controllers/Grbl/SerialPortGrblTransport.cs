@@ -73,8 +73,9 @@ public sealed class SerialPortGrblTransport : IGrblTransport
     public Task<string?> ReadLineAsync(CancellationToken cancellationToken = default)
     {
         if (!Phase15PhysicalIoEnabled) throw new InvalidOperationException("Physical serial reads are hard-disabled until Phase 16.");
-        if (_port?.IsOpen != true) throw new InvalidOperationException("Serial port is not open.");
-        return Task.Run(() => _port.ReadLine(), cancellationToken);
+        var port = _port;
+        if (port?.IsOpen != true) throw new InvalidOperationException("Serial port is not open.");
+        return Task.Run(() => port.ReadLine(), cancellationToken);
     }
 
     public ValueTask DisposeAsync()
