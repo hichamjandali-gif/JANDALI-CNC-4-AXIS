@@ -291,7 +291,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Both runs: **181 passed, 0 failed, 0 skipped**; Release build **0 warnings, 0 errors**; restore, Windows x64 publish, JSON validation and artifact upload passed.
 - Push artifact ID `18159031952` (67,576,489 bytes); PR artifact ID `18159387724` (67,576,518 bytes).
 
-**Exit gate:** automated implementation and Windows CI gates are met. User review remains. Offline mock success is not hardware verification.
+**Exit gate:** implementation and Windows CI gates were met; user explicitly approved Phase 14 closure on 2026-12-29. Offline mock success is not hardware verification.
 
 ### Phase 15 — GRBL integration (bench-first)
 
