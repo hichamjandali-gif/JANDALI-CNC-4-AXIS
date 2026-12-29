@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
     private bool _syncingExternalLine;
+    private bool _simulatedSpindleOn;
     private int _simulationFrameIndex;
     private bool _changingSimulationSlider;
     private readonly DispatcherTimer _simulationTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -773,6 +774,44 @@ public partial class MainWindow : Window
         EmbeddedCadWorkspace.Focus();
     }
 
+    private void SpindleStartSimulation_Click(object sender, RoutedEventArgs e)
+    {
+        _simulatedSpindleOn = true;
+        UpdateSpindleFeedUi();
+        SetStatus(_arabic ? "المغزل الافتراضي يعمل في المحاكاة فقط." : "Simulated spindle state set to ON; no hardware command was sent.");
+    }
+
+    private void SpindleStopSimulation_Click(object sender, RoutedEventArgs e)
+    {
+        _simulatedSpindleOn = false;
+        UpdateSpindleFeedUi();
+        SetStatus(_arabic ? "المغزل الافتراضي متوقف في المحاكاة فقط." : "Simulated spindle state set to OFF; no hardware command was sent.");
+    }
+
+    private void FeedOverride_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (IsInitialized) UpdateSpindleFeedUi();
+    }
+
+    private void SpindleOverride_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (IsInitialized) UpdateSpindleFeedUi();
+    }
+
+    private void UpdateSpindleFeedUi()
+    {
+        if (SpindleStateText is null) return;
+        SpindleStateText.Text = _arabic
+            ? $"حالة المغزل الافتراضية: {(_simulatedSpindleOn ? "يعمل" : "متوقف")}"
+            : $"Simulated spindle: {(_simulatedSpindleOn ? "ON" : "OFF")}";
+        FeedOverrideLabel.Text = _arabic
+            ? $"تجاوز سرعة التغذية: {FeedOverrideSlider.Value:0}%"
+            : $"Feed override: {FeedOverrideSlider.Value:0}%";
+        SpindleOverrideLabel.Text = _arabic
+            ? $"تجاوز سرعة المغزل: {SpindleOverrideSlider.Value:0}%"
+            : $"Spindle override: {SpindleOverrideSlider.Value:0}%";
+    }
+
     private void LoadExternalGCode_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
@@ -1092,8 +1131,9 @@ public partial class MainWindow : Window
                 _syncingExternalLine = false;
             }
             var externalMove = _externalProgram.Moves.FirstOrDefault(move => move.SourceLine == frame.SegmentIndex);
-            var feedText = externalMove is { FeedRate: > 0 } ? $"F {externalMove.FeedRate:0.###} mm/min" : "F —";
-            var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm:0} rpm" : "S —";
+            var feedText = externalMove is { FeedRate: > 0 } ? $"F {externalMove.FeedRate * FeedOverrideSlider.Value / 100:0.###} mm/min" : "F —";
+            var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm * SpindleOverrideSlider.Value / 100:0} rpm" : "S —";
+            if (externalMove is not null) { _simulatedSpindleOn = externalMove.SpindleOn; UpdateSpindleFeedUi(); }
             SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         }
         else
@@ -1365,6 +1405,10 @@ public partial class MainWindow : Window
         OpenSimulationWorkflowButton.Content = _arabic ? "فتح أدوات CAD/CAM" : "OPEN WIZARDS / CAD-CAM";
         LoadExternalGCodeButton.Content = _arabic ? "تحميل G-code خارجي" : "LOAD EXTERNAL G-CODE";
         ExternalGCodeFileText.Text = _externalProgram?.SourceName ?? (_arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded");
+        SpindleFeedHeading.Text = _arabic ? "المغزل وسرعة التغذية — محاكاة فقط" : "SPINDLE / FEED OVERRIDE — SIMULATION";
+        SpindleStartButton.Content = _arabic ? "تشغيل M3 (محاكاة)" : "M3 / START (SIM)";
+        SpindleStopButton.Content = _arabic ? "إيقاف M5 (محاكاة)" : "M5 / STOP (SIM)";
+        UpdateSpindleFeedUi();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
