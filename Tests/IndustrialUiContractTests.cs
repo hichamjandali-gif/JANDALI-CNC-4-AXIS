@@ -255,7 +255,7 @@ public sealed class IndustrialUiContractTests
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         var source = reader.ReadToEnd();
-        Assert.Contains("ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions", source);
+        Assert.Contains("ToolpathSimulator.Simulate(project, paths, options)", source);
         Assert.Contains("private static bool TrySimulationLimits", source);
         Assert.Contains("private void UpdateVerificationSummary", source);
         Assert.Contains("result.Verification.HasErrors", source);
