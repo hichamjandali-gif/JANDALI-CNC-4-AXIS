@@ -154,6 +154,30 @@ Both workflows passed on source/workflow SHA c15c03f4ea64629b0237ec77b2e65bf6266
 
 **Remaining limitation:** CAD editing, playback/scrubbing, CAM editing and G-code preview are still dedicated windows launched from the command center rather than fully embedded in its center/right panels. Full embedded view integration, cutter/holder swept-volume and stock-removal visualization, and manual Windows desktop verification remain open. No machine connection or movement is enabled.
 
+
+## Embedded simulation playback update — 2026-12-29
+
+**Latest implementation commit tested by CI:** 99dcc5dd11c49ac39b01a9edc0297193fbc9c696.
+
+- The center command viewport's TOOLPATH SIM tab now contains playback controls: Play/Pause, Step Back, Step Forward, progress scrubber and live X/Y/Z/A frame coordinates.
+- Playback consumes the exact Phase 11 ToolpathSimulationResult delivered with generated toolpaths. It does not independently reinterpret or regenerate toolpath geometry.
+- Playback is enabled only when the supplied simulation result has no Error findings and contains frames. If errors are present, playback is blocked and the user is told why.
+- Editing the project clears the active simulation and resets the controls, so stale frames cannot be played against changed geometry.
+- Controls and status labels are localized in Arabic and English.
+- The previous dedicated simulation window remains available from the established drawing workflow; this change adds an embedded playback surface without yet migrating the full verification-options UI into the command center.
+
+### CI evidence for embedded playback
+
+Both workflows passed on the exact same source/workflow SHA 99dcc5dd11c49ac39b01a9edc0297193fbc9c696:
+- Push Run #261: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52501612147 — Success.
+- PR Run #262: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52501618898 — Success.
+- Tests: **132 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18136990520, size 67,521,594 bytes; SHA-256 c3a8879d2f097b0c946d56795d54cdfb68ccef6e4ee9305f899576beab01387b.
+- PR artifact ID 18136955595, size 67,521,699 bytes; SHA-256 d376ae8fbcefc216ba7f869a3042adb8de1112f4203b9f8269b98d1dd64684a3.
+
+**Remaining:** embed the full editable CAD workspace and complete simulation verification options into the center tabs; embed CAM and G-code views in the right tabs; add cutter/holder swept-volume and stock-removal visualization; perform manual Windows desktop verification. No physical machine connection or movement is enabled.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
