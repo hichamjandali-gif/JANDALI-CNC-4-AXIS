@@ -1,6 +1,6 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-29 (latest verified checkpoint: Push #401 / PR #402)  
+**Last updated:** 2026-12-29 (latest verified checkpoint: Push #409 / PR #410)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Current phase:** Phase 13.5 — machine-control-first workflow, external G-code preview, optional CAD/CAM Wizards, and sampled cutter/holder swept-volume preview implemented; manual Windows desktop verification and user review remain.  
 **Active working branch:** `phase-13-5-unified-industrial-ui`  
@@ -240,7 +240,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Branch: `phase-13-5-unified-industrial-ui`, based on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
 - Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open, Draft, unmerged.
-- Latest tested source SHA: `7e8212d9442abf6f710025d550d712eeff544c21`.
+- Latest tested source SHA: `8e36cfc0f94dacf6017876071355be2433366eee`.
 - Main screen defaults to MACHINE CONTROL: DRO/Jog on the left; G-code source-line reader and 3D viewport together in the center; CAM, generated G-code and WIZARDS / CAD-CAM tabs on the right.
 - CAD/CAM is optional and is no longer required to import or preview externally generated G-code.
 - File picker accepts `.nc`, `.tap`, `.gcode`, `.ngc`, `.cnc`, `.txt`, and an All files choice; parser input is limited to 20 MB.
@@ -252,11 +252,11 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Added external parser and machine-control UI tests; existing six swept-volume tests remain. Simulated spindle M3/M5 buttons and feed/spindle override sliders are UI-only.
 - Existing embedded CAD, CAM Save/Cancel, generated toolpaths, Phase 11 verification, post-processors and generated G-code preview/export remain in the optional workflows.
 - Cutter/holder swept preview remains a piecewise-sampled cylindrical envelope based on Phase 11 frames; 3,000-interval bound, error blocking and A-axis exclusion remain. It is not a Boolean-unioned solid or physical collision certification.
-- Push Run #401: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541578683 — Success.
-- PR Run #402: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541586932 — Success.
+- Push Run #409: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795 — Success.
+- PR Run #410: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542455990 — Success.
 - Both tested the exact same SHA; **158/158 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18153616258`, size 67,559,561 bytes; SHA-256 `54a26766ecaaa347d96d5db71b4705f97495e72466640ebf6c5a6e06915e0ae8`.
-- PR artifact ID `18151144776`, size 67,559,585 bytes; SHA-256 `326388d616c78c55c0d2aa9f72ae0e917c71b7a1a4dfb86258bba0f1f3b4b3f4`.
+- Push artifact ID `18153523066`, size 67,559,806 bytes; SHA-256 `28563d879b64b149dd40ac52cdb9f5fff1a5040577aa9e1e3d619a46bccae95c`.
+- PR artifact ID `18154510684`, size 67,559,930 bytes; SHA-256 `b443345ddee295876821d78e7fdbcb64b6847c1103e11d2822148fb1f35d25ad`.
 - Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior.
 - No serial, USB, LPT, controller transport, step-pulse or physical machine movement is enabled. Spindle/coolant and override controls are simulation-only.
 
@@ -366,7 +366,7 @@ Implemented:
 - Existing generated toolpath simulation, internal post-processors, G-code preview/export and Phase 13.5 swept cutter/holder preview remain available.
 
 Latest verification:
-- Push Run #401 and PR Run #402 both passed on SHA `7e8212d9442abf6f710025d550d712eeff544c21`.
+- Push Run #409 and PR Run #410 both passed on SHA `8e36cfc0f94dacf6017876071355be2433366eee`.
 - 158/158 tests passed, 0 failed, 0 skipped in both.
 - Release build: 0 compiler warnings, 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed.
 - Push artifact ID `18153616258`; SHA-256 `54a26766ecaaa347d96d5db71b4705f97495e72466640ebf6c5a6e06915e0ae8`.
