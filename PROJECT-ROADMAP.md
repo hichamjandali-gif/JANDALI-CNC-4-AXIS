@@ -157,7 +157,7 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ### Phase 11 — Toolpath simulation, swept-volume verification and collision safety
 
-<badge color="success">Implementation and automated CI complete — Runs #184 and #185</badge>
+<badge color="success">Implementation and automated CI complete — User approved closure 2026-12-29; Runs #184 and #185</badge>
 
 - Branch: `phase-11-toolpath-simulation`, created directly from exact Phase 10 handover commit `796654c92d46425871d7c395c52ffe4a61b3101f`.
 - Final tested source/workflow head: `c429d5801c52b9a5246e321c6e9de56ba042cd3e`.
@@ -179,15 +179,33 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 **Exit gate:** automated implementation and CI gates met. Manual Windows desktop runtime verification remains a separate pre-merge/release requirement. User review is next.
 
-### Phase 12 — G-code generation and validation
+### Phase 12 — G-code generation, validation and line-by-line preview
 
-- Generate G-code from verified toolpaths.
-- Support X/Y/Z/A semantics, units, work offsets, arcs where supported, safe retracts, and spindle commands as postprocessor capabilities permit.
-- Validate numeric ranges, unsupported commands, axis availability, and output structure.
-- Provide code preview and line-by-line mapping to the toolpath.
-- Do not send code to a controller in this phase.
+<badge color="success">Implementation and automated Windows CI complete — Runs #201 and #202</badge>
 
-**Exit gate:** G-code passes parser/validation tests and matches the simulated toolpath.
+- Branch: phase-12-gcode-generation, created from approved Phase 11 head cf80d21df386735e0649a332e58f8c7c7643ce7f.
+- Report: [Documentation/PHASE-12-REPORT.md](Documentation/PHASE-12-REPORT.md).
+- Draft PR #8: [phase-12-gcode-generation → phase-11-toolpath-simulation](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/8), open and unmerged.
+- Final tested source/workflow SHA: c64b757c7e4c374dbed3175c5ae50ea7ca0dc03c.
+- Added a deterministic pure-core offline generator with G20/G21, G17, G90, G54–G59, G0/G1, M3/M5 with explicit RPM, M30, per-operation comments and explicit manual-tool-selection comments.
+- Safe Z is emitted as the absolute coordinate WorkOriginZ + SafeHeight; project unit selection must match G20/G21. No critical coordinate or tool value is inferred.
+- A-axis words are emitted only when an explicit indexed angle is enabled and matches the verified moves. Three-axis output rejects any A word. Continuous rotary motion is not supported.
+- Optional G2/G3 output uses explicit arc-center metadata and incremental I/J offsets. Phase 10 profile circles/arcs and circular pocket rings now retain arc metadata. If arc output is disabled, moves are emitted as G1.
+- Phase 11 simulation now follows arc geometry for frames and distance/time, checks arc radius, and conservatively checks sweep extrema against stock, holder and configured X/Y travel bounds before generation can pass the safety gate.
+- The generator requires both the exact SHA-256 project fingerprint and exact ordered toolpath fingerprint from Phase 11. Any Error finding, changed project, or substituted path blocks generation.
+- Added an independent strict parser for the supported G-code subset: syntax, finite numbers, feed-before-cut, spindle state, A-axis mode, supported commands, and G2/G3 radius consistency.
+- Added bilingual WPF line-numbered preview, operation/move mapping, synchronized simulation/code selection, validation status and .nc / .gcode text export only after validation.
+- Tool changes remain operator-managed comments; no T/M6 tool-changer command or controller-specific postprocessor is emitted.
+- Added 17 Phase 12 test cases. Full repository suite: 106 passed, 0 failed, 0 skipped.
+- Push Run #201: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52414306469) — Success.
+- PR Run #202: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52414313645) — Success.
+- Both final runs tested exact source/workflow SHA c64b757c7e4c374dbed3175c5ae50ea7ca0dc03c.
+- Release build: 0 compiler warnings, 0 errors; self-contained Windows x64 publish, JSON validation and artifact upload all passed.
+- Windows x64 artifact ID 18099284847, size 67,526,646 bytes; SHA-256 f07e52f158b0242392fb6ac95e10970f6cf8a92b3365c62f1d60704ed8e038d7.
+- Known limits: output is a conservative generic G-code subset, not a controller-specific postprocessor. Tool changes are manual. A-axis is indexed only. G-code export is text-only and is never transmitted to hardware.
+- Manual Windows desktop runtime verification of the preview/export UI remains outstanding.
+
+**Exit gate:** automated generation, verification, parser, unit-test and Windows CI gates met. Manual Windows desktop runtime verification and user review remain before merge/release.
 
 ### Phase 13 — Post-processors
 
@@ -290,8 +308,9 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 10 was explicitly approved by the user. Phase 11 is in progress on `phase-11-toolpath-simulation`, created from exact base commit `796654c92d46425871d7c395c52ffe4a61b3101f`. Draft PR #7 targets `phase-10-toolpath-generation` and is unmerged. Initial Run #154 failed at compile; follow-up Run #164 reached a successful Release build and was running unit tests at the last check. PR-event CI remains unconfirmed because the base branch workflow trigger filter does not include phase-10. Do not merge any PR or modify main without explicit user approval.
+**Current stop point:** Phase 11 was explicitly approved by the user on 2026-12-29. Phase 12 implementation and automated Windows CI are complete on phase-12-gcode-generation, created from the exact approved Phase 11 head cf80d21df386735e0649a332e58f8c7c7643ce7f. Draft PR #8 targets phase-11-toolpath-simulation, remains open and unmerged. Final tested source/workflow SHA is c64b757c7e4c374dbed3175c5ae50ea7ca0dc03c. Push Run #201 and PR Run #202 both succeeded; 106/106 tests passed with 0 compiler warnings and 0 errors. Windows x64 artifact ID: 18099284847.
 
-**Next project action:** finish Phase 11 source/test fixes, obtain successful final-head push and PR CI evidence, update the report with exact run IDs/SHA/artifact, then present for user review.
+**Next project action:** present Phase 12 for user review and await explicit approval before starting Phase 13. Do not merge PR #8 or modify main without explicit user approval.
 
-**Still outstanding:** Phase 11 final CI and manual Windows runtime checks; prior Phase 5/6 and drawing workspace desktop checks remain outstanding. No physical CNC board has been connected and no motor movement has been tested or enabled.
+**Still outstanding:** manual Windows desktop runtime verification of Phase 12 preview/export and earlier Phase 5/6/drawing workspace checks remain separate pre-merge/release tasks. No physical CNC board has been connected and no motor movement has been tested or enabled. Main remains unchanged at 4ab52606be96df95768b98e957ab270a10cbcfef.
+
