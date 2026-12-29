@@ -8,7 +8,7 @@
 - The default screen is MACHINE CONTROL: X/Y/Z/A DRO, Jog, G-code source-line reader, 3D path preview, step/playback and progress.
 - External file picker accepts `.nc`, `.tap`, `.gcode`, `.ngc`, `.cnc`, `.txt`, and an All files option (20 MB preview limit).
 - Common ISO-style parser supports G0/G1/G2/G3, G17 XY arcs (I/J or R), G20/G21, G90/G91, G90.1/G91.1, common comments, line numbers, checksums and common modal metadata.
-- Unsupported commands are reported with source line numbers instead of being silently ignored.
+- Unsupported commands are reported with source line numbers instead of being silently ignored; compatibility warnings are shown in the machine-control status area.
 - CAD/CAM is optional in the right-side WIZARDS tab. Internal CAM, toolpath simulation, post-processors and generated G-code preview/export remain available.
 - Simulation-only spindle start/stop and feed/spindle override controls are present; they do not send hardware commands.
 
@@ -20,11 +20,11 @@ External preview displays programmed XYZ coordinates; it does not verify machine
 The cutter/holder swept preview for internally generated and verified toolpaths remains a sampled cylindrical envelope, not a Boolean-unioned collision-certified solid. Non-zero A-axis swept visualization is unsupported.
 
 ## Latest automated verification
-- Push Run #401 and PR Run #402 passed on `7e8212d9442abf6f710025d550d712eeff544c21`.
+- Push Run #409 and PR Run #410 passed on `8e36cfc0f94dacf6017876071355be2433366eee`.
 - **158/158 tests passed**, 0 failed, 0 skipped.
 - Release build: 0 compiler warnings, 0 errors.
 - Windows x64 self-contained publish and JSON validation passed.
-- [Windows x64 artifact — Push Run #401](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52541578683/artifacts/18153616258)
+- [Windows x64 artifact — Push Run #409](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52542442795/artifacts/18153523066)
 
 Manual interactive WPF verification on a Windows 10/11 desktop remains outstanding; CI is not a desktop runtime test.
 
