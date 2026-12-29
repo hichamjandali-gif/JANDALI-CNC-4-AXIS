@@ -99,4 +99,20 @@ public sealed class IndustrialUiContractTests
             Assert.Equal("Window", legacy!.Name.LocalName);
         }
     }
+    [Fact]
+    public void DrawingWorkspacePublishesProjectChangesToTheCommandCenterStockPreview()
+    {
+        var drawing = Load("DrawingWindow.xaml.cs").ToString();
+        var main = Load("MainWindow.xaml.cs").ToString();
+        Assert.Contains("public event Action<ProjectDocument>? ProjectChanged;", drawing);
+        Assert.Contains("public ProjectDocument CurrentProject => _project;", drawing);
+        Assert.Contains("PublishProjectChanged();", drawing);
+        Assert.Contains("window.ProjectChanged += UpdateProjectPreview;", main);
+        Assert.Contains("private void UpdateProjectPreview(ProjectDocument project)", main);
+        Assert.Contains("stock.Length", main);
+        Assert.Contains("stock.Width", main);
+        Assert.Contains("stock.Height", main);
+        Assert.Contains("Project stock:", main);
+    }
+
 }

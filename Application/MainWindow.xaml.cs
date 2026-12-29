@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using JandaliCnc4Axis.Core.Models;
 using JandaliCnc4Axis.Core.Profiles;
+using JandaliCnc4Axis.Core.Projects;
 using JandaliCnc4Axis.Core.Settings;
 
 namespace JandaliCnc4Axis.Application.MainWindow;
@@ -26,6 +27,8 @@ public partial class MainWindow : Window
     private double _viewportYaw = 42;
     private double _viewportPitch = 28;
     private double _viewportDistance = 260;
+    private ModelVisual3D? _stockVisual;
+    private ProjectDocument? _activeProject;
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -261,9 +264,12 @@ public partial class MainWindow : Window
     private void InitializeIndustrialViewport()
     {
         MachineViewport.Children.Clear();
-        var stock = CreateBox(-45, -12, -32, 90, 24, 64,
-            Color.FromRgb(52, 83, 112), Color.FromRgb(115, 145, 172));
-        MachineViewport.Children.Add(new ModelVisual3D { Content = stock });
+        _stockVisual = new ModelVisual3D
+        {
+            Content = CreateBox(-45, -12, -32, 90, 24, 64,
+                Color.FromRgb(52, 83, 112), Color.FromRgb(115, 145, 172))
+        };
+        MachineViewport.Children.Add(_stockVisual);
 
         var axisX = CreateBox(-58, -13, -1, 116, 1.4, 1.4, Color.FromRgb(220, 65, 65), Color.FromRgb(220, 65, 65));
         var axisY = CreateBox(-1, -13, -1, 1.4, 58, 1.4, Color.FromRgb(16, 185, 129), Color.FromRgb(16, 185, 129));
@@ -280,6 +286,38 @@ public partial class MainWindow : Window
             Content = new DirectionalLight(Colors.White, new Vector3D(-1, -2, -3))
         });
         UpdateViewportCamera();
+    }
+
+    private void UpdateProjectPreview(ProjectDocument project)
+    {
+        _activeProject = project;
+        if (_stockVisual is null) return;
+
+        var stock = project.Stock;
+        if (stock?.Length is not double length || stock.Width is not double width ||
+            stock.Height is not double height ||
+            !double.IsFinite(length) || !double.IsFinite(width) || !double.IsFinite(height) ||
+            length <= 0 || width <= 0 || height <= 0)
+        {
+            _stockVisual.Content = CreateBox(-45, -12, -32, 90, 24, 64,
+                Color.FromRgb(72, 78, 91), Color.FromRgb(105, 112, 128));
+            Viewport3DNoteText.Text = _arabic
+                ? "لم تُدخل أبعاد خامة صالحة بعد. المعروض نموذج توضيحي وليس خامة المشروع."
+                : "No valid project stock dimensions are available. The visible block is illustrative, not project stock.";
+            return;
+        }
+
+        var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        var displayLength = length * scale;
+        var displayWidth = width * scale;
+        var displayHeight = height * scale;
+        _stockVisual.Content = CreateBox(-displayLength / 2, -displayHeight / 2, -displayWidth / 2,
+            displayLength, displayHeight, displayWidth,
+            Color.FromRgb(52, 83, 112), Color.FromRgb(115, 145, 172));
+        var unit = string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase) ? "in" : "mm";
+        Viewport3DNoteText.Text = _arabic
+            ? $"خامة المشروع: طول {length:G6}، عرض {width:G6}، ارتفاع {height:G6} {unit}. العرض يحافظ على النسب؛ ليس مقياساً هندسياً."
+            : $"Project stock: L {length:G6} × W {width:G6} × H {height:G6} {unit}. Proportional preview; not a machine-scale model.";
     }
 
     private static GeometryModel3D CreateBox(double x, double y, double z, double width, double height, double depth,
@@ -350,6 +388,9 @@ public partial class MainWindow : Window
     private void DrawingButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
+        window.ProjectChanged += UpdateProjectPreview;
+        window.Closed += (_, _) => window.ProjectChanged -= UpdateProjectPreview;
+        UpdateProjectPreview(window.CurrentProject);
         window.Show();
     }
 

@@ -75,7 +75,7 @@
      <TabItem x:Name="Viewport3DTab" Header="3D ISOMETRIC"><Grid Background="#0D1421"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Viewport3D x:Name="MachineViewport" Grid.Row="0" ClipToBounds="True" MouseDown="Viewport3D_MouseDown" MouseMove="Viewport3D_MouseMove" MouseUp="Viewport3D_MouseUp" MouseWheel="Viewport3D_MouseWheel">
        <Viewport3D.Camera><PerspectiveCamera x:Name="ViewportCamera" Position="180,150,180" LookDirection="-180,-150,-180" UpDirection="0,1,0" FieldOfView="48"/></Viewport3D.Camera></Viewport3D>
-      <TextBlock x:Name="Viewport3DNoteText" Grid.Row="1" Text="Interactive stock / axis orientation preview. Toolpath overlay will be bound to verified simulation geometry in a later integration step." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="8"/></Grid></TabItem>
+      <TextBlock x:Name="Viewport3DNoteText" Grid.Row="1" Text="Project stock dimensions update from the active drawing workspace. Toolpath overlay remains pending." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="8"/></Grid></TabItem>
     </TabControl></Grid></Border>
    <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="PROCESS &amp; PROGRAM" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="4,2,4,8"/>

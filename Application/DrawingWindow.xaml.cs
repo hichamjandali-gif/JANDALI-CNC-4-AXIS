@@ -16,6 +16,10 @@ namespace JandaliCnc4Axis.Application.DrawingWindow;
 
 public partial class DrawingWindow : Window
 {
+    public event Action<ProjectDocument>? ProjectChanged;
+    public ProjectDocument CurrentProject => _project;
+
+    private void PublishProjectChanged() => ProjectChanged?.Invoke(_project);
     private enum Tool { Select, Line, Rectangle, Circle, Arc, Pan }
     private readonly DrawingDocument _document = new();
     private readonly ViewportTransform _viewport = new();
@@ -320,6 +324,7 @@ public partial class DrawingWindow : Window
         _viewport.Reset();
         UpdateWindowTitle();
         RenderScene();
+        PublishProjectChanged();
         StatusText.Text = _arabic ? "تم إنشاء مشروع جديد." : "New project created.";
     }
 
@@ -375,6 +380,7 @@ public partial class DrawingWindow : Window
         _isDirty = false;
         UpdateWindowTitle();
         RenderScene();
+        PublishProjectChanged();
         StatusText.Text = _arabic ? "تم فتح المشروع بنجاح." : "Project opened successfully.";
     }
 
@@ -400,6 +406,7 @@ public partial class DrawingWindow : Window
         _project.Tools = workingCopy.Tools;
         _project.Operations = workingCopy.Operations;
         MarkDirty();
+        PublishProjectChanged();
         StatusText.Text = _arabic ? "تم تحديث إعدادات CAM في المشروع. احفظ المشروع لحفظ التغييرات." :
             "CAM setup updated in the project. Save the project to persist changes.";
     }
@@ -537,6 +544,7 @@ public partial class DrawingWindow : Window
         StatusText.Text = result.BackupPath is null
             ? (_arabic ? "تم حفظ المشروع." : "Project saved.")
             : (_arabic ? "تم حفظ المشروع وإنشاء نسخة احتياطية." : "Project saved; previous version backed up.");
+        PublishProjectChanged();
         return true;
     }
 
