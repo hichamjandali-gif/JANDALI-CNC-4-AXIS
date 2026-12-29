@@ -1388,6 +1388,8 @@ public partial class MainWindow : Window
         ModeLabel.Text = _arabic ? "محاكاة فقط — الحركة العتادية معطلة" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
         BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
         DrawingButton.Content = _arabic ? "أدوات CAD/CAM" : "Wizards / CAD-CAM";
+        CommandViewportHeading.Text = _arabic ? "نافذة أوامر الماكينة / مساحة عمل دون اتصال" : "COMMAND VIEWPORT / Offline workspace";
+        ProcessProgramHeading.Text = _arabic ? "العمليات والبرنامج" : "PROCESS & PROGRAM";
         EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
         ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
