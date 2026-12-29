@@ -149,4 +149,31 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut", main);
     }
 
+
+    [Fact]
+    public void CommandCenterCamAndGCodePanelsUseTheActiveProjectAndVerifiedToolpaths()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        string Read(string suffix)
+        {
+            var resource = assembly.GetManifestResourceNames()
+                .Single(name => name.EndsWith("UiContract." + suffix, StringComparison.Ordinal));
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+
+        var xaml = Load("MainWindow.xaml").ToString();
+        var main = Read("MainWindow.xaml.cs");
+        var drawing = Read("DrawingWindow.xaml.cs");
+        Assert.Contains("Click=\"CamSetupButton_Click\"", xaml);
+        Assert.Contains("Click=\"GCodePreviewButton_Click\"", xaml);
+        Assert.Contains("new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic)", main);
+        Assert.Contains("workingCopy.Operations", main);
+        Assert.Contains("_drawingWindow?.NotifyExternalProjectChanged();", main);
+        Assert.Contains("_lastVerification.Verification.HasErrors", main);
+        Assert.Contains("new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(", main);
+        Assert.Contains("public void NotifyExternalProjectChanged()", drawing);
+    }
+
 }

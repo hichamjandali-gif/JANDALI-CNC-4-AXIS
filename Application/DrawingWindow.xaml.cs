@@ -21,6 +21,14 @@ public partial class DrawingWindow : Window
     public ProjectDocument CurrentProject => _project;
 
     private void PublishProjectChanged() => ProjectChanged?.Invoke(_project);
+
+    public void NotifyExternalProjectChanged()
+    {
+        MarkDirty();
+        PublishProjectChanged();
+        StatusText.Text = _arabic ? "تم تحديث المشروع من مركز التحكم. احفظ المشروع لحفظ التغييرات." :
+            "Project updated from the command center. Save the project to persist changes.";
+    }
     private enum Tool { Select, Line, Rectangle, Circle, Arc, Pan }
     private readonly DrawingDocument _document = new();
     private readonly ViewportTransform _viewport = new();

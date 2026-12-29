@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -30,6 +31,10 @@ public partial class MainWindow : Window
     private double _viewportDistance = 260;
     private ModelVisual3D? _stockVisual;
     private ModelVisual3D? _toolpathVisual;
+    private JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow? _drawingWindow;
+    private ProjectDocument? _activeProject;
+    private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
+    private ToolpathSimulationResult? _lastVerification;
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -293,6 +298,9 @@ public partial class MainWindow : Window
 
     private void UpdateProjectPreview(ProjectDocument project)
     {
+        _activeProject = project;
+        _lastToolpaths = null;
+        _lastVerification = null;
         ClearToolpathOverlay();
         if (_stockVisual is null) return;
 
@@ -334,6 +342,8 @@ public partial class MainWindow : Window
         IReadOnlyList<GeneratedOperationToolpath> toolpaths, ToolpathSimulationResult verification)
     {
         UpdateProjectPreview(project);
+        _lastToolpaths = toolpaths;
+        _lastVerification = verification;
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
         group.Children.Clear();
 
@@ -480,18 +490,96 @@ public partial class MainWindow : Window
         UpdateViewportCamera();
     }
 
-    private void DrawingButton_Click(object sender, RoutedEventArgs e)
+    private void DrawingButton_Click(object sender, RoutedEventArgs e) => OpenDrawingWorkspace();
+
+    private JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow OpenDrawingWorkspace()
     {
+        if (_drawingWindow is not null)
+        {
+            if (!_drawingWindow.IsVisible) _drawingWindow.Show();
+            _drawingWindow.Activate();
+            return _drawingWindow;
+        }
+
         var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
+        _drawingWindow = window;
         window.ProjectChanged += UpdateProjectPreview;
         window.ToolpathsGenerated += UpdateToolpathPreview;
         window.Closed += (_, _) =>
         {
             window.ProjectChanged -= UpdateProjectPreview;
             window.ToolpathsGenerated -= UpdateToolpathPreview;
+            if (ReferenceEquals(_drawingWindow, window)) _drawingWindow = null;
         };
         UpdateProjectPreview(window.CurrentProject);
         window.Show();
+        return window;
+    }
+
+    private void CamSetupButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProject is null)
+        {
+            OpenDrawingWorkspace();
+            SetStatus(_arabic ? "أنشئ مشروعاً أو افتح ملف .jcnc أولاً، ثم افتح إعداد CAM." :
+                "Create or open a .jcnc project first, then open CAM setup.");
+            return;
+        }
+
+        ProjectDocument workingCopy;
+        try
+        {
+            workingCopy = JsonSerializer.Deserialize<ProjectDocument>(JsonSerializer.Serialize(_activeProject))
+                ?? throw new InvalidOperationException("Could not create a safe CAM editing copy.");
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            SetStatus((_arabic ? "تعذر فتح إعداد CAM: " : "CAM setup unavailable: ") + ex.Message);
+            return;
+        }
+
+        var camWindow = new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic) { Owner = this };
+        if (camWindow.ShowDialog() != true) return;
+        _activeProject.Stock = workingCopy.Stock;
+        _activeProject.Cam = workingCopy.Cam;
+        _activeProject.Tools = workingCopy.Tools;
+        _activeProject.Operations = workingCopy.Operations;
+        _drawingWindow?.NotifyExternalProjectChanged();
+        UpdateProjectPreview(_activeProject);
+        SetStatus(_arabic ? "تم تحديث إعداد CAM في المشروع. احفظ ملف المشروع من مساحة الرسم لحفظ التغييرات." :
+            "CAM setup updated in the active project. Save the project from the drawing workspace to persist changes.");
+    }
+
+    private void GCodePreviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProject is null || _lastToolpaths is null || _lastVerification is null)
+        {
+            SetStatus(_arabic ? "ولّد المسارات وشغّل التحقق من مساحة الرسم أولاً." :
+                "Generate and verify toolpaths in the drawing workspace first.");
+            OpenDrawingWorkspace();
+            return;
+        }
+
+        if (_lastVerification.Verification.HasErrors)
+        {
+            SetStatus(_arabic ? "تم منع معاينة G-code بسبب أخطاء التحقق." :
+                "G-code preview is blocked because simulation reported errors.");
+            return;
+        }
+
+        var options = new GCodeGenerationOptions
+        {
+            UseInches = string.Equals(_activeProject.Units, "inch", StringComparison.OrdinalIgnoreCase),
+            EnableA = false,
+            ExplicitAAngleDegrees = null,
+            WorkCoordinateSystem = "G54",
+            EnableArcs = true,
+            SafeZ = null,
+            ProgramName = "JANDALI"
+        };
+        var preview = new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(
+            _activeProject, _lastToolpaths, _lastVerification, options, _arabic) { Owner = this };
+        preview.Show();
     }
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)

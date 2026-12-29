@@ -82,13 +82,13 @@
     <TabControl Grid.Row="1"><TabItem Header="CAM"><StackPanel Margin="8" VerticalAlignment="Top">
      <TextBlock Text="CAM SETUP" Foreground="{StaticResource AmberBrush}" FontWeight="Bold" FontSize="16"/>
      <TextBlock x:Name="CamFeaturesText" Text="Stock • Work origin • Safe heights • Tool library • Operations" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,8"/>
-     <Button x:Name="OpenCamButton" Content="OPEN CAM SETUP" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+     <Button x:Name="OpenCamButton" Content="OPEN CAM SETUP" Click="CamSetupButton_Click" Style="{StaticResource PrimaryButton}"/>
      <TextBlock x:Name="CamInfoText" Text="Edit and save CAM data in the established .jcnc drawing workspace." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="4,8"/></StackPanel></TabItem>
      <TabItem Header="G-CODE"><StackPanel Margin="8" VerticalAlignment="Top">
       <TextBlock Text="POST-PROCESSOR PREVIEW" Foreground="{StaticResource AmberBrush}" FontWeight="Bold" FontSize="16"/>
       <TextBlock x:Name="GCodeProcessorsText" Text="Generic Safe v1.0 • GRBL v1.0 • Mach3 v1.0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8"/>
       <TextBlock x:Name="GCodeInfoText" Text="Final code is available only after toolpath generation and Phase 11 verification." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4"/>
-      <Button x:Name="OpenGCodeButton" Content="OPEN G-CODE GENERATION WORKFLOW" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+      <Button x:Name="OpenGCodeButton" Content="OPEN G-CODE GENERATION WORKFLOW" Click="GCodePreviewButton_Click" Style="{StaticResource PrimaryButton}"/>
       <TextBlock x:Name="GCodeSafetyText" Text="Offline text preview/export only. No controller transport." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" Margin="4,8"/></StackPanel></TabItem>
     </TabControl></Grid></Border>
   </Grid>
