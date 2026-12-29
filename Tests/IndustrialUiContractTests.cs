@@ -118,7 +118,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("PublishProjectChanged();", drawing);
         Assert.Contains("window.ProjectChanged += UpdateProjectPreview;", mainSource);
         Assert.Contains("private void UpdateProjectPreview(ProjectDocument project)", mainSource);
-        Assert.Contains("stock.Length", mainSource);
+        Assert.Contains("stock?.Length", mainSource);
         Assert.Contains("stock.Width", mainSource);
         Assert.Contains("stock.Height", mainSource);
         Assert.Contains("Project stock:", mainSource);
