@@ -153,6 +153,52 @@ public sealed class GrblProtocolTests
     }
 
     [Fact]
+    public async Task Client_ReadMessageParsesAlarmReports()
+    {
+        await using var transport = new LoopbackGrblTransport();
+        await transport.OpenAsync();
+        await transport.ReadLineAsync();
+        transport.InjectLine("ALARM:1");
+        await using var client = new GrblControllerClient(transport, GrblBoardProfile.Standard11H);
+
+        var alarm = await client.ReadMessageAsync();
+
+        Assert.Equal(GrblMessageKind.Alarm, alarm!.Kind);
+        Assert.Equal(1, alarm.NumericCode);
+    }
+
+    [Fact]
+    public async Task StatusPollingService_StopsWhenCancellationIsRequested()
+    {
+        await using var transport = new LoopbackGrblTransport();
+        await using var client = new GrblControllerClient(transport, GrblBoardProfile.Standard11H);
+        await client.ConnectAsync();
+        using var cancellation = new CancellationTokenSource();
+        var count = 0;
+        var poller = new GrblStatusPollingService(client);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => poller.RunAsync(
+            TimeSpan.FromMilliseconds(10),
+            (_, _) =>
+            {
+                count++;
+                if (count == 2) cancellation.Cancel();
+                return Task.CompletedTask;
+            },
+            cancellation.Token));
+
+        Assert.Equal(2, count);
+    }
+
+    [Fact]
+    public void Profile_RejectsAmbiguousAxisOrdering()
+    {
+        var profile = new GrblBoardProfile("unordered", "Unordered", GrblFirmwareFamily.GrblHal, 115200,
+            new[] { GrblAxis.X, GrblAxis.A, GrblAxis.Y, GrblAxis.Z });
+        Assert.False(profile.Validate().IsSuccess);
+    }
+
+    [Fact]
     public async Task SerialTransport_IsHardLockedInPhase15()
     {
         await using var transport = new SerialPortGrblTransport("COM1");
