@@ -1,0 +1,34 @@
+# Phase 14 — Controller Abstraction and Offline Controller Testing
+
+**Status:** Implementation committed; automated Windows CI verification pending.
+**Feature branch:** `phase-14-controller-abstraction`
+**Base branch:** `phase-13-5-unified-industrial-ui`
+**Base SHA:** `a3e981fa207661261fdba1ad6638ee6f11a41b75`
+
+## Scope implemented
+
+- Added `IControllerAdapter` in the Core layer, independent of WPF, CAM and G-code generation.
+- The interface covers connect/disconnect, status snapshots, feed hold and reset.
+- The interface deliberately has no jog, move, spindle, coolant, step-pulse or raw-command method.
+- Added deterministic `OfflineMockControllerAdapter`; it performs no serial, USB, LPT, network or other hardware I/O.
+- Added explicit connection states, machine states, offline-simulation marker, feed-hold state and alarm reporting.
+- Added one-shot fault injection for connection loss, timeout and partial response, plus reconnect and cancellation behavior.
+- Added `ControllerSafetyPolicy`. Physical-motion authorization is hard-disabled in Phase 14 even if all prerequisite flags are set. Default configuration is also entirely false.
+- Added focused tests for normal connection/status, feed hold, alarm/reset, disconnected operations, injected faults, reconnect, timeout response handling, cancellation, safety gates and the absence of motion/raw-command methods from the adapter contract.
+
+## Safety boundary
+
+This phase is controller abstraction and offline testing only. It does not implement a real controller driver or physical machine connection. No real command transport, motor motion, spindle, coolant, homing, limit-switch operation or physical E-STOP is implemented. The mock's reset and feed-hold operations affect mock state only. The application's existing simulated E-STOP must not be interpreted as a physical emergency-stop circuit.
+
+No proprietary USB/LPT protocol is inferred. GRBL integration remains Phase 15 and requires exact board/firmware confirmation plus a separately reviewed physical safety architecture.
+
+## Verification
+
+Pending final Windows GitHub Actions run on the latest branch head. Do not mark the phase complete until restore, Release build, full unit tests, self-contained Windows x64 publish and JSON validation pass on the same final SHA.
+
+## Manual and hardware limitations
+
+- No physical controller has been connected or tested.
+- No Windows desktop interactive acceptance is claimed by this report.
+- No board profile is promoted to hardware-verified status.
+- A successful offline mock test is not evidence of hardware compatibility or machine safety.
