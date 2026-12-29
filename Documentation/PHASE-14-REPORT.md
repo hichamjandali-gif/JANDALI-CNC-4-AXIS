@@ -1,6 +1,6 @@
 # Phase 14 — Controller Abstraction and Offline Controller Testing
 
-**Status:** Implementation and automated Windows CI complete. User review remains pending.
+**Status:** Closed by explicit user approval on 2026-12-29 after successful CI (181/181 tests).
 **Feature branch:** `phase-14-controller-abstraction`
 **Base branch:** `phase-13-5-unified-industrial-ui`
 **Base SHA:** `a3e981fa207661261fdba1ad6638ee6f11a41b75`
@@ -20,7 +20,7 @@
 
 This phase is controller abstraction and offline testing only. It does not implement a real controller driver or physical machine connection. No real command transport, motor motion, spindle, coolant, homing, limit-switch operation or physical E-STOP is implemented. The mock's reset and feed-hold operations affect mock state only. The application's existing simulated E-STOP must not be interpreted as a physical emergency-stop circuit.
 
-No proprietary USB/LPT protocol is inferred. GRBL integration remains Phase 15 and requires exact board/firmware confirmation plus a separately reviewed physical safety architecture.
+No proprietary USB/LPT protocol is inferred. GRBL integration proceeds in Phase 15 on `phase-15-grbl-integration`. Physical serial I/O and homing remain locked until Phase 16 safety authorization.
 
 ## Verification
 
