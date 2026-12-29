@@ -6,12 +6,12 @@ namespace JandaliCnc4Axis.Tests;
 public sealed class ControllerAbstractionTests
 {
     [Fact]
-    public void OfflineMock_ConnectsAndReturnsOfflineStatus()
+    public async Task OfflineMock_ConnectsAndReturnsOfflineStatus()
     {
         var controller = new OfflineMockControllerAdapter();
 
-        var connected = controller.ConnectAsync().GetAwaiter().GetResult();
-        var status = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var connected = await controller.ConnectAsync();
+        var status = await controller.GetStatusAsync();
 
         Assert.True(connected.IsSuccess);
         Assert.Equal(ControllerConnectionState.Connected, controller.ConnectionState);
@@ -22,13 +22,13 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void OfflineMock_FeedHoldChangesOnlyMockState()
+    public async Task OfflineMock_FeedHoldChangesOnlyMockState()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
 
-        var result = controller.FeedHoldAsync().GetAwaiter().GetResult();
-        var status = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var result = await controller.FeedHoldAsync();
+        var status = await controller.GetStatusAsync();
 
         Assert.True(result.IsSuccess);
         Assert.True(status.Snapshot!.FeedHoldActive);
@@ -37,15 +37,15 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void OfflineMock_ResetClearsMockAlarmAndHold()
+    public async Task OfflineMock_ResetClearsMockAlarmAndHold()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
         controller.RaiseAlarm("Test alarm");
-        controller.FeedHoldAsync().GetAwaiter().GetResult();
+        await controller.FeedHoldAsync();
 
-        var result = controller.ResetAsync().GetAwaiter().GetResult();
-        var status = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var result = await controller.ResetAsync();
+        var status = await controller.GetStatusAsync();
 
         Assert.True(result.IsSuccess);
         Assert.Null(status.Snapshot!.Alarm);
@@ -53,25 +53,25 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void OfflineMock_RejectsOperationsWhileDisconnected()
+    public async Task OfflineMock_RejectsOperationsWhileDisconnected()
     {
         var controller = new OfflineMockControllerAdapter();
 
-        Assert.False(controller.FeedHoldAsync().GetAwaiter().GetResult().IsSuccess);
-        Assert.False(controller.ResetAsync().GetAwaiter().GetResult().IsSuccess);
-        Assert.False(controller.GetStatusAsync().GetAwaiter().GetResult().Result.IsSuccess);
+        Assert.False((await controller.FeedHoldAsync()).IsSuccess);
+        Assert.False((await controller.ResetAsync()).IsSuccess);
+        Assert.False((await controller.GetStatusAsync()).Result.IsSuccess);
     }
 
     [Theory]
     [InlineData(MockControllerFault.ConnectionLoss, "CONNECTION_LOST")]
     [InlineData(MockControllerFault.Timeout, "TIMEOUT")]
     [InlineData(MockControllerFault.PartialResponse, "PARTIAL_RESPONSE")]
-    public void OfflineMock_ReportsInjectedFaults(MockControllerFault fault, string expectedCode)
+    public async Task OfflineMock_ReportsInjectedFaults(MockControllerFault fault, string expectedCode)
     {
         var controller = new OfflineMockControllerAdapter();
         controller.InjectNextFault(fault);
 
-        var result = controller.ConnectAsync().GetAwaiter().GetResult();
+        var result = await controller.ConnectAsync();
 
         Assert.False(result.IsSuccess);
         Assert.Equal(expectedCode, result.Code);
@@ -79,25 +79,25 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void OfflineMock_ConnectionLossCanRecoverByReconnect()
+    public async Task OfflineMock_ConnectionLossCanRecoverByReconnect()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
         controller.SimulateConnectionLoss();
 
         Assert.Equal(ControllerConnectionState.Faulted, controller.ConnectionState);
-        Assert.True(controller.ConnectAsync().GetAwaiter().GetResult().IsSuccess);
+        Assert.True((await controller.ConnectAsync()).IsSuccess);
         Assert.Equal(ControllerConnectionState.Connected, controller.ConnectionState);
     }
 
     [Fact]
-    public void OfflineMock_StatusTimeoutDoesNotInventAResponse()
+    public async Task OfflineMock_StatusTimeoutDoesNotInventAResponse()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
         controller.InjectNextFault(MockControllerFault.Timeout);
 
-        var result = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var result = await controller.GetStatusAsync();
 
         Assert.False(result.Result.IsSuccess);
         Assert.Equal("TIMEOUT", result.Result.Code);
@@ -105,14 +105,14 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void OfflineMock_CancellationIsHonored()
+    public async Task OfflineMock_CancellationIsHonored()
     {
         var controller = new OfflineMockControllerAdapter();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() =>
-            controller.ConnectAsync(cancellation.Token).GetAwaiter().GetResult());
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => controller.ConnectAsync(cancellation.Token));
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class ControllerAbstractionTests
     }
 
     [Fact]
-    public void SafetyPolicy_RequiresEveryIndependentGate()
+    public void SafetyPolicy_RequiresEveryIndependentGateButPhase14StillBlocksMotion()
     {
         var policy = new ControllerSafetyPolicy
         {
@@ -136,9 +136,12 @@ public sealed class ControllerAbstractionTests
             ExternalHardwiredEmergencyStopVerified = false
         };
 
+        Assert.False(policy.PrerequisitesSatisfied);
         Assert.False(policy.CanAuthorizePhysicalMotion);
-        Assert.True((policy with { ExternalHardwiredEmergencyStopVerified = true })
-            .CanAuthorizePhysicalMotion);
+
+        var allPrerequisites = policy with { ExternalHardwiredEmergencyStopVerified = true };
+        Assert.True(allPrerequisites.PrerequisitesSatisfied);
+        Assert.False(allPrerequisites.CanAuthorizePhysicalMotion);
     }
 
     [Fact]
@@ -151,33 +154,33 @@ public sealed class ControllerAbstractionTests
         Assert.DoesNotContain(methodNames, name => name.Contains("Spindle", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(methodNames, name => name.Contains("SendCommand", StringComparison.OrdinalIgnoreCase));
     }
+
     [Fact]
-    public void OfflineMock_DisconnectReturnsToDisconnectedState()
+    public async Task OfflineMock_DisconnectReturnsToDisconnectedState()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
 
-        var result = controller.DisconnectAsync().GetAwaiter().GetResult();
+        var result = await controller.DisconnectAsync();
 
         Assert.True(result.IsSuccess);
         Assert.Equal(ControllerConnectionState.Disconnected, controller.ConnectionState);
-        Assert.False(controller.GetStatusAsync().GetAwaiter().GetResult().Result.IsSuccess);
+        Assert.False((await controller.GetStatusAsync()).Result.IsSuccess);
     }
 
     [Fact]
-    public void OfflineMock_InjectedFaultIsConsumedOnce()
+    public async Task OfflineMock_InjectedFaultIsConsumedOnce()
     {
         var controller = new OfflineMockControllerAdapter();
-        controller.ConnectAsync().GetAwaiter().GetResult();
+        await controller.ConnectAsync();
         controller.InjectNextFault(MockControllerFault.PartialResponse);
 
-        var failed = controller.GetStatusAsync().GetAwaiter().GetResult();
-        var recovered = controller.GetStatusAsync().GetAwaiter().GetResult();
+        var failed = await controller.GetStatusAsync();
+        var recovered = await controller.GetStatusAsync();
 
         Assert.Equal("PARTIAL_RESPONSE", failed.Result.Code);
         Assert.False(failed.Result.IsSuccess);
         Assert.True(recovered.Result.IsSuccess);
         Assert.NotNull(recovered.Snapshot);
     }
-
 }
