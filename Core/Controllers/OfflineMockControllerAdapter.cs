@@ -89,7 +89,7 @@ public sealed class OfflineMockControllerAdapter : IControllerAdapter
                 : _feedHoldActive ? ControllerMachineState.Hold : ControllerMachineState.Idle;
             var snapshot = new ControllerSnapshot(_connectionState, machineState, true,
                 _feedHoldActive, _alarm, DateTimeOffset.UtcNow);
-            return Task.FromResult((ControllerOperationResult.Success("Status received."), snapshot));
+            return Task.FromResult((ControllerOperationResult.Success("Status received."), (ControllerSnapshot?)snapshot));
         }
     }
 
