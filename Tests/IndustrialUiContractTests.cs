@@ -323,5 +323,5 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("private static void AddSweptCylinderAlongY", source);
         Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", source);
         Assert.Contains("UpdateToolEnvelope();", source);
-
+    }
 }
