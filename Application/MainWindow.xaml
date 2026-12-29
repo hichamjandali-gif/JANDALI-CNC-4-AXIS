@@ -63,10 +63,7 @@
    </StackPanel></ScrollViewer>
    <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
-    <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="1" SelectionChanged="ViewportModes_SelectionChanged">
-     <TabItem x:Name="CadModeTab" Header="WIZARDS / CAD-CAM"><Grid Background="#0D1421">
-      <drawing:DrawingWorkspaceControl x:Name="EmbeddedCadWorkspace"/>
-     </Grid></TabItem>
+    <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="0" SelectionChanged="ViewportModes_SelectionChanged">
      <TabItem x:Name="SimulationModeTab" Header="MACHINE CONTROL"><Grid Background="#0D1421" Margin="10">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel LastChildFill="True">
@@ -140,6 +137,9 @@
       <drawing:GCodePreviewControl x:Name="EmbeddedGCodePreview" Grid.Row="1"/>
      </Grid>
     </TabItem>
+     <TabItem x:Name="WizardsTab" Header="WIZARDS / CAD-CAM">
+      <drawing:DrawingWorkspaceControl x:Name="EmbeddedCadWorkspace"/>
+     </TabItem>
     </TabControl></Grid></Border>
   </Grid>
   <Border Grid.Row="2" Style="{StaticResource PanelCard}" Padding="7" Margin="0,8,0,0"><DockPanel>
