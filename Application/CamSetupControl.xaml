@@ -9,8 +9,8 @@
                 <Button x:Name="SaveButton" Content="Save CAM Setup" Width="160" Margin="4" Click="Save_Click"/>
             </StackPanel>
         </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <StackPanel MinWidth="780">
                 <TextBlock x:Name="SafetyNotice" Foreground="#FFFBBF24" FontWeight="Bold" TextWrapping="Wrap" Margin="4,4,4,12"/>
                 <GroupBox x:Name="StockGroup" Header="Stock / Material" Foreground="White" Margin="0,4">
                     <Grid Margin="8">

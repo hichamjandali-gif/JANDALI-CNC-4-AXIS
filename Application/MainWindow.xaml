@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:drawing="clr-namespace:JandaliCnc4Axis.Application.DrawingWindow"
  xmlns:cam="clr-namespace:JandaliCnc4Axis.Application.CamSetupWindow"
- Title="JANDALI CNC 4 AXIS" Height="900" Width="1600" MinHeight="760" MinWidth="1180"
+ Title="JANDALI CNC 4 AXIS" Height="900" Width="1600" MinHeight="760" MinWidth="1350"
  Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen">
  <Grid Margin="12">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -22,7 +22,7 @@
    </Grid>
   </Border>
   <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/><ColumnDefinition Width="480"/></Grid.ColumnDefinitions>
    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
     <Border Style="{StaticResource PanelCard}"><StackPanel>
      <TextBlock x:Name="DroHeading" Text="DIGITAL READOUT" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,8"/>
