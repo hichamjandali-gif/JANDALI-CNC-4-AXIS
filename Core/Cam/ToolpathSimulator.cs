@@ -147,6 +147,13 @@ public static class ToolpathSimulator
                     findings.Add(new(SimulationSeverity.Error, "INVALID_MOVE", "Toolpath contains a non-finite position or non-positive feed rate.", path.OperationId, i));
                     continue;
                 }
+                if (current.ArcCenter is ToolpathPosition arcCenter &&
+                    (!double.IsFinite(arcCenter.X) || !double.IsFinite(arcCenter.Y)))
+                {
+                    findings.Add(new(SimulationSeverity.Error, "ARC_METADATA_INVALID",
+                        "Arc center coordinates must be finite.", path.OperationId, i));
+                    continue;
+                }
                 CheckPointLimits(current.Position, options, findings, path.OperationId, i);
                 CheckToolEnvelope(current.Position, radius, fluteLength, options, originX, originY,
                     originZ, stockLength, stockWidth, stockHeight, current.Kind, findings, path.OperationId, i);
@@ -163,7 +170,9 @@ public static class ToolpathSimulator
                     continue;
                 }
 
-                var linearDistance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                var linearDistance = current.ArcCenter is null
+                    ? Math.Sqrt(dx * dx + dy * dy + dz * dz)
+                    : Math.Sqrt(Math.Pow(ArcLength(previous.Position, current.Position, current.ArcCenter, current.ArcClockwise), 2) + dz * dz);
                 var rotaryDistance = Math.Abs(da);
                 var isRapid = current.Kind == ToolpathMoveKind.Rapid;
                 var rate = isRapid ? options.RapidRate : current.FeedRate;
@@ -181,13 +190,13 @@ public static class ToolpathSimulator
                     (int)Math.Ceiling(rotaryDistance / options.MaximumRotaryInterpolationDegrees)));
                 CheckSweptSegment(previous.Position, current.Position, radius, fluteLength,
                     options, originX, originY, originZ, stockLength, stockWidth, stockHeight,
-                    current.Kind, findings, path.OperationId, i);
+                    current.Kind, findings, path.OperationId, i, current.ArcCenter, current.ArcClockwise);
                 var feedBefore = feedDistance - (isRapid ? 0 : linearDistance);
                 var rapidBefore = rapidDistance - (isRapid ? linearDistance : 0);
                 for (var step = 1; step <= steps; step++)
                 {
                     var t = (double)step / steps;
-                    var position = Lerp(previous.Position, current.Position, t);
+                    var position = Interpolate(previous.Position, current.Position, t, current.ArcCenter, current.ArcClockwise);
                     frames.Add(new SimulationFrame(i, step, steps, position,
                         elapsed - seconds + seconds * t,
                         feedBefore + (isRapid ? 0 : linearDistance * t),
@@ -279,20 +288,52 @@ public static class ToolpathSimulator
     private static void CheckSweptSegment(ToolpathPosition from, ToolpathPosition to, double radius,
         double fluteLength, ToolpathSimulationOptions options, double ox, double oy, double oz,
         double length, double width, double height, ToolpathMoveKind kind,
-        List<SimulationFinding> findings, Guid operationId, int segment)
+        List<SimulationFinding> findings, Guid operationId, int segment,
+        ToolpathPosition? arcCenter, bool arcClockwise)
     {
-        // The swept XY footprint of a circular cutter along a straight segment is a capsule.
-        // Its axis-aligned bounds are exact for rectangular stock boundary rejection.
-        var minX = Math.Min(from.X, to.X) - radius;
-        var maxX = Math.Max(from.X, to.X) + radius;
-        var minY = Math.Min(from.Y, to.Y) - radius;
-        var maxY = Math.Max(from.Y, to.Y) + radius;
+        var pathMinX = Math.Min(from.X, to.X);
+        var pathMaxX = Math.Max(from.X, to.X);
+        var pathMinY = Math.Min(from.Y, to.Y);
+        var pathMaxY = Math.Max(from.Y, to.Y);
+        if (arcCenter is not null)
+        {
+            if (kind == ToolpathMoveKind.Rapid || !double.IsFinite(arcCenter.X) || !double.IsFinite(arcCenter.Y))
+                findings.Add(new(SimulationSeverity.Error, "ARC_METADATA_INVALID", "Arc metadata requires a finite center and a cutting/lead move.", operationId, segment));
+            else
+            {
+                var startRadius = Math.Sqrt(Math.Pow(from.X - arcCenter.X, 2) + Math.Pow(from.Y - arcCenter.Y, 2));
+                var endRadius = Math.Sqrt(Math.Pow(to.X - arcCenter.X, 2) + Math.Pow(to.Y - arcCenter.Y, 2));
+                if (!double.IsFinite(startRadius) || startRadius <= Epsilon ||
+                    Math.Abs(startRadius - endRadius) > Math.Max(0.01, startRadius * 0.001))
+                    findings.Add(new(SimulationSeverity.Error, "ARC_RADIUS_MISMATCH", "Arc start/end radii do not match the explicit I/J center.", operationId, segment));
+                else
+                {
+                    var bounds = GetArcBounds(from, to, arcCenter, arcClockwise);
+                    pathMinX = bounds.MinX;
+                    pathMaxX = bounds.MaxX;
+                    pathMinY = bounds.MinY;
+                    pathMaxY = bounds.MaxY;
+                    CheckAxis("X", pathMinX, options.XLimits, findings, operationId, segment);
+                    CheckAxis("X", pathMaxX, options.XLimits, findings, operationId, segment);
+                    CheckAxis("Y", pathMinY, options.YLimits, findings, operationId, segment);
+                    CheckAxis("Y", pathMaxY, options.YLimits, findings, operationId, segment);
+                }
+            }
+        }
+
+        // Include all cardinal extrema on the commanded sweep, not just its chord.
+        var minX = pathMinX - radius;
+        var maxX = pathMaxX + radius;
+        var minY = pathMinY - radius;
+        var maxY = pathMaxY + radius;
         var overlapsStockZ = Math.Min(from.Z, to.Z) <= oz + Epsilon &&
             Math.Max(from.Z, to.Z) >= oz - height - Epsilon;
         var overlapsStockXY = maxX > ox && minX < ox + length && maxY > oy && minY < oy + width;
         if (overlapsStockZ && (minX < ox - Epsilon || maxX > ox + length + Epsilon ||
             minY < oy - Epsilon || maxY > oy + width + Epsilon))
-            findings.Add(new(SimulationSeverity.Error, "SWEPT_CUTTER_OUTSIDE_STOCK", "Interpolated cutter swept volume crosses the stock XY boundary.", operationId, segment));
+            findings.Add(new(SimulationSeverity.Error,
+                arcCenter is null ? "SWEPT_CUTTER_OUTSIDE_STOCK" : "ARC_SWEEP_OUTSIDE_STOCK",
+                "Interpolated cutter swept volume crosses the stock XY boundary.", operationId, segment));
 
         if (kind == ToolpathMoveKind.Rapid && overlapsStockZ && overlapsStockXY)
             findings.Add(new(SimulationSeverity.Error, "RAPID_THROUGH_STOCK", "Rapid segment swept volume intersects the stock.", operationId, segment));
@@ -310,10 +351,10 @@ public static class ToolpathSimulator
             options.ToolStickout is double stickout)
         {
             var holderRadius = holderDiameter / 2;
-            var holderMinX = Math.Min(from.X, to.X) - holderRadius;
-            var holderMaxX = Math.Max(from.X, to.X) + holderRadius;
-            var holderMinY = Math.Min(from.Y, to.Y) - holderRadius;
-            var holderMaxY = Math.Max(from.Y, to.Y) + holderRadius;
+            var holderMinX = pathMinX - holderRadius;
+            var holderMaxX = pathMaxX + holderRadius;
+            var holderMinY = pathMinY - holderRadius;
+            var holderMaxY = pathMaxY + holderRadius;
             var holderBottomMin = Math.Min(from.Z, to.Z) + stickout;
             var holderTopMax = Math.Max(from.Z, to.Z) + stickout + holderLength;
             var holderOverlapsStockZ = holderBottomMin < oz - Epsilon && holderTopMax > oz - height + Epsilon;
@@ -323,14 +364,71 @@ public static class ToolpathSimulator
                 findings.Add(new(SimulationSeverity.Error, "HOLDER_COLLISION", "Swept holder/collet envelope intersects the stock volume.", operationId, segment));
         }
 
-        var samples = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(to.X-from.X,2) +
-            Math.Pow(to.Y-from.Y,2) + Math.Pow(to.Z-from.Z,2)) / options.MaximumInterpolationStep));
+        var pathLength = arcCenter is null
+            ? Math.Sqrt(Math.Pow(to.X-from.X,2) + Math.Pow(to.Y-from.Y,2) + Math.Pow(to.Z-from.Z,2))
+            : Math.Sqrt(Math.Pow(ArcLength(from, to, arcCenter, arcClockwise), 2) + Math.Pow(to.Z-from.Z,2));
+        var samples = Math.Max(1, (int)Math.Ceiling(pathLength / options.MaximumInterpolationStep));
         for (var i = 0; i <= samples; i++)
         {
-            var p = Lerp(from, to, (double)i / samples);
+            var p = Interpolate(from, to, (double)i / samples, arcCenter, arcClockwise);
             CheckToolEnvelope(p, radius, fluteLength, options, ox, oy, oz, length, width, height,
                 kind, findings, operationId, segment);
         }
+    }
+
+    private static (double MinX, double MaxX, double MinY, double MaxY) GetArcBounds(
+        ToolpathPosition from, ToolpathPosition to, ToolpathPosition center, bool clockwise)
+    {
+        var start = Math.Atan2(from.Y - center.Y, from.X - center.X);
+        var end = Math.Atan2(to.Y - center.Y, to.X - center.X);
+        var sweep = ArcSweep(start, end, clockwise);
+        var radius = Math.Sqrt(Math.Pow(from.X - center.X, 2) + Math.Pow(from.Y - center.Y, 2));
+        var points = new List<(double X, double Y)> { (from.X, from.Y), (to.X, to.Y) };
+        foreach (var angle in new[] { 0d, Math.PI / 2, Math.PI, Math.PI * 1.5 })
+        {
+            var within = sweep >= 0
+                ? NormalizeRadians(angle - start) <= sweep + Epsilon
+                : NormalizeRadians(start - angle) <= -sweep + Epsilon;
+            if (within) points.Add((center.X + radius * Math.Cos(angle), center.Y + radius * Math.Sin(angle)));
+        }
+        return (points.Min(p => p.X), points.Max(p => p.X), points.Min(p => p.Y), points.Max(p => p.Y));
+    }
+
+    private static double ArcLength(ToolpathPosition from, ToolpathPosition to,
+        ToolpathPosition center, bool clockwise)
+    {
+        var radius = Math.Sqrt(Math.Pow(from.X - center.X, 2) + Math.Pow(from.Y - center.Y, 2));
+        var start = Math.Atan2(from.Y - center.Y, from.X - center.X);
+        var end = Math.Atan2(to.Y - center.Y, to.X - center.X);
+        return radius * Math.Abs(ArcSweep(start, end, clockwise));
+    }
+
+    private static double ArcSweep(double start, double end, bool clockwise)
+    {
+        var ccw = NormalizeRadians(end - start);
+        if (ccw <= Epsilon) return clockwise ? -2 * Math.PI : 2 * Math.PI;
+        return clockwise ? ccw - 2 * Math.PI : ccw;
+    }
+
+    private static double NormalizeRadians(double angle)
+    {
+        var full = 2 * Math.PI;
+        var value = angle % full;
+        return value < 0 ? value + full : value;
+    }
+
+    private static ToolpathPosition Interpolate(ToolpathPosition from, ToolpathPosition to, double t,
+        ToolpathPosition? arcCenter, bool clockwise)
+    {
+        if (arcCenter is null) return Lerp(from, to, t);
+        var radius = Math.Sqrt(Math.Pow(from.X - arcCenter.X, 2) + Math.Pow(from.Y - arcCenter.Y, 2));
+        var start = Math.Atan2(from.Y - arcCenter.Y, from.X - arcCenter.X);
+        var end = Math.Atan2(to.Y - arcCenter.Y, to.X - arcCenter.X);
+        var angle = start + ArcSweep(start, end, clockwise) * t;
+        return new ToolpathPosition(arcCenter.X + radius * Math.Cos(angle),
+            arcCenter.Y + radius * Math.Sin(angle),
+            from.Z + (to.Z - from.Z) * t,
+            from.A.HasValue && to.A.HasValue ? from.A.Value + (to.A.Value - from.A.Value) * t : null);
     }
 
     private static ToolpathPosition Lerp(ToolpathPosition a, ToolpathPosition b, double t) =>

@@ -47,6 +47,7 @@ public partial class ToolpathSimulationWindow : Window
         ProgressLabel.Text = _arabic ? "التقدم" : "Progress";
         VerifyButton.Content = _arabic ? "تحقق" : "Verify";
         GCodeButton.Content = _arabic ? "معاينة وتصدير G-code" : "G-code Preview / Export";
+        ArcOutputCheck.Content = _arabic ? "تفعيل الأقواس G2/G3" : "Enable G2/G3 arcs";
         LimitsLabel.Text = _arabic ? "حدود حركة الآلة X/Y/Z/A (الأدنى، الأعلى)" : "Machine limits X/Y/Z/A (min,max)";
         HolderLabel.Text = _arabic ? "قطر الحامل / طوله / الإزاحة بعد الحد القاطع" : "Holder diameter / length / tool stickout";
         RapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة" : "Rapid mm/min";
@@ -132,6 +133,7 @@ public partial class ToolpathSimulationWindow : Window
                 EnableA = enableA,
                 ExplicitAAngleDegrees = enableA ? angles[0] : null,
                 WorkCoordinateSystem = "G54",
+                EnableArcs = ArcOutputCheck.IsChecked == true,
                 SafeZ = null
             });
         if (!generated.IsValid)

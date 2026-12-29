@@ -79,6 +79,23 @@ public sealed class GCodeGenerationTests
         Assert.Contains("G0 Z110", result.Code);
     }
 
+
+    [Fact]
+    public void Phase11RejectsArcSweepThatLeavesStockEvenWhenChordEndpointsAreInside()
+    {
+        var (project, op) = Fixture();
+        var path = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(10, 3, 10), 3000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(3, 10, 0), 600,
+                new ToolpathPosition(3, 3, 0), ArcClockwise: true));
+        var report = Verify(project, path);
+        Assert.Contains(report.Verification.Findings,
+            finding => finding.Code == "ARC_SWEEP_OUTSIDE_STOCK");
+        var result = GCodeGenerator.Generate(project, new[] { path }, report,
+            new GCodeGenerationOptions { EnableArcs = true });
+        Assert.False(result.IsValid);
+    }
+
     [Fact]
     public void CollisionErrorFromPhase11BlocksGeneration()
     {

@@ -80,7 +80,8 @@ public static class ToolpathGenerator
             var plunge = tool.PlungeRate;
             var aValue = aAxisAngleDegrees;
 
-            void Add(ToolpathMoveKind kind, double x, double y, double z, double rate)
+            void Add(ToolpathMoveKind kind, double x, double y, double z, double rate,
+                Point2D? arcCenter = null, bool arcClockwise = false)
             {
                 if (moves.Count >= MaximumMoves)
                     throw new InvalidOperationException("Generated move count exceeds the safety limit.");
@@ -91,7 +92,14 @@ public static class ToolpathGenerator
                     throw new InvalidOperationException($"Operation '{operation.Name}' generates a move outside the defined stock XY bounds.");
                 if (z < topZ - stockHeight - Epsilon || z > safeZ + Epsilon)
                     throw new InvalidOperationException($"Operation '{operation.Name}' generates a move outside the defined stock Z bounds.");
-                moves.Add(new ToolpathMove(kind, p, rate));
+                ToolpathPosition? center = null;
+                if (arcCenter is Point2D centerPoint)
+                {
+                    if (!double.IsFinite(centerPoint.X) || !double.IsFinite(centerPoint.Y))
+                        throw new InvalidOperationException("Arc center must contain finite coordinates.");
+                    center = new ToolpathPosition(centerPoint.X, centerPoint.Y, z, aValue);
+                }
+                moves.Add(new ToolpathMove(kind, p, rate, center, arcClockwise));
             }
 
             void Retract(double x, double y)
@@ -127,8 +135,11 @@ public static class ToolpathGenerator
                             Add(ToolpathMoveKind.Cutting, entry.X, entry.Y, topZ - depth, plunge);
                             if (lead > Epsilon)
                                 Add(ToolpathMoveKind.LeadIn, first.X, first.Y, topZ - depth, feed);
+                            var profileArcCenter = shape.Type is DrawingShapeType.Circle or DrawingShapeType.Arc
+                                ? shape.Center : (Point2D?)null;
                             for (var i = 1; i < contour.Count; i++)
-                                Add(ToolpathMoveKind.Cutting, contour[i].X, contour[i].Y, topZ - depth, feed);
+                                Add(ToolpathMoveKind.Cutting, contour[i].X, contour[i].Y, topZ - depth, feed,
+                                    profileArcCenter, arcClockwise: false);
                             if (lead > Epsilon)
                                 Add(ToolpathMoveKind.LeadOut, exit.X, exit.Y, topZ - depth, feed);
                             Retract(exit.X, exit.Y);
@@ -141,13 +152,15 @@ public static class ToolpathGenerator
                         var lanes = BuildPocketLanes(shape, operation.StepOver!.Value, tool.Diameter);
                         if (lanes.Count == 0) throw new InvalidOperationException("Pocket geometry is unsupported or too small for the selected tool.");
                         foreach (var depth in depthPasses)
-                        foreach (var lane in lanes)
+                        foreach (var (lane, laneIndex) in lanes.Select((lane, index) => (lane, index)))
                         {
                             Add(ToolpathMoveKind.Rapid, lane[0].X, lane[0].Y, safeZ, feed);
                             Add(ToolpathMoveKind.Rapid, lane[0].X, lane[0].Y, clearanceZ, feed);
                             Add(ToolpathMoveKind.Cutting, lane[0].X, lane[0].Y, topZ - depth, plunge);
+                            var pocketArcCenter = shape.Type == DrawingShapeType.Circle ? shape.Center : (Point2D?)null;
                             for (var i = 1; i < lane.Count; i++)
-                                Add(ToolpathMoveKind.Cutting, lane[i].X, lane[i].Y, topZ - depth, feed);
+                                Add(ToolpathMoveKind.Cutting, lane[i].X, lane[i].Y, topZ - depth, feed,
+                                    pocketArcCenter, arcClockwise: laneIndex % 2 == 1);
                             Retract(lane[^1].X, lane[^1].Y);
                         }
                         break;

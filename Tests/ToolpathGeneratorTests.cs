@@ -28,6 +28,21 @@ public sealed class ToolpathGeneratorTests
         };
     }
 
+
+    [Fact]
+    public void ProfileCircleCarriesExplicitArcCentersForOptionalG2G3Output()
+    {
+        var result = ToolpathGenerator.Generate(Project(CamOperationType.Profile, DrawingShapeType.Circle));
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        var arcMoves = result.Toolpaths[0].Moves.Where(move => move.ArcCenter is not null).ToArray();
+        Assert.NotEmpty(arcMoves);
+        Assert.All(arcMoves, move =>
+        {
+            Assert.Equal(50, move.ArcCenter!.X);
+            Assert.Equal(40, move.ArcCenter.Y);
+        });
+    }
+
     [Fact] public void ProfileRectangleProducesDeterministicDepthPassesAndSafeRetracts()
     {
         var project = Project(CamOperationType.Profile);
