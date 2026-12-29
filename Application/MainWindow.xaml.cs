@@ -1134,7 +1134,9 @@ public partial class MainWindow : Window
             var feedText = externalMove is { FeedRate: > 0 } ? $"F {externalMove.FeedRate * FeedOverrideSlider.Value / 100:0.###} mm/min" : "F —";
             var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm * SpindleOverrideSlider.Value / 100:0} rpm" : "S —";
             if (externalMove is not null) { _simulatedSpindleOn = externalMove.SpindleOn; UpdateSpindleFeedUi(); }
-            SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+            SimCoordinateText.Text = _arabic
+                ? $"سطر {frame.SegmentIndex} | X {p.X:0.###}  Y {p.Y:0.###}  Z {p.Z:0.###} | {feedText} | {spindleText} | {_simulationFrameIndex + 1}/{simulation.Frames.Count}"
+                : $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         }
         else
             SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
@@ -1404,6 +1406,8 @@ public partial class MainWindow : Window
         SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
         OpenSimulationWorkflowButton.Content = _arabic ? "فتح أدوات CAD/CAM" : "OPEN WIZARDS / CAD-CAM";
         LoadExternalGCodeButton.Content = _arabic ? "تحميل G-code خارجي" : "LOAD EXTERNAL G-CODE";
+        MachineControlTitleText.Text = _arabic ? "التحكم بالماكينة / برنامج G-code خارجي" : "MACHINE CONTROL / EXTERNAL G-CODE";
+        ExternalGCodeLinesHeading.Text = _arabic ? "أسطر برنامج G-code" : "G-CODE SOURCE LINES";
         ExternalGCodeFileText.Text = _externalProgram?.SourceName ?? (_arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded");
         SpindleFeedHeading.Text = _arabic ? "المغزل وسرعة التغذية — محاكاة فقط" : "SPINDLE / FEED OVERRIDE — SIMULATION";
         SpindleStartButton.Content = _arabic ? "تشغيل M3 (محاكاة)" : "M3 / START (SIM)";
