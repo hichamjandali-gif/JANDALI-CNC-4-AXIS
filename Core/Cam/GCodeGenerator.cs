@@ -39,7 +39,6 @@ public static class GCodeGenerator
         ToolpathSimulationResult? verification, GCodeGenerationOptions? options = null)
     {
         options ??= new GCodeGenerationOptions();
-        var errors = new List<string>();
         var output = new StringBuilder();
         var map = new List<GCodeLineMapping>();
         if (project is null || toolpaths is null || verification is null)
@@ -48,6 +47,8 @@ public static class GCodeGenerator
             return Invalid("A Phase 11 verification report is mandatory.");
         if (verification.Verification.HasErrors)
             return Invalid("G-code generation blocked: Phase 11 verification contains Error findings.");
+        if (!string.Equals(verification.VerifiedToolpathFingerprint, ToolpathFingerprint.Compute(toolpaths), StringComparison.Ordinal))
+            return Invalid("G-code generation blocked: the supplied toolpaths are not the exact toolpaths verified by Phase 11.");
         if (!verification.IsValid)
             return Invalid("G-code generation blocked: toolpath verification is not valid.");
         if (toolpaths.Count == 0 || toolpaths.Any(p => p.Moves.Count == 0))
@@ -129,7 +130,7 @@ public static class GCodeGenerator
         if (!parsed.IsValid)
             return new GCodeGenerationResult(string.Empty, map, parsed.Issues.Select(x =>
                 $"Line {x.LineNumber}: {x.Message}").ToArray());
-        return new GCodeGenerationResult(code, map, errors);
+        return new GCodeGenerationResult(code, map, Array.Empty<string>());
 
         void Add(string line, GeneratedOperationToolpath? path = null, int? moveIndex = null,
             ToolpathMoveKind? kind = null)
@@ -230,7 +231,6 @@ public static class GCodeValidator
             }
             if (values.ContainsKey('X')) x = values['X'];
             if (values.ContainsKey('Y')) y = values['Y'];
-            if (values.ContainsKey('Z')) z = values['Z'];
             if (mCodes.Contains(30)) ended = true;
 
             void Issue(string codeName, string message) => issues.Add(new(index + 1, codeName, message));

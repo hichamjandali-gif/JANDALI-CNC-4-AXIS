@@ -36,6 +36,21 @@ public sealed class GCodeGenerationTests
             new ToolpathMove(ToolpathMoveKind.Cutting, new(30, 20, -1, a), 600),
             new ToolpathMove(ToolpathMoveKind.Retract, new(30, 20, 10, a), 180));
 
+
+    [Fact]
+    public void GeneratorRejectsDifferentToolpathsThanTheVerifiedSnapshot()
+    {
+        var (project, op) = Fixture();
+        var verifiedPath = SafePath(op);
+        var verified = Verify(project, verifiedPath);
+        var substituted = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(50, 40, 5), 3000),
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(50, 40, -2), 3000));
+        var result = GCodeGenerator.Generate(project, new[] { substituted }, verified);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("exact toolpaths verified"));
+    }
+
     [Fact]
     public void CollisionErrorFromPhase11BlocksGeneration()
     {

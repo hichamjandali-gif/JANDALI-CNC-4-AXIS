@@ -46,7 +46,7 @@ public sealed record ToolpathVerificationReport(IReadOnlyList<SimulationFinding>
 public sealed record ToolpathSimulationResult(IReadOnlyList<SimulationFrame> Frames,
     ToolpathVerificationReport Verification, double FeedDistance, double RapidDistance,
     double FeedTimeSeconds, double RapidTimeSeconds, double TotalTimeSeconds,
-    double RotaryTravelDegrees)
+    double RotaryTravelDegrees, string VerifiedToolpathFingerprint = "")
 {
     public bool IsValid => Verification.IsSafeToReview;
 }
@@ -201,7 +201,8 @@ public static class ToolpathSimulator
         return Result();
 
         ToolpathSimulationResult Result() => new(frames, new ToolpathVerificationReport(findings),
-            feedDistance, rapidDistance, feedTime, rapidTime, feedTime + rapidTime, rotary);
+            feedDistance, rapidDistance, feedTime, rapidTime, feedTime + rapidTime, rotary,
+            ToolpathFingerprint.Compute(toolpaths));
     }
 
     private static void CheckLimitConfiguration(ToolpathSimulationOptions options, List<SimulationFinding> findings, bool hasRotaryMoves)
@@ -340,4 +341,17 @@ public static class ToolpathSimulator
         double.IsFinite(p.Y) && double.IsFinite(p.Z) && (!p.A.HasValue || double.IsFinite(p.A.Value));
     private static bool IsValidOptionalPositive(double? x) => !x.HasValue || (double.IsFinite(x.Value) && x.Value > 0);
     private static bool IsValidOptionalNonNegative(double? x) => !x.HasValue || (double.IsFinite(x.Value) && x.Value >= 0);
+}
+
+
+/// <summary>Stable identity for the exact ordered toolpath set that Phase 11 verified.</summary>
+public static class ToolpathFingerprint
+{
+    public static string Compute(IReadOnlyList<GeneratedOperationToolpath>? toolpaths)
+    {
+        if (toolpaths is null) return string.Empty;
+        var payload = System.Text.Json.JsonSerializer.Serialize(toolpaths);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(payload)));
+    }
 }
