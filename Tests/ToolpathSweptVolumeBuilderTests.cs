@@ -8,9 +8,11 @@ public sealed class ToolpathSweptVolumeBuilderTests
 {
     private static (ProjectDocument Project, ProjectOperation Operation) Fixture()
     {
-        var tool = new ProjectTool { Name = "6 mm end mill", Diameter = 6, CuttingLength = 12,
-            FeedRate = 100, PlungeRate = 50, MaxStepDown = 2, MaxStepOver = 3 };
-        var operation = new ProjectOperation { Name = "Sweep", Type = "Profile", ToolId = tool.Id };
+        var tool = new ProjectTool { Name = "6 mm end mill", Type = "EndMill", Diameter = 6,
+            CuttingLength = 12, Flutes = 2, FeedRate = 100, PlungeRate = 50,
+            SpindleSpeedRpm = 1000, MaxStepDown = 2, MaxStepOver = 3 };
+        var operation = new ProjectOperation { Name = "Sweep", Type = "Profile", ToolId = tool.Id,
+            Enabled = true, Order = 1, Depth = 2, StepDown = 1, StepOver = 2 };
         return (new ProjectDocument
         {
             Stock = new ProjectStock { Length = 100, Width = 80, Height = 20 },
