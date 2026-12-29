@@ -211,7 +211,7 @@ public sealed class IndustrialUiContractTests
         var source = reader.ReadToEnd();
         Assert.Contains("_activeSimulation = verification.Verification.HasErrors ? null : verification;", source);
         Assert.Contains("private void SetSimulationFrame(int index", source);
-        Assert.Contains("ToolpathSimulator", source);
+        Assert.Contains("simulation.Frames[_simulationFrameIndex].Position", source);
     }
 
 }

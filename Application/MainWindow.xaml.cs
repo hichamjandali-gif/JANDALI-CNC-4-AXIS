@@ -835,13 +835,16 @@ public partial class MainWindow : Window
             "Line • Rectangle • Circle • Arc • Grid • Snap • Undo / Redo • CAM Setup";
         CadStatusText.Text = _arabic ? "محرر الرسم الحالي محفوظ كنافذة مستقلة خلال مرحلة توحيد الواجهة." :
             "The established drawing editor remains available as a dedicated legacy workspace in this UI transition.";
-        OpenSimulationWorkflowButton.Content = _arabic ? "فتح سير عمل المحاكاة" : "OPEN DRAWING & SIMULATION WORKFLOW";
-        SimulationFeaturesText.Text = _arabic ? "تشغيل وإيقاف • خطوة • شريط تقدم • سرعة • فحص التصادم • معاينة G-code" :
-            "Play / Pause • Step • Scrubber • Speed • Collision verification • G-code preview";
-        SimulationNoteText.Text = _arabic ? "أنشئ المسارات وتحقق منها في مساحة الرسم قبل فتح التشغيل. لا توجد حركة فعلية." :
-            "Generate and verify paths from the drawing workspace before opening playback. No physical motion is available.";
-        Viewport3DNoteText.Text = _arabic ? "معاينة تفاعلية للخامة واتجاه المحاور. لم تُربط مسارات القطع المعتمدة بهذا المنظور بعد." :
-            "Interactive stock / axis orientation preview. Verified toolpath overlay is not yet integrated.";
+        OpenSimulationWorkflowButton.Content = _arabic ? "فتح مساحة الرسم" : "OPEN DRAWING WORKSPACE";
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
+        SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
+        SimulationFeaturesText.Text = _arabic ? "تشغيل • خطوة للخلف والأمام • شريط تقدم • إحداثيات X/Y/Z/A" :
+            "Play • Step backward/forward • Progress scrubber • X/Y/Z/A coordinates";
+        SimulationNoteText.Text = _arabic ? "شغّل المسارات وتقدم بينها هنا بعد نجاح التحقق. هذه معاينة برمجية فقط ولا تحرّك الماكينة." :
+            "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
+        Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :
+            "Project stock and verified toolpath overlay — not machine-scale or a safety certification.";
         OpenCamButton.Content = _arabic ? "فتح إعداد CAM" : "OPEN CAM SETUP";
         CamFeaturesText.Text = _arabic ? "الخامة • صفر العمل • ارتفاعات الأمان • الأدوات • العمليات" :
             "Stock • Work origin • Safe heights • Tool library • Operations";
