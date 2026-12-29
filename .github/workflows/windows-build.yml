@@ -89,7 +89,7 @@ jobs:
           Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
-            "$hash  publish/$relative" | Add-Content $manifest
+            "$hash  $relative" | Add-Content $manifest
           }
           $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$zipHash  $([IO.Path]::GetFileName($zip))" | Add-Content $manifest
