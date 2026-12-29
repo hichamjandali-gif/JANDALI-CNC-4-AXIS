@@ -2,8 +2,8 @@
 
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 15 — GRBL Integration (bench-first). Phase 14 was explicitly approved for closure on 2026-12-29 after 181/181 tests passed.  
-**Active working branch:** `phase-15-grbl-integration`  
+**Current phase:** Phase 16 — Physical Safety Architecture and Machine Bring-up. Phases 14 and 15 were explicitly approved for closure on 2026-12-29.  
+**Active working branch:** `phase-16-physical-safety`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -308,18 +308,21 @@ The following sequence is the full planned path. The exact subtasks may be refin
 - Push Run #464 and Draft PR Run #465 both passed on exact source/test SHA `5ad3da57982545c43453c385c3dbe5258ee3e175`: **202 passed, 0 failed, 0 skipped**, Release build **0 warnings, 0 errors**, restore/publish/JSON validation/artifact upload all passed.
 - Push artifact `18160531924` (67,605,523 bytes); PR artifact `18161475236` (67,605,651 bytes).
 
-**Exit gate:** implementation and automated Windows CI gates are met. User review/closure remains. No physical I/O or machine movement is enabled.
+**Exit gate:** implementation and automated Windows CI gates are met. User explicitly approved closure on 2026-12-29. No physical I/O or machine movement is enabled.
 
 ### Phase 16 — Physical safety architecture and machine bring-up
 
-- Document and review the independent hardwired E-STOP chain.
-- Verify limit switches, homing, travel limits, interlocks, spindle controls, and safe recovery.
-- Ensure emergency stop does not depend on Windows, the application, USB, or network availability.
-- Add hardware permission gates requiring a verified profile and explicit operator action.
-- Perform staged tests: static review, offline tests, controller disconnected, then controlled hardware tests by a qualified operator.
-- Do not bypass vendor plugins or electrical protections.
+<badge color="info">In progress — simulation-first safety policy</badge>
 
-**Exit gate:** physical safety design and controller compatibility are documented and independently reviewed before any motor test.
+- Branch: `phase-16-physical-safety`, created from `phase-15-grbl-integration` after the user's explicit Phase 15 closure approval.
+- Added `Core/Safety/HardwarePermissionGate.cs`: fail-closed authorization requiring verified board/firmware, healthy limit switches and signal, completed homing, healthy independent E-STOP chain, healthy controller link, and explicit operator enable.
+- Latched faults deny authorization; emergency stop and signal-loss paths return explicit denial results.
+- Added automated policy tests for missing prerequisites, latched faults, E-STOP and signal-loss cases.
+- Added [PHASE-16-SAFETY-ARCHITECTURE.md](Documentation/PHASE-16-SAFETY-ARCHITECTURE.md) with conceptual independent E-STOP chain, engineering caveats, pre-flight checklist and fault scenarios.
+- Physical serial I/O remains hard-locked. The permission policy is not yet wired to any physical sender and cannot enable movement.
+- Actual electrical design, exact machine/board/firmware verification, limit switch commissioning, STO/contactor validation and qualified-person sign-off remain outstanding.
+
+**Exit gate:** full automated CI on the latest branch head, safety review, and machine-specific electrical validation plan documented. No physical movement before independent review and sign-off.
 
 ### Phase 17 — Calibration, reliability, and quality assurance
 
@@ -381,7 +384,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 15 — GRBL integration (bench-first). Active branch: `phase-15-grbl-integration`. Latest verified source/test SHA: `5ad3da57982545c43453c385c3dbe5258ee3e175`. Phase 14 was explicitly closed by user approval on 2026-12-29. Phase 15 implementation and automated CI are complete; user review/closure remains.
+**Current stop point:** Phase 16 — Physical Safety Architecture and Machine Bring-up. Active branch: `phase-16-physical-safety`. Phase 15 was explicitly closed by user approval on 2026-12-29 after 202/202 tests passed. Phase 16 safety policy and simulation tests are committed; CI verification is pending.
 
 Implemented:
 - Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
