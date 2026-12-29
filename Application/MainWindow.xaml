@@ -103,19 +103,28 @@
         </StackPanel>
        </ScrollViewer>
       </Expander>
-      <Grid Grid.Row="5"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <ListBox x:Name="ExternalGCodeLines" Grid.Row="0" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto">
-        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
-       </ListBox>
-       <StackPanel Grid.Row="1">
-       <TextBlock x:Name="SimVerificationText" Text="No toolpath verification result loaded." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="8,4"/>
-       <TextBlock x:Name="SimulationNoteText" Text="Playback and verification are software-only. No physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="8"/>
+      <Grid Grid.Row="5" Margin="4">
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
+      <Border Grid.Row="0" Grid.Column="0" BorderBrush="#334155" BorderThickness="1" Margin="0,0,4,0" Padding="3">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="G-CODE SOURCE LINES" Foreground="{StaticResource CyanBrush}" FontWeight="Bold" Margin="4"/>
+        <ListBox x:Name="ExternalGCodeLines" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+       </DockPanel>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" BorderBrush="#334155" BorderThickness="1" Margin="4,0,0,0">
+       <Viewport3D x:Name="MachineViewport" ClipToBounds="True" MouseDown="Viewport3D_MouseDown" MouseMove="Viewport3D_MouseMove" MouseUp="Viewport3D_MouseUp" MouseWheel="Viewport3D_MouseWheel">
+        <Viewport3D.Camera><PerspectiveCamera x:Name="ViewportCamera" Position="180,150,180" LookDirection="-180,-150,-180" UpDirection="0,1,0" FieldOfView="48"/></Viewport3D.Camera>
+       </Viewport3D>
+      </Border>
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+       <TextBlock x:Name="SimVerificationText" Text="No toolpath verification result loaded." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="6,3"/>
+       <TextBlock x:Name="SimulationNoteText" Text="External G-code preview only. No physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="6"/>
+       <TextBlock x:Name="Viewport3DNoteText" Text="3D path preview is offline only." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="6,2"/>
       </StackPanel>
      </Grid></TabItem>
-     <TabItem x:Name="Viewport3DTab" Header="3D ISOMETRIC"><Grid Background="#0D1421"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Viewport3D x:Name="MachineViewport" Grid.Row="0" ClipToBounds="True" MouseDown="Viewport3D_MouseDown" MouseMove="Viewport3D_MouseMove" MouseUp="Viewport3D_MouseUp" MouseWheel="Viewport3D_MouseWheel">
-       <Viewport3D.Camera><PerspectiveCamera x:Name="ViewportCamera" Position="180,150,180" LookDirection="-180,-150,-180" UpDirection="0,1,0" FieldOfView="48"/></Viewport3D.Camera></Viewport3D>
-      <TextBlock x:Name="Viewport3DNoteText" Grid.Row="1" Text="Project stock and verified toolpath moves appear here after offline simulation." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="8"/></Grid></TabItem>
     </TabControl></Grid></Border>
    <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="PROCESS &amp; PROGRAM" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="4,2,4,8"/>
