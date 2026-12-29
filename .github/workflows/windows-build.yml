@@ -15,6 +15,7 @@ on:
       - phase-13-5-unified-industrial-ui
       - phase-14-controller-abstraction
       - phase-15-grbl-integration
+      - phase-16-physical-safety
     paths-ignore:
       - 'Documentation/**'
       - 'PROJECT-ROADMAP.md'
