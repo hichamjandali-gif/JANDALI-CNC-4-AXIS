@@ -43,7 +43,7 @@ public sealed class GrblProtocolTests
 
         Assert.Equal(GrblMessageKind.Status, message.Kind);
         Assert.Equal("Run", message.Status!.State);
-        Assert.Equal(1.25, message.Status.MachinePosition[GrblAxis.X]);
+        Assert.Equal(1.25, message.Status.MachinePosition![GrblAxis.X]);
         Assert.Equal(-2, message.Status.MachinePosition[GrblAxis.Y]);
         Assert.Equal(3, message.Status.MachinePosition[GrblAxis.Z]);
         Assert.Equal(1200, message.Status.FeedRate);
@@ -57,7 +57,7 @@ public sealed class GrblProtocolTests
         var profile = new GrblBoardProfile("fluid", "FluidNC", GrblFirmwareFamily.FluidNc, 115200,
             new[] { GrblAxis.X, GrblAxis.Y, GrblAxis.Z, GrblAxis.A });
         var message = new GrblProtocolParser(profile).Parse("<Idle|MPos:1,2,3,45|FS:0,0>");
-        Assert.Equal(45, message.Status!.MachinePosition[GrblAxis.A]);
+        Assert.Equal(45, message.Status!.MachinePosition![GrblAxis.A]);
     }
 
     [Theory]
