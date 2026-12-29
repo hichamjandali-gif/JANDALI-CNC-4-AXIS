@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Current phase:** Phase 18 — Documentation, Packaging, and Final Release. Phases 14–17 were explicitly approved for closure on 2026-12-29.  
-**Active working branch:** `phase-17-calibration-qa`  
+**Active working branch:** `phase-18-final-release`  
 **Protected baseline:** `main` — do not modify directly.  
 **Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
 **Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
@@ -423,3 +423,22 @@ PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. Phase
 ## Phase 17 closure — user approval (2026-12-29)
 
 Phase 17 (`phase-17-calibration-qa`) is formally closed by explicit user approval. CI Runs #478 and #479 both passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78`: 236 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors. The tested implementation includes calibration calculations, G54–G59 work offsets, homing-repeatability evaluation from supplied measurements, structured diagnostics, synthetic reliability scenarios, and inspection-only recovery checkpoints. No physical calibration, homing, motor movement, controller setting write, or hardware test was performed. Phase 18 proceeds on its own branch; `main` remains protected and no merge is authorized.
+
+
+## Phase 17 closure — explicit user approval (2026-12-29)
+
+Phase 17 is formally closed by the user's explicit approval. Windows CI Runs #478 and #479 each passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78`: 236 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors. No physical calibration, homing, motor movement, controller setting write or machine test was performed.
+
+## Phase 18 — Documentation, Packaging and Final Release
+
+**Status:** In progress; final CI and user desktop verification pending.  
+**Branch:** `phase-18-final-release`, based on the approved Phase 17 line after recording closure.  
+**Report:** [Documentation/PHASE-18-REPORT.md](Documentation/PHASE-18-REPORT.md)
+
+Added guides: [Installation and Setup](Documentation/INSTALLATION-AND-SETUP.md), [Controller Compatibility Matrix](Documentation/CONTROLLER-COMPATIBILITY-MATRIX.md), [G-code Import and Operation](Documentation/GCODE-IMPORT-AND-OPERATION.md), [Safety and Troubleshooting](Documentation/SAFETY-AND-TROUBLESHOOTING.md), and [Phase 18 Release Notes](Documentation/RELEASE-NOTES-PHASE-18.md).
+
+The Windows workflow now includes this branch, creates a self-contained win-x64 publish, a portable ZIP, and a SHA-256 manifest for the published files and ZIP. CI must still pass before the artifact is considered releasable. The SHA manifest excludes itself by design.
+
+Localization audit: the UI currently supports Arabic (RTL) and English (LTR). German is not included: the current language plumbing is a binary Arabic/English switch across the main and embedded workspaces, not a resource-based locale system. A complete German translation requires a dedicated localization refactor and screen-by-screen review; no partial German support is claimed.
+
+**Release boundary:** physical controller command output and motor movement remain locked. No controller, drive, physical E-STOP, limits, homing, spindle, coolant or machine calibration has been field-tested. The Windows package still requires manual extraction and launch testing on a Windows 10/11 desktop.
