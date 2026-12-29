@@ -2,7 +2,7 @@
 
 **Branch:** `phase-18-final-release`  
 **Base:** `phase-17-calibration-qa` (after recording the user's formal Phase 17 closure)  
-**Status:** Automated release pipeline verified on PR Run #491; manual Windows 10/11 verification remains pending.
+**Status:** Phase 18 formally approved for closure by the user on 2026-12-29. Automated release pipeline verified; manual Windows 10/11 verification is intentionally deferred until the user returns home.
 
 ## Phase 17 acceptance
 The user explicitly approved Phase 17 closure on 2026-12-29. Runs #478 and #479 each passed 236/236 tests with 0 failed and 0 skipped; the tested source/test SHA was `884e437954e65c63cdd34972ce438ddbac22da78`. Release build reported 0 warnings and 0 errors. No physical machine test is implied.
@@ -12,7 +12,7 @@ The user explicitly approved Phase 17 closure on 2026-12-29. Runs #478 and #479 
 - Extend Windows CI to run on this branch and PRs targeting the Phase 17 base.
 - Publish self-contained Windows x64 output, create a portable ZIP, calculate SHA-256 hashes for published files and ZIP, and upload all release outputs as one workflow artifact.
 - Audit and complete remaining main-window heading translations for Arabic/English; embedded CAD/CAM and G-code views are wired through the existing Arabic/English language switch.
-- Audit localization claims: Arabic RTL and English LTR are implemented. German is deferred because the current UI language plumbing is binary Arabic/English; a proper third locale requires a resource-based refactor across embedded views.
+- Confirmed the product language scope is Arabic RTL and English LTR only. No German option or translation is included.
 
 ## Exit criteria
 - Windows CI completes restore, Release build, tests, JSON validation, self-contained publish, ZIP creation, SHA-256 generation and artifact upload.
@@ -52,3 +52,12 @@ A final workflow refinement made each file path in `SHA256SUMS.txt` relative to 
 - Manifest lists the executable, settings, all six board-profile JSON files and ZIP using paths relative to the portable ZIP root; it excludes itself.
 
 This completes automated Phase 18 packaging verification. Manual Windows 10/11 launch and UI acceptance remain pending. Subsequent commits, if any, are documentation-only and do not alter the tested application source.
+
+
+## Formal Phase 18 closure — user approval (2026-12-29)
+
+The user formally approved closure of Phase 18 and all project phases 1–18. Manual Windows 10/11 runtime testing is deferred until the user returns home; this does not change the CI-verified simulation package status. The approved language scope is Arabic and English only.
+
+## Final release boundary
+
+This version is `v1.0.0-simulation`, an approved simulation and preparation release. Physical controller output and motor movement remain locked. The user expressed the intention to consider physical control in a future `v1.1` only after field testing; this is a roadmap target, not a promise that hardware control will be enabled automatically. It will require a separate safety review, exact hardware/firmware validation, staged commissioning and fresh approval.
