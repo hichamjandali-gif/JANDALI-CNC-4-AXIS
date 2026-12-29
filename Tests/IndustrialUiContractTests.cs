@@ -235,4 +235,27 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("ViewportModes.SelectedItem = CadModeTab;", source);
     }
 
+
+    [Fact]
+    public void CommandCenterEmbedsTravelAndHolderVerificationOptions()
+    {
+        var document = Load("MainWindow.xaml");
+        var names = document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value).ToArray();
+        foreach (var name in new[] { "SimXMinBox", "SimXMaxBox", "SimYMinBox", "SimYMaxBox", "SimZMinBox", "SimZMaxBox",
+                     "SimAMinBox", "SimAMaxBox", "SimHolderDiameterBox", "SimHolderLengthBox", "SimToolStickoutBox",
+                     "SimRapidRateBox", "SimVerifyButton", "SimVerificationText" })
+            Assert.Contains(name, names);
+
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions", source);
+        Assert.Contains("private static bool TrySimulationLimits", source);
+        Assert.Contains("private void UpdateVerificationSummary", source);
+        Assert.Contains("result.Verification.HasErrors", source);
+    }
+
 }

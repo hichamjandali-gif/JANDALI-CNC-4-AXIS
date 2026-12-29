@@ -318,6 +318,7 @@ public partial class MainWindow : Window
         _simulationFrameIndex = 0;
         if (SimProgressSlider is not null) { SimProgressSlider.Maximum = 0; SimProgressSlider.Value = 0; SimProgressSlider.IsEnabled = false; }
         if (SimCoordinateText is not null) SimCoordinateText.Text = _arabic ? "لا توجد مسارات متحققة" : "No verified toolpath loaded";
+        if (SimVerificationText is not null) SimVerificationText.Text = _arabic ? "لا توجد نتيجة تحقق." : "No toolpath verification result loaded.";
         if (SimPlayButton is not null) SimPlayButton.IsEnabled = false;
         if (SimBackButton is not null) SimBackButton.IsEnabled = false;
         if (SimForwardButton is not null) SimForwardButton.IsEnabled = false;
@@ -374,6 +375,7 @@ public partial class MainWindow : Window
         SimBackButton.IsEnabled = false;
         SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        UpdateVerificationSummary(verification);
         if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
         else SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق" : "Playback blocked by verification errors";
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
@@ -528,6 +530,89 @@ public partial class MainWindow : Window
     {
         ViewportModes.SelectedItem = CadModeTab;
         EmbeddedCadWorkspace.Focus();
+    }
+
+    private void SimVerify_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProject is null || _lastToolpaths is null)
+        {
+            SimVerificationText.Text = _arabic ? "أنشئ مسارات أولاً من مساحة CAD." : "Generate toolpaths from the CAD workspace first.";
+            return;
+        }
+
+        if (!TrySimulationLimits(SimXMinBox, SimXMaxBox, "X", out var x) ||
+            !TrySimulationLimits(SimYMinBox, SimYMaxBox, "Y", out var y) ||
+            !TrySimulationLimits(SimZMinBox, SimZMaxBox, "Z", out var z) ||
+            !TrySimulationLimits(SimAMinBox, SimAMaxBox, "A", out var a) ||
+            !TryOptionalSimulationValue(SimHolderDiameterBox, out var holderDiameter) ||
+            !TryOptionalSimulationValue(SimHolderLengthBox, out var holderLength) ||
+            !TryOptionalSimulationValue(SimToolStickoutBox, out var stickout) ||
+            !TryPositiveSimulationValue(SimRapidRateBox, out var rapidRate))
+        {
+            SimVerificationText.Text = _arabic
+                ? "القيم غير صالحة. أدخل الحدين معاً لكل محور، وأدخل سرعة سريعة موجبة."
+                : "Invalid values. Enter both limits for each axis and a positive rapid rate.";
+            return;
+        }
+
+        var project = _activeProject;
+        var paths = _lastToolpaths;
+        var result = ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions
+        {
+            RapidRate = rapidRate,
+            MaximumInterpolationStep = 1,
+            XLimits = x,
+            YLimits = y,
+            ZLimits = z,
+            ALimits = a,
+            HolderDiameter = holderDiameter,
+            HolderLength = holderLength,
+            ToolStickout = stickout
+        });
+        UpdateToolpathPreview(project, paths, result);
+        SetStatus(result.Verification.HasErrors
+            ? (_arabic ? "فشل تحقق المسار؛ تم حجب التشغيل ومعاينة G-code." : "Toolpath verification failed; playback and G-code preview are blocked.")
+            : result.Verification.HasWarnings
+                ? (_arabic ? "اكتمل التحقق مع تحذيرات. راجع التقرير قبل أي استخدام." : "Verification completed with warnings. Review findings before any use.")
+                : (_arabic ? "اجتاز المسار التحقق الهندسي ضمن القيود المدخلة." : "Toolpath passed geometric verification within the entered limits."));
+    }
+
+    private static bool TrySimulationLimits(TextBox minBox, TextBox maxBox, string axis, out SimulationAxisLimits? limits)
+    {
+        limits = null;
+        var minText = minBox.Text.Trim();
+        var maxText = maxBox.Text.Trim();
+        if (minText.Length == 0 && maxText.Length == 0) return true;
+        if (!double.TryParse(minText, NumberStyles.Float, CultureInfo.InvariantCulture, out var min) ||
+            !double.TryParse(maxText, NumberStyles.Float, CultureInfo.InvariantCulture, out var max) ||
+            !double.IsFinite(min) || !double.IsFinite(max) || min > max) return false;
+        limits = new SimulationAxisLimits(min, max);
+        return true;
+    }
+
+    private static bool TryOptionalSimulationValue(TextBox box, out double? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(box.Text)) return true;
+        if (!double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) || !double.IsFinite(parsed))
+            return false;
+        value = parsed;
+        return true;
+    }
+
+    private static bool TryPositiveSimulationValue(TextBox box, out double value) =>
+        double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+        double.IsFinite(value) && value > 0;
+
+    private void UpdateVerificationSummary(ToolpathSimulationResult result)
+    {
+        var errors = result.Verification.Findings.Count(f => f.Severity == SimulationSeverity.Error);
+        var warnings = result.Verification.Findings.Count(f => f.Severity == SimulationSeverity.Warning);
+        var first = result.Verification.Findings.FirstOrDefault(f => f.Severity != SimulationSeverity.Pass)?.Message
+            ?? (_arabic ? "لم تُكتشف مخالفات هندسية." : "No geometric violations found.");
+        SimVerificationText.Text = $"{result.Verification.Overall} | Errors: {errors} | Warnings: {warnings} | Feed: {result.FeedDistance:0.##} | Rapid: {result.RapidDistance:0.##} | Time: {result.TotalTimeSeconds:0.##} s | {first}";
+        SimVerificationText.Foreground = result.Verification.HasErrors ? Brushes.OrangeRed :
+            result.Verification.HasWarnings ? Brushes.Gold : Brushes.LightGreen;
     }
 
     private void SimPlay_Click(object sender, RoutedEventArgs e)
