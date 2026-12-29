@@ -1,6 +1,6 @@
 # Phase 14 — Controller Abstraction and Offline Controller Testing
 
-**Status:** Implementation committed; automated Windows CI verification pending.
+**Status:** Implementation and automated Windows CI complete. User review remains pending.
 **Feature branch:** `phase-14-controller-abstraction`
 **Base branch:** `phase-13-5-unified-industrial-ui`
 **Base SHA:** `a3e981fa207661261fdba1ad6638ee6f11a41b75`
@@ -24,7 +24,16 @@ No proprietary USB/LPT protocol is inferred. GRBL integration remains Phase 15 a
 
 ## Verification
 
-Pending final Windows GitHub Actions run on the latest branch head. Do not mark the phase complete until restore, Release build, full unit tests, self-contained Windows x64 publish and JSON validation pass on the same final SHA.
+Both final Windows CI runs passed on the exact same code/test SHA `3d7ce1a47285fc6c2bb573b26b2598e745f116f6`:
+- Push Run #448: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52555574629 — Success.
+- Draft PR Run #449: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52555578479 — Success.
+- Full suite: **181 passed, 0 failed, 0 skipped** in both runs.
+- Release build: **0 warnings, 0 errors**.
+- Restore, self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
+- Push artifact ID `18159031952`, size `67,576,489` bytes.
+- PR artifact ID `18159387724`, size `67,576,518` bytes.
+
+The report/roadmap documentation commits are documentation-only and do not alter the verified application source or tests.
 
 ## Manual and hardware limitations
 
