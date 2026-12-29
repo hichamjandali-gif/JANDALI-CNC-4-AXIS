@@ -1,10 +1,10 @@
 # Phase 13.5 — Industrial Unified Command Center UI
 
-**Implementation status:** Industrial UI foundation implemented; full in-window CAD / simulation / live G-code integration remains outstanding. Do not treat this report as approval to begin Phase 14.  
+**Current implementation status:** The unified CAD / simulation / CAM / G-code workspaces are embedded, and approximate voxel stock-removal plus current cutter/optional holder visualization are implemented. Automated Windows CI is green. Manual Windows desktop runtime verification and user review remain outstanding; this report does not authorize starting Phase 14.  
 **Branch:** `phase-13-5-unified-industrial-ui`  
 **Exact base:** Phase 13 branch head `bf979c99483c5282c188d43bd023e6f7e456e2c4`  
 **Draft PR #10:** [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.  
-**Final tested source/workflow SHA:** `dc8ec983754e2e3ab2fc1292fb36c0dcb5079515`
+**Latest tested source/workflow SHA:** `c910cb51cdcf73d05ed8e1721de85a1e172858fb` (Push #325 / PR #326).
 
 ## 1. Industrial theme
 
@@ -250,11 +250,42 @@ Both workflows passed on the exact same source/workflow SHA 168e58d4dcccf00548fe
 
 **Remaining:** add cutter/holder swept-volume and stock-removal visualization; complete manual Windows desktop verification. The current toolpath overlay remains centerline ribbons, not a volumetric cutter/holder or stock-removal simulation. No physical machine connection or movement is enabled.
 
-## 10. Repository state
+## 10. Repository state and current acceptance
 
-- Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- Phase 13.5 branch is based directly on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- Current branch head: `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
 - PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`.
-- Latest source commit `c15c03f4ea64629b0237ec77b2e65bf62661052e` is verified by Push Run #254 and PR Run #255 (131/131 tests; Windows x64 publish and JSON validation passed).
 - `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
-- Phase 14 Controller Abstraction has **not** started.
-- No physical CNC controller has been connected and no motor movement has been tested or enabled.
+- Phase 13 post-processors are complete under their own automated CI gate; Phase 13.5 is the active phase.
+- Phase 14 Controller Abstraction has not started.
+- Manual Windows desktop runtime verification and explicit user review/closure of Phase 13.5 remain outstanding.
+- No physical CNC controller has been connected and no motor movement is enabled.
+
+## 11. Latest implementation — voxel stock removal and cutter/holder visualization
+
+**Implementation commit:** `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
+
+- Added a controller-neutral voxel stock-removal preview. It samples cutting segments and supported XY arcs, removes approximate voxels using the selected tool diameter and cutting length, and renders the remaining stock with a distinct cut-surface material.
+- The preview requires explicit stock dimensions, work origin, valid tool references, positive tool diameter and cutting length. It rejects invalid/out-of-stock cutting geometry and applies grid/sample safety caps.
+- Non-zero A-axis motion is explicitly excluded from this stock-removal preview; the application reports that no material was removed in that preview rather than pretending to support rotary stock simulation.
+- Added a current-frame cylindrical cutter visualization and optional holder cylinder when the operator supplies holder diameter, holder length and stickout. The visual is hidden during non-zero A-axis frame motion.
+- This is an approximate visual aid, not a true swept-volume mesh, full material-removal physics, machine-scale model or physical collision certification. Phase 11's separate conservative software verification remains the collision-checking layer.
+- Added stock-removal unit tests and a command-center UI contract test.
+
+### Latest CI evidence
+
+Both workflows passed on the exact same branch head `c910cb51cdcf73d05ed8e1721de85a1e172858fb`:
+- Push Run #325: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507587918 — Success.
+- PR Run #326: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507595955 — Success.
+- Tests: **142 passed, 0 failed, 0 skipped** in each run.
+- Release build, self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
+- Push artifact ID `18138967696`, size 67,554,857 bytes; SHA-256 `af2231d0fa9c206a650408826c0a7ea50035048437a22b8305fa96a658836cad`.
+- PR artifact ID `18139051598`, size 67,554,810 bytes; SHA-256 `9cfcef25cd146687a3330dbc305ac6ef36af60a28fcafbbf61fb1fbe92b57725`.
+
+### Remaining before Phase 13.5 closure
+
+1. Manual launch and interaction check of the WPF application on Windows 10/11: CAD edit/open/save, CAM Save/Cancel, toolpath generation/playback, G-code preview/export, Arabic/English direction, 3D orbit/zoom and stock/tool visualization.
+2. Resolve any runtime-only UI issues discovered during that desktop check.
+3. Review the final report and explicitly approve closure before any later phase begins.
+
+No controller transport, spindle, motor, step pulses or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
