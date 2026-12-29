@@ -6,7 +6,7 @@
 - Phase 13 base branch: `phase-13-post-processors`
 - Phase 13 base commit: `bf979c99483c5282c188d43bd023e6f7e456e2c4`
 - Latest application-source SHA: `8c451e06555fc47862c2983e5974f4da94fd68a6` (modal-conflict and balanced-comment guards).  
-- Latest tested branch/source-and-test SHA: `6bf22f89adae98133d36a64e3b45ed09823cf1a5`.
+- Latest tested branch/workflow SHA: `3c0f125d634f850ef02db1c50223f3c78e095755`.
 - Draft PR #10: [phase 13.5 pull request](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10) — open, Draft, unmerged.
 - `main` is unchanged.
 
@@ -95,6 +95,7 @@ Added `Tests/ExternalGCodeParserTests.cs` for:
 10. Conflicting spindle M3/M4/M5 commands in one block are rejected rather than applying source-order state silently.
 11. Unbalanced opening or closing parenthesis comments are rejected with a line-numbered diagnostic; semicolon comments are handled without interpreting parentheses after the semicolon.
 12. Existing nested-parenthesis comment support remains covered.
+13. Added a Windows STA-thread WPF startup smoke test that instantiates the application and main command-center window, then checks that the external G-code reader, 3D viewport, embedded CAD workspace, CAM setup and generated G-code preview controls are constructed.
 
 Updated `Tests/IndustrialUiContractTests.cs` to assert:
 - Machine control is the default/primary workspace.
@@ -112,16 +113,18 @@ The Windows workflow uses current Node 24-compatible actions:
 - `actions/setup-dotnet@v6.1.0`
 - `actions/upload-artifact@v7.0.2`
 
-The latest application-source and test changes were validated on the same SHA, `6bf22f89adae98133d36a64e3b45ed09823cf1a5`:
-- Push Run #428: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550874751) — Success.
-- PR Run #429: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52550887563) — Success.
-- Unit tests: **165 passed, 0 failed, 0 skipped** in both runs.
+The latest branch/workflow head `3c0f125d634f850ef02db1c50223f3c78e095755` was tested by both:
+- Push Run #435: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551937333) — Success.
+- PR Run #436: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52551954997) — Success.
+- Unit tests: **166 passed, 0 failed, 0 skipped** in both runs.
 - Release build: **0 compiler warnings, 0 errors**.
 - Self-contained Windows x64 publish, JSON configuration validation and artifact upload all passed.
-- Push artifact ID `18157870380`, 67,567,079 bytes.
-- PR artifact ID `18158150453`, 67,567,013 bytes.
+- Push artifact ID `18157468045`, 67,567,052 bytes.
+- PR artifact ID `18156763656`, 67,567,036 bytes.
 
-The previous 163-test runs #422/#423 validated the modal-conflict guard. The latest 165-test runs additionally validate rejection of unbalanced parenthesis comments. An intermediate test-fixture escaping issue in #420/#421 was corrected before the final passing runs.
+A Windows STA-thread WPF startup smoke test now constructs the App and main command-center window and verifies that the primary external G-code, 3D viewport, CAD, CAM and generated G-code controls are present. This is stronger than static XAML inspection, but it is **not** a manual interactive desktop acceptance test: it does not prove mouse/keyboard interaction, rendering quality, playback behavior or operation on a user's Windows 10/11 machine.
+
+The initial attempt to enable WPF references for this test exposed missing `System.IO` global imports in the test project. The explicit global using was added; the final Push/PR runs above pass. Earlier 165-test runs #428/#429 remain historical evidence before the WPF smoke test.
 
 ## 7. Remaining acceptance gate
 
