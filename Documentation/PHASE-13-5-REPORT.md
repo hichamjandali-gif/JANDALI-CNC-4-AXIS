@@ -131,11 +131,34 @@ Both workflows passed on the exact same source/workflow SHA c6a11e412fc7758d0d38
 
 **Important limitation:** the overlay is a visualization of generated path centerlines, not a rendered cutter/holder swept volume, stock-removal simulation, or machine-scale model. It does not replace the Phase 11 safety report.
 
+
+## Follow-up workflow integration — 2026-12-29
+
+**Latest source commit:** c15c03f4ea64629b0237ec77b2e65bf62661052e.
+
+- The command-center CAM button now opens CAM Setup against a deep working copy of the active project. Cancel discards the copy; Save updates the active project and notifies the drawing workspace so its dirty state is tracked.
+- The command-center G-code button now opens G-code preview from the most recently generated and simulation-reviewed toolpaths. It blocks preview if the latest simulation contains Error findings.
+- The drawing workspace is reused rather than opening duplicate drawing windows.
+- Every drawing edit now copies the current drawing geometry, units and grid settings into the active ProjectDocument and publishes a project-change event. This clears the 3D overlay and invalidates cached toolpaths/G-code preview when source geometry changes, preventing stale output from being treated as current.
+- Added two UI contract tests covering active-project CAM/G-code routing and drawing-edit invalidation.
+
+### Follow-up CI evidence
+
+Both workflows passed on source/workflow SHA c15c03f4ea64629b0237ec77b2e65bf62661052e:
+- Push Run #254: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52499232451 — Success.
+- PR Run #255: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52499239666 — Success.
+- Tests: **131 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18135731258, size 67,519,862 bytes; SHA-256 b6e0fab89b9a5e9f640a405097cc6185f485d9d7d770bf19d1c89766a8a05397.
+- PR artifact ID 18135692144, size 67,519,828 bytes; SHA-256 f90afeeb3f64aab5a035760f5575f4758dc6fb26ff0d9d3eb9e7f9d14b23ccfc.
+
+**Remaining limitation:** CAD editing, playback/scrubbing, CAM editing and G-code preview are still dedicated windows launched from the command center rather than fully embedded in its center/right panels. Full embedded view integration, cutter/holder swept-volume and stock-removal visualization, and manual Windows desktop verification remain open. No machine connection or movement is enabled.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`.
-- Latest implementation commit `c6a11e412fc7758d0d38d5617b93cba5eed34727` is verified by Push Run #249 and PR Run #250 (129/129 tests; Windows x64 publish and JSON validation passed).
+- Latest source commit `c15c03f4ea64629b0237ec77b2e65bf62661052e` is verified by Push Run #254 and PR Run #255 (131/131 tests; Windows x64 publish and JSON validation passed).
 - `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
 - Phase 14 Controller Abstraction has **not** started.
 - No physical CNC controller has been connected and no motor movement has been tested or enabled.
