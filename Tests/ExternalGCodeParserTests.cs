@@ -131,6 +131,30 @@ public sealed class ExternalGCodeParserTests
         Assert.Contains(result.Warnings, warning => warning.Contains("G43"));
     }
 
+    [Theory]
+    [InlineData("G20 G21 G0 X1\\nM30", 1)]
+    [InlineData("G90 G91 G0 X1\\nM30", 1)]
+    [InlineData("G0 G1 X1 F100\\nM30", 1)]
+    [InlineData("G17 G18 G0 X1\\nM30", 1)]
+    public void RejectsConflictingGCodeModalGroups(string code, int expectedLine)
+    {
+        var result = ExternalGCodeParser.Parse(code);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, issue =>
+            issue.Code == "MODAL_CONFLICT" && issue.LineNumber == expectedLine);
+    }
+
+    [Fact]
+    public void RejectsConflictingSpindleMCodeInOneBlock()
+    {
+        var result = ExternalGCodeParser.Parse("M3 M5\nG1 X10 F100\nM30");
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, issue =>
+            issue.Code == "M_MODAL_CONFLICT" && issue.LineNumber == 1);
+    }
+
     [Fact]
     public void AcceptsEndOfFileWithoutM30AsPreviewWithWarning()
     {
