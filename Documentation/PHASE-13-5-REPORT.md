@@ -107,10 +107,35 @@ The requested full unified experience is **not yet complete**:
 
 Automated CI verifies compilation, publishing and tests; it does not prove that the WPF interface has been manually exercised on a Windows desktop.
 
+
+## Follow-up integration update — 2026-12-29
+
+**Latest implementation commit:** c6a11e412fc7758d0d38d5617b93cba5eed34727.
+
+- The command-center 3D viewport now receives the active project and generated toolpaths from the drawing workflow.
+- Toolpath generation is followed by the Phase 11 ToolpathSimulator verification before the viewport overlay is updated.
+- The 3D viewport draws controller-neutral centerline ribbons over the actual project-stock dimensions, mapped using the explicit work origin. Rapid/retract, lead-in/lead-out and cutting moves use separate colors.
+- If simulation reports any Error finding, the overlay is cleared and the UI reports that the path preview is blocked. Warnings remain visible in the status note; a warning-free stock preview is not claimed to certify machine travel or physical safety.
+- Project changes clear the previous overlay so stale paths are not shown against a changed stock/project.
+- Added a UI contract test for the event bridge, simulation-before-overlay flow and error blocking.
+
+### Follow-up CI evidence
+
+Both workflows passed on the exact same source/workflow SHA c6a11e412fc7758d0d38d5617b93cba5eed34727:
+- Push Run #249: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52498513725 — Success.
+- PR Run #250: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52498522591 — Success.
+- Tests: **129 passed, 0 failed, 0 skipped**.
+- Release build, Windows x64 self-contained publish, JSON validation and artifact upload all passed.
+- Push artifact ID 18133619882, size 67,518,163 bytes; SHA-256 2b413d538482dfe9e7c268b491cded64f1d27ab492d2e609337a941c451f1cc7.
+- PR artifact ID 18133829097, size 67,518,158 bytes; SHA-256 e4c500157883002799e26163ea402315bbdb4ffc69ce671cdad252fb3ead2405.
+
+**Important limitation:** the overlay is a visualization of generated path centerlines, not a rendered cutter/holder swept volume, stock-removal simulation, or machine-scale model. It does not replace the Phase 11 safety report.
+
 ## 10. Repository state
 
 - Branch base is the exact Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`.
+- Latest implementation commit `c6a11e412fc7758d0d38d5617b93cba5eed34727` is verified by Push Run #249 and PR Run #250 (129/129 tests; Windows x64 publish and JSON validation passed).
 - `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`.
 - Phase 14 Controller Abstraction has **not** started.
 - No physical CNC controller has been connected and no motor movement has been tested or enabled.
