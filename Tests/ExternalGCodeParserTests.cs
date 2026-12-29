@@ -155,6 +155,18 @@ public sealed class ExternalGCodeParserTests
             issue.Code == "M_MODAL_CONFLICT" && issue.LineNumber == 1);
     }
 
+    [Theory]
+    [InlineData("G0 X10 (unfinished comment")]
+    [InlineData("G0 X10 )")]
+    public void RejectsUnbalancedParenthesisComments(string code)
+    {
+        var result = ExternalGCodeParser.Parse(code);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, issue =>
+            issue.Code == "COMMENT_UNBALANCED" && issue.LineNumber == 1);
+    }
+
     [Fact]
     public void AcceptsEndOfFileWithoutM30AsPreviewWithWarning()
     {
