@@ -60,6 +60,19 @@
      <Button x:Name="ResetEStopButton" Content="Reset E-STOP (simulation)" Click="ResetEStopButton_Click"/>
      <Button x:Name="SaveSettingsButton" Content="Save settings" Click="SaveSettingsButton_Click"/>
     </StackPanel></Border>
+    <Border Style="{StaticResource PanelCard}"><StackPanel>
+     <TextBlock x:Name="SpindleFeedHeading" Text="SPINDLE / FEED OVERRIDE — SIMULATION" FontSize="14" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+     <TextBlock x:Name="SpindleStateText" Text="Spindle simulation: OFF" Foreground="{StaticResource MutedBrush}" Margin="3"/>
+     <WrapPanel>
+      <Button x:Name="SpindleStartButton" Content="M3 / START (SIM)" Click="SpindleStartSimulation_Click"/>
+      <Button x:Name="SpindleStopButton" Content="M5 / STOP (SIM)" Click="SpindleStopSimulation_Click"/>
+     </WrapPanel>
+     <TextBlock x:Name="FeedOverrideLabel" Text="Feed override: 100%" Foreground="{StaticResource MutedBrush}"/>
+     <Slider x:Name="FeedOverrideSlider" Minimum="10" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="False" ValueChanged="FeedOverride_Changed"/>
+     <TextBlock x:Name="SpindleOverrideLabel" Text="Spindle override: 100%" Foreground="{StaticResource MutedBrush}"/>
+     <Slider x:Name="SpindleOverrideSlider" Minimum="10" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="False" ValueChanged="SpindleOverride_Changed"/>
+     <TextBlock Text="Simulation controls only — no hardware output." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" FontSize="10"/>
+    </StackPanel></Border>
    </StackPanel></ScrollViewer>
    <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
