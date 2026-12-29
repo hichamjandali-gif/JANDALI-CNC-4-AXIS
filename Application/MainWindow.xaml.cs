@@ -41,6 +41,8 @@ public partial class MainWindow : Window
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
     private ToolpathSimulationResult? _activeSimulation;
+    private ExternalGCodeProgram? _externalProgram;
+    private bool _syncingExternalLine;
     private int _simulationFrameIndex;
     private bool _changingSimulationSlider;
     private readonly DispatcherTimer _simulationTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -287,7 +289,7 @@ public partial class MainWindow : Window
     private void ViewportModes_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsInitialized || !ReferenceEquals(e.Source, ViewportModes)) return;
-        var mode = ViewportModes.SelectedIndex switch { 0 => "2D CAD", 1 => "Toolpath simulation", _ => "3D isometric preview" };
+        var mode = ViewportModes.SelectedIndex == 0 ? "CAD/CAM wizard" : "Machine control";
         SetStatus(_arabic ? $"وضع العرض: {mode} — معاينة فقط." : $"Viewport mode: {mode} — preview only.");
     }
 
@@ -325,6 +327,10 @@ public partial class MainWindow : Window
     private void UpdateProjectPreview(ProjectDocument project)
     {
         _activeProject = project;
+        _externalProgram = null;
+        if (ExternalGCodeLines is not null) ExternalGCodeLines.ItemsSource = null;
+        if (ExternalGCodeFileText is not null) ExternalGCodeFileText.Text = _arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded";
+        if (SimVerificationExpander is not null) SimVerificationExpander.Visibility = Visibility.Visible;
         _lastToolpaths = null;
         _lastVerification = null;
         _lastStockRemoval = null;
@@ -1163,13 +1169,12 @@ public partial class MainWindow : Window
         AppTitle.Text = Title;
         ModeLabel.Text = _arabic ? "محاكاة فقط — الحركة العتادية معطلة" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
         BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
-        DrawingButton.Content = _arabic ? "مساحة الرسم / مشروع .jcnc" : "2D Workspace / .jcnc";
+        DrawingButton.Content = _arabic ? "أدوات CAD/CAM" : "Wizards / CAD-CAM";
         EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
         ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
-        CadModeTab.Header = _arabic ? "الرسم ثنائي الأبعاد" : "2D CAD";
-        SimulationModeTab.Header = _arabic ? "محاكاة المسارات" : "TOOLPATH SIM";
-        Viewport3DTab.Header = _arabic ? "منظور ثلاثي الأبعاد" : "3D ISOMETRIC";
+        CadModeTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
+        SimulationModeTab.Header = _arabic ? "التحكم بالماكينة" : "MACHINE CONTROL";
         XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
             _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";
         ACoordinateCaption.Text = _arabic ? "محور دوار مفهرس / محاكاة" : "INDEXED ROTARY / SIM";
@@ -1182,7 +1187,9 @@ public partial class MainWindow : Window
         RotaryJogStepLabel.Text = _arabic ? "خطوة محور A (درجة)" : "A step (degrees)";
         ResetEStopButton.Content = _arabic ? "إعادة ضبط الطوارئ (محاكاة)" : "Reset E-STOP (simulation)";
         SaveSettingsButton.Content = _arabic ? "حفظ الإعدادات" : "Save settings";
-        OpenSimulationWorkflowButton.Content = _arabic ? "فتح مساحة الرسم" : "OPEN DRAWING WORKSPACE";
+        OpenSimulationWorkflowButton.Content = _arabic ? "فتح أدوات CAD/CAM" : "OPEN WIZARDS / CAD-CAM";
+        LoadExternalGCodeButton.Content = _arabic ? "تحميل G-code خارجي" : "LOAD EXTERNAL G-CODE";
+        ExternalGCodeFileText.Text = _externalProgram?.SourceName ?? (_arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded");
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
