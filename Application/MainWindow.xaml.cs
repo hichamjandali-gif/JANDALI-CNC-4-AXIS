@@ -32,7 +32,6 @@ public partial class MainWindow : Window
     private double _viewportDistance = 260;
     private ModelVisual3D? _stockVisual;
     private ModelVisual3D? _toolpathVisual;
-    private JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow? _drawingWindow;
     private ProjectDocument? _activeProject;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
@@ -67,6 +66,12 @@ public partial class MainWindow : Window
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
+        EmbeddedCadWorkspace.EmbeddedMode = true;
+        EmbeddedCadWorkspace.OpenSimulationWindowOnGenerate = false;
+        EmbeddedCadWorkspace.SetLanguage(_arabic);
+        EmbeddedCadWorkspace.ProjectChanged += UpdateProjectPreview;
+        EmbeddedCadWorkspace.ToolpathsGenerated += UpdateToolpathPreview;
+        UpdateProjectPreview(EmbeddedCadWorkspace.CurrentProject);
         UpdateDro();
 
         if (!_settingsLoaded)
@@ -519,28 +524,10 @@ public partial class MainWindow : Window
 
     private void DrawingButton_Click(object sender, RoutedEventArgs e) => OpenDrawingWorkspace();
 
-    private JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow OpenDrawingWorkspace()
+    private void OpenDrawingWorkspace()
     {
-        if (_drawingWindow is not null)
-        {
-            if (!_drawingWindow.IsVisible) _drawingWindow.Show();
-            _drawingWindow.Activate();
-            return _drawingWindow;
-        }
-
-        var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
-        _drawingWindow = window;
-        window.ProjectChanged += UpdateProjectPreview;
-        window.ToolpathsGenerated += UpdateToolpathPreview;
-        window.Closed += (_, _) =>
-        {
-            window.ProjectChanged -= UpdateProjectPreview;
-            window.ToolpathsGenerated -= UpdateToolpathPreview;
-            if (ReferenceEquals(_drawingWindow, window)) _drawingWindow = null;
-        };
-        UpdateProjectPreview(window.CurrentProject);
-        window.Show();
-        return window;
+        ViewportModes.SelectedItem = CadModeTab;
+        EmbeddedCadWorkspace.Focus();
     }
 
     private void SimPlay_Click(object sender, RoutedEventArgs e)
@@ -630,7 +617,7 @@ public partial class MainWindow : Window
         _activeProject.Cam = workingCopy.Cam;
         _activeProject.Tools = workingCopy.Tools;
         _activeProject.Operations = workingCopy.Operations;
-        _drawingWindow?.NotifyExternalProjectChanged();
+        EmbeddedCadWorkspace.NotifyExternalProjectChanged();
         UpdateProjectPreview(_activeProject);
         SetStatus(_arabic ? "تم تحديث إعداد CAM في المشروع. احفظ ملف المشروع من مساحة الرسم لحفظ التغييرات." :
             "CAM setup updated in the active project. Save the project from the drawing workspace to persist changes.");

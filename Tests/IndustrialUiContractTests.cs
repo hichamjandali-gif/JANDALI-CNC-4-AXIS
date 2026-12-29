@@ -104,7 +104,7 @@ public sealed class IndustrialUiContractTests
     {
         var assembly = Assembly.GetExecutingAssembly();
         using var drawingStream = assembly.GetManifestResourceStream(
-            assembly.GetManifestResourceNames().Single(name => name.EndsWith("UiContract.DrawingWindow.xaml.cs", StringComparison.Ordinal)))
+            assembly.GetManifestResourceNames().Single(name => name.EndsWith("UiContract.DrawingWorkspaceControl.xaml.cs", StringComparison.Ordinal)))
             ?? throw new InvalidOperationException("Missing drawing code-behind fixture.");
         using var drawingReader = new StreamReader(drawingStream);
         var drawing = drawingReader.ReadToEnd();
@@ -116,7 +116,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("public event Action<ProjectDocument>? ProjectChanged;", drawing);
         Assert.Contains("public ProjectDocument CurrentProject => _project;", drawing);
         Assert.Contains("PublishProjectChanged();", drawing);
-        Assert.Contains("window.ProjectChanged += UpdateProjectPreview;", mainSource);
+        Assert.Contains("EmbeddedCadWorkspace.ProjectChanged += UpdateProjectPreview;", mainSource);
         Assert.Contains("private void UpdateProjectPreview(ProjectDocument project)", mainSource);
         Assert.Contains("stock?.Length", mainSource);
         Assert.Contains("stock.Width", mainSource);
@@ -138,11 +138,11 @@ public sealed class IndustrialUiContractTests
             return reader.ReadToEnd();
         }
 
-        var drawing = Read("DrawingWindow.xaml.cs");
+        var drawing = Read("DrawingWorkspaceControl.xaml.cs");
         var main = Read("MainWindow.xaml.cs");
         Assert.Contains("ToolpathsGenerated?.Invoke(_project, generated.Toolpaths, verification);", drawing);
         Assert.Contains("ToolpathSimulator.Simulate(_project, generated.Toolpaths)", drawing);
-        Assert.Contains("window.ToolpathsGenerated += UpdateToolpathPreview;", main);
+        Assert.Contains("EmbeddedCadWorkspace.ToolpathsGenerated += UpdateToolpathPreview;", main);
         Assert.Contains("private void UpdateToolpathPreview(", main);
         Assert.Contains("verification.Verification.HasErrors", main);
         Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", main);
@@ -170,7 +170,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("Click=\"GCodePreviewButton_Click\"", xaml);
         Assert.Contains("new JandaliCnc4Axis.Application.CamSetupWindow.CamSetupWindow(workingCopy, _arabic)", main);
         Assert.Contains("workingCopy.Operations", main);
-        Assert.Contains("_drawingWindow?.NotifyExternalProjectChanged();", main);
+        Assert.Contains("EmbeddedCadWorkspace.NotifyExternalProjectChanged();", main);
         Assert.Contains("_lastVerification.Verification.HasErrors", main);
         Assert.Contains("new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(", main);
         Assert.Contains("public void NotifyExternalProjectChanged()", drawing);
@@ -212,6 +212,27 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("_activeSimulation = verification.Verification.HasErrors ? null : verification;", source);
         Assert.Contains("private void SetSimulationFrame(int index", source);
         Assert.Contains("simulation.Frames[_simulationFrameIndex].Position", source);
+    }
+
+
+    [Fact]
+    public void MainCommandCenterHostsTheActualEditableDrawingWorkspace()
+    {
+        var mainXaml = Load("MainWindow.xaml");
+        Assert.Contains(mainXaml.Descendants(), element => element.Name.LocalName == "DrawingWorkspaceControl" &&
+            (string?)element.Attribute(Xaml + "Name") == "EmbeddedCadWorkspace");
+        var editor = Load("DrawingWorkspaceControl.xaml");
+        Assert.Equal("UserControl", editor.Root!.Name.LocalName);
+
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("EmbeddedCadWorkspace.EmbeddedMode = true;", source);
+        Assert.Contains("EmbeddedCadWorkspace.OpenSimulationWindowOnGenerate = false;", source);
+        Assert.Contains("ViewportModes.SelectedItem = CadModeTab;", source);
     }
 
 }

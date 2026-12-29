@@ -21,6 +21,8 @@
     <EmbeddedResource Include="../Application/MainWindow.xaml.cs" Link="UiContract/MainWindow.xaml.cs" />
     <EmbeddedResource Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" />
     <EmbeddedResource Include="../Application/DrawingWindow.xaml.cs" Link="UiContract/DrawingWindow.xaml.cs" />
+    <EmbeddedResource Include="../Application/DrawingWorkspaceControl.xaml" Link="UiContract/DrawingWorkspaceControl.xaml" />
+    <EmbeddedResource Include="../Application/DrawingWorkspaceControl.xaml.cs" Link="UiContract/DrawingWorkspaceControl.xaml.cs" />
     <EmbeddedResource Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" />
     <EmbeddedResource Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" />
     <EmbeddedResource Include="../Application/CamSetupWindow.xaml" Link="UiContract/CamSetupWindow.xaml" />
