@@ -38,7 +38,7 @@ public sealed record GrblBoardProfile(
 
 public sealed record GrblStatusReport(
     string State,
-    IReadOnlyDictionary<GrblAxis, double> MachinePosition,
+    IReadOnlyDictionary<GrblAxis, double>? MachinePosition,
     IReadOnlyDictionary<GrblAxis, double>? WorkPosition,
     IReadOnlyDictionary<GrblAxis, double>? WorkCoordinateOffset,
     double? FeedRate,
