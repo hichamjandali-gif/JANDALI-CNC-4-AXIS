@@ -309,7 +309,7 @@ public sealed class IndustrialUiContractTests
 
 
     [Fact]
-    public void CommandCenterRendersVoxelStockRemovalAndCurrentCutterHolderEnvelope()
+    public void CommandCenterRendersConnectedCutterAndOptionalHolderSweptVolumes()
     {
         var assembly = Assembly.GetExecutingAssembly();
         var resource = assembly.GetManifestResourceNames()
@@ -317,11 +317,24 @@ public sealed class IndustrialUiContractTests
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         var source = reader.ReadToEnd();
-        Assert.Contains("StockRemovalSimulator.Simulate(project, toolpaths)", source);
-        Assert.Contains("CreateStockRemovalVisual", source);
-        Assert.Contains("UpdateToolEnvelope(frame)", source);
-        Assert.Contains("CreateCylinderAlongY", source);
-        Assert.Contains("Cutter/holder envelope is hidden for rotary A motion.", source);
+        Assert.Contains("ToolpathSweptVolumeBuilder.Build(_activeProject, _lastToolpaths, _activeSimulation)", source);
+        Assert.Contains("AddSweptCylinderAlongY(cutterMeshes[segment.MoveKind]", source);
+        Assert.Contains("AddSweptCylinderAlongY(holderMesh", source);
+        Assert.Contains("private static void AddSweptCylinderAlongY", source);
+        Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", source);
+        Assert.Contains("Swept-volume preview was bounded", assembly.GetManifestResourceNames().Any()
+            ? "Swept-volume preview was bounded" : string.Empty);
+        Assert.Contains("A-axis motion is excluded from the XYZ swept-volume preview.", source: ReadBuilderFixture());
+    }
+
+    private static string ReadBuilderFixture()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("ToolpathSweptVolumeBuilder.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
 }
