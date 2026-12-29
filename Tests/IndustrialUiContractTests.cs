@@ -69,6 +69,22 @@ public sealed class IndustrialUiContractTests
     }
 
     [Fact]
+    public void MainCommandCenterSupportsArabicRtlEnglishLtrAndModeSwitching()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;", source);
+        Assert.Contains("CadModeTab.Header", source);
+        Assert.Contains("SimulationModeTab.Header", source);
+        Assert.Contains("Viewport3DTab.Header", source);
+        Assert.Contains("ViewportModes_SelectionChanged", source);
+    }
+
+    [Fact]
     public void CommandCenterKeepsExplicitSimulationOnlyWarningAndLegacyWorkspaces()
     {
         var main = Load("MainWindow.xaml").ToString();
