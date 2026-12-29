@@ -15,7 +15,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <None Include="GoldenFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="GoldenFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../JandaliCnc4Axis.csproj" />
     <None Include="../BoardProfiles/*.json" Link="BoardProfiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Application/Settings/Settings.json" Link="Application/Settings/Settings.json" CopyToOutputDirectory="PreserveNewest" />
