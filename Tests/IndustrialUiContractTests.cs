@@ -171,7 +171,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);", main);
         Assert.Contains("EmbeddedCamSetup.SaveRequested += EmbeddedCamSetup_SaveRequested;", main);
         Assert.Contains("private void EmbeddedCamSetup_SaveRequested()", main);
-        Assert.Contains("workingCopy.Operations", main);
+        Assert.Contains("_activeProject.Operations = _camWorkingCopy.Operations;", main);
         Assert.Contains("EmbeddedCadWorkspace.NotifyExternalProjectChanged();", main);
         Assert.Contains("_lastVerification.Verification.HasErrors", main);
         Assert.Contains("new JandaliCnc4Axis.Application.DrawingWindow.GCodePreviewWindow(", main);
