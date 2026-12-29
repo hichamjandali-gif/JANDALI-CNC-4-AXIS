@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Windows;
 using System.Xml.Linq;
 using Xunit;
 
@@ -377,4 +380,40 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", source);
         Assert.Contains("UpdateToolEnvelope();", source);
     }
+    [Fact]
+    public void MainCommandCenterAndEmbeddedWorkspacesInstantiateOnStaThread()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var app = new App();
+                app.InitializeComponent();
+                app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+                var window = new JandaliCnc4Axis.Application.MainWindow.MainWindow();
+                Assert.NotNull(window.FindName("LoadExternalGCodeButton"));
+                Assert.NotNull(window.FindName("ExternalGCodeLines"));
+                Assert.NotNull(window.FindName("MachineViewport"));
+                Assert.NotNull(window.FindName("EmbeddedCadWorkspace"));
+                Assert.NotNull(window.FindName("EmbeddedCamSetup"));
+                Assert.NotNull(window.FindName("EmbeddedGCodePreview"));
+
+                window.Close();
+                app.Shutdown();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "WPF command-center construction exceeded 30 seconds.");
+        if (failure is not null)
+            ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
 }
