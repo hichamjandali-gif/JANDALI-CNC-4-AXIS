@@ -431,7 +431,7 @@ Phase 17 is formally closed by the user's explicit approval. Windows CI Runs #47
 
 ## Phase 18 — Documentation, Packaging and Final Release
 
-**Status:** In progress; final CI and user desktop verification pending.  
+**Status:** CI verified on Runs #490 and #491; user desktop verification pending.  
 **Branch:** `phase-18-final-release`, based on the approved Phase 17 line after recording closure.  
 **Report:** [Documentation/PHASE-18-REPORT.md](Documentation/PHASE-18-REPORT.md)
 
@@ -442,3 +442,15 @@ The Windows workflow now includes this branch, creates a self-contained win-x64 
 Localization audit: the UI currently supports Arabic (RTL) and English (LTR). German is not included: the current language plumbing is a binary Arabic/English switch across the main and embedded workspaces, not a resource-based locale system. A complete German translation requires a dedicated localization refactor and screen-by-screen review; no partial German support is claimed.
 
 **Release boundary:** physical controller command output and motor movement remain locked. No controller, drive, physical E-STOP, limits, homing, spindle, coolant or machine calibration has been field-tested. The Windows package still requires manual extraction and launch testing on a Windows 10/11 desktop.
+
+
+### Phase 18 CI verification — 2026-12-29
+
+- Push Run #490: [52575693058](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52575693058) — all steps succeeded.
+- Draft PR Run #491: [52575697618](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52575697618) — all steps succeeded.
+- Tested source SHA: `4d30ed050fb4db485da824f75715849ea309b1de`; 236 tests passed, 0 failed, 0 skipped; 0 build warnings/errors.
+- Windows x64 self-contained publish, JSON validation, portable ZIP, SHA-256 manifest and artifact upload all passed.
+- PR artifact ID `18165699895`, 135,332,492 bytes; artifact digest `sha256:a81bbe03566453fd96ae9dbfa8e2d4b0fcc76f4df295a2a4c6c712fd1648922a`.
+- Portable ZIP SHA-256: `ec32f648f7b2c27b9617e9b2251a0b742c6032490c9458a7b785806065594861`.
+- Executable SHA-256: `95285dfcb9ccf72c9fcfd906ec2b7bb0aa2a0f7ab7fbe6a04b855efbd0a7fb7d`.
+- Manual Windows 10/11 launch, language/layout inspection and acceptance remain outstanding. No physical machine test or hardware release is approved.
