@@ -1,6 +1,6 @@
-namespace JandaliCnc4Axis.Core.Cam;
-
 using JandaliCnc4Axis.Core.Projects;
+
+namespace JandaliCnc4Axis.Core.Cam;
 
 /// <summary>A bounded, frame-sampled linear piece of a cutter/holder swept envelope.</summary>
 public sealed record ToolpathSweptVolumeSegment(
@@ -35,8 +35,10 @@ public static class ToolpathSweptVolumeBuilder
             simulation.Frames.Any(frame => frame.Position.A is double a && Math.Abs(a) > Epsilon))
             return Unsupported("A-axis motion is excluded from the XYZ swept-volume preview.");
 
-        var operations = project.Operations.ToDictionary(operation => operation.Id);
-        var tools = project.Tools.ToDictionary(tool => tool.Id);
+        var operations = project.Operations.GroupBy(operation => operation.Id)
+            .ToDictionary(group => group.Key, group => group.First());
+        var tools = project.Tools.GroupBy(tool => tool.Id)
+            .ToDictionary(group => group.Key, group => group.First());
         var framesBySegment = simulation.Frames
             .GroupBy(frame => (frame.OperationId, frame.SegmentIndex))
             .ToDictionary(group => group.Key, group => group.OrderBy(frame => frame.StepIndex).ToArray());
