@@ -10,11 +10,12 @@
             <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="0,0,0,8">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="ProcessorLabel" Grid.Column="0" Text="Post-processor" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <ComboBox x:Name="ProcessorSelector" Grid.Column="1" SelectedIndex="0" SelectionChanged="ProcessorSelector_SelectionChanged" Padding="6"/>
-            <TextBlock x:Name="ValidationText" Grid.Column="2" Foreground="#FFE2E8F0" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0"/>
-            <Button x:Name="ExportButton" Grid.Column="3" Content="Export .nc / .gcode" Click="Export_Click" Padding="14,6" Margin="8,0,0,0"/>
+            <CheckBox x:Name="AEnableCheck" Grid.Column="2" Content="Enable indexed A" Visibility="Collapsed" IsChecked="False" Checked="AEnableCheck_Changed" Unchecked="AEnableCheck_Changed" Foreground="#FFFBBF24" VerticalAlignment="Center" Margin="10,0"/>
+            <TextBlock x:Name="ValidationText" Grid.Column="3" Foreground="#FFE2E8F0" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0"/>
+            <Button x:Name="ExportButton" Grid.Column="4" Content="Export .nc / .gcode" Click="Export_Click" Padding="14,6" Margin="8,0,0,0"/>
         </Grid>
         <Border Grid.Row="1" Background="#FF1E293B" CornerRadius="6" Padding="10" Margin="0,0,0,8">
             <StackPanel>
