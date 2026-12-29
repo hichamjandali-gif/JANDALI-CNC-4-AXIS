@@ -235,30 +235,30 @@ The following sequence is the full planned path. The exact subtasks may be refin
 
 ##### Phase 13.5 — Industrial unified command-center UI
 
-<badge color="warning">Implementation and automated CI complete; manual Windows desktop verification and user review remain</badge>
+<badge color="warning">Implementation and automated CI complete; Windows desktop acceptance and user closure remain</badge>
 
-- Branch: `phase-13-5-unified-industrial-ui`, based directly on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
+- Branch: `phase-13-5-unified-industrial-ui`, based on Phase 13 handover SHA `bf979c99483c5282c188d43bd023e6f7e456e2c4`.
 - Report: [Documentation/PHASE-13-5-REPORT.md](Documentation/PHASE-13-5-REPORT.md).
 - Draft PR #10: [phase-13-5-unified-industrial-ui → phase-13-post-processors](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/10), open and unmerged.
-- Latest branch head and tested source/workflow SHA: `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
-- Implemented the industrial three-column command center, simulated DRO/Jog/E-STOP, profile selector and Arabic/English UI.
-- Embedded the actual editable 2D CAD workspace, project open/save/recovery and drawing tools in the main window.
-- Embedded Phase 11 simulation playback and advanced optional X/Y/Z/A travel limits, optional holder dimensions and required measured rapid rate.
-- Embedded full CAM Setup with deep-copy Save/Cancel behavior and full G-code preview/export with validation and synchronized simulation line selection.
-- Added proportional ProjectStock display, simulation-reviewed toolpath ribbons, approximate voxel stock-removal visualization and current-frame cylindrical cutter/optional holder visualization.
-- Stock-removal preview is bounded and approximate; it is XYZ-only, and non-zero A motion is explicitly not simulated. Current cutter/holder rendering is not a swept-volume mesh. Neither is machine-scale or physical-safety certification.
-- Any Phase 11 Error finding blocks playback and the command-center G-code path. Project edits invalidate stale path and code caches.
-- Push Run #325: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507587918 — Success.
-- PR Run #326: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52507595955 — Success.
-- Both tested the exact same SHA; **142/142 tests passed**, 0 failed, 0 skipped. Release build, self-contained Windows x64 publish, JSON validation and artifact upload passed.
-- Push artifact ID `18138967696`, 67,554,857 bytes; SHA-256 `af2231d0fa9c206a650408826c0a7ea50035048437a22b8305fa96a658836cad`.
-- PR artifact ID `18139051598`, 67,554,810 bytes; SHA-256 `9cfcef25cd146687a3330dbc305ac6ef36af60a28fcafbbf61fb1fbe92b57725`.
-- Manual Windows desktop runtime verification remains outstanding. The automated build does not prove WPF interaction behavior.
+- Final executable source SHA tested by both CI workflows: `31079d9a6ea74ec1c364d24d7bb96575b2925fd2`.
+- Implemented the industrial command center, simulated DRO/Jog/E-STOP, profile selector and Arabic/English RTL/LTR UI.
+- Embedded the editable 2D CAD workspace, project open/save/recovery, CAM Setup Save/Cancel, Phase 11 playback/verification inputs, and validated G-code preview/export.
+- 3D viewport includes ProjectStock, simulation-reviewed path ribbons, approximate voxel stock-removal visualization, and connected cutter/optional holder swept-envelope meshes.
+- Swept meshes are built from Phase 11 simulation frames. Linear moves are connected interval-by-interval; arc moves follow interpolated arc frames. Per-operation tool IDs preserve tool changes. Rapid/retract, lead and cutting envelopes are colored separately.
+- Preview generation is bounded to 3,000 intervals. The UI reports truncation. Simulation Errors block the preview. Non-zero A-axis motion is explicitly excluded.
+- Geometry is a piecewise-sampled cylindrical envelope, not a Boolean-unioned solid, not flute/tooth geometry, and not a physical collision certificate. Stock removal remains approximate voxel visualization.
+- Added six swept-volume tests: linear continuity, arc interpolation, A-axis exclusion, Error blocking, preview bound, and tool-change mapping. Updated the WPF UI contract test.
+- Push Run #351: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52533115788 — Success.
+- PR Run #352: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52533124819 — Success.
+- Both tested the exact same SHA; **148/148 tests passed**, 0 failed, 0 skipped. Release build had 0 compiler warnings and 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18150241592`, size 67,546,277 bytes; SHA-256 `3a7572f97326fb2cd4e4f6a3d74e2a119decba3786d9a241f3dc817ff5a5cb39`.
+- PR artifact ID `18149042940`, size 67,546,203 bytes; SHA-256 `0ee30215fe3de26ba3bbb3ef464c636fe1eb68f7948a28a5fc06326fabd6004b`.
+- Manual interactive WPF verification on Windows 10/11 remains outstanding. CI does not prove desktop runtime behavior.
 - No serial, USB, LPT, controller transport, spindle, motor, step-pulse or physical machine movement is enabled.
 
-**Exit gate:** automated implementation and CI gates are met. Manual Windows desktop verification and explicit user review/closure remain. Do not start Phase 14 until Phase 13.5 is reviewed and explicitly closed.
-  
-# Phase 14 — Controller abstraction and offline controller testing
+**Exit gate:** automated implementation and CI gates are met. Manual Windows desktop acceptance and explicit user review/closure remain. Do not start Phase 14 before the user approves Phase 13.5 closure.
+
+  # Phase 14 — Controller abstraction and offline controller testing
 
 - Create a controller interface separate from UI, CAM, and G-code generation.
 - Add a mock/offline controller for connection state, alarms, status, feed hold, reset, and cancellation tests.
@@ -349,29 +349,28 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 13.5 — Unified Industrial Command Center UI. Active branch: `phase-13-5-unified-industrial-ui`. Latest branch head: `78b3cebbf1d2a5542a6d2badb576c93a133dd4de` (documentation-only commits after the latest code-tested SHA `c910cb51cdcf73d05ed8e1721de85a1e172858fb`).
+**Current stop point:** Phase 13.5 — Industrial Unified Command Center UI. Active branch: `phase-13-5-unified-industrial-ui`. Latest code-tested SHA: `31079d9a6ea74ec1c364d24d7bb96575b2925fd2`.
 
 Implemented:
 - Three-column industrial command center, simulated DRO/Jog, profile selection, bilingual RTL/LTR UI and simulated E-STOP.
-- Embedded editable 2D CAD workspace with project open/save/recovery, geometry tools, grid/snap, units and undo/redo.
-- Embedded TOOLPATH SIM playback, optional axis travel bounds, optional holder verification inputs and measured rapid-rate input.
-- Embedded CAM editor with transactional working-copy Save/Cancel.
-- Embedded G-code preview/export, post-processor selection, validation and synchronized code/simulation selection.
+- Embedded editable CAD workspace, project open/save/recovery, CAM editor with Save/Cancel, simulation playback/verification inputs and validated G-code preview/export.
 - Interactive native WPF 3D viewport with project stock proportions and simulation-reviewed path ribbons.
-- Approximate voxel stock-removal visualization plus current-frame cutter and optional holder cylinders. This is not a true swept-volume rendering, complete machining simulation or physical collision certification. Non-zero A-axis stock-removal/tool visualization is not supported.
-- Project edits invalidate stale toolpath, simulation and G-code state; simulation Error findings block playback and the G-code workflow.
+- Approximate voxel stock-removal visualization.
+- Connected cutter/optional holder swept-envelope meshes built from Phase 11 simulation frames. Linear and interpolated arc segments are represented. Tool changes are resolved per operation/tool. Rapid, retract, lead and cutting classes are distinct.
+- Swept preview is bounded to 3,000 intervals; truncation is disclosed. Simulation Errors block it. Non-zero A-axis motion is unsupported and explicitly excluded.
+- The mesh is a piecewise-sampled cylindrical envelope approximation, not a Boolean-unioned solid, detailed flute model or physical collision certification.
+- Project edits invalidate stale path, simulation and G-code state.
 
 Latest verification:
-- Push Run #325 and PR Run #326 both passed on SHA `c910cb51cdcf73d05ed8e1721de85a1e172858fb`.
-- 142/142 tests passed, 0 failed, 0 skipped in both workflows.
-- Release build, Windows x64 self-contained publish, JSON validation and artifact upload passed.
-- Push artifact ID `18138967696`; SHA-256 `af2231d0fa9c206a650408826c0a7ea50035048437a22b8305fa96a658836cad`.
-- PR artifact ID `18139051598`; SHA-256 `9cfcef25cd146687a3330dbc305ac6ef36af60a28fcafbbf61fb1fbe92b57725`.
+- Push Run #351 and PR Run #352 both passed on SHA `31079d9a6ea74ec1c364d24d7bb96575b2925fd2`.
+- 148/148 tests passed, 0 failed, 0 skipped in both workflows.
+- Release build: 0 compiler warnings, 0 errors. Windows x64 self-contained publish, JSON validation and artifact upload passed.
+- Push artifact ID `18150241592`; SHA-256 `3a7572f97326fb2cd4e4f6a3d74e2a119decba3786d9a241f3dc817ff5a5cb39`.
+- PR artifact ID `18149042940`; SHA-256 `0ee30215fe3de26ba3bbb3ef464c636fe1eb68f7948a28a5fc06326fabd6004b`.
 
 Remaining:
-1. Manual interactive verification on a Windows 10/11 desktop, especially WPF layout, dialogs, file operations, CAM Save/Cancel, simulation controls, G-code export and 3D rendering.
-2. Fix any runtime-only defects found in that test.
-3. Implement and test true cutter/holder swept-volume visualization along simulated tool motion; do not describe the current-frame cylinder as a swept volume.
-4. Obtain the user's explicit review and closure of Phase 13.5.
+1. Manual interactive WPF verification on a Windows 10/11 desktop, especially CAD editing/file dialogs, CAM Save/Cancel, simulation controls, G-code export, language/RTL and 3D stock/tool rendering.
+2. Fix any runtime-only issues found and rerun CI on the final source.
+3. Obtain the user's explicit review and closure of Phase 13.5.
 
-PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains unchanged at `4ab52606be96df95768b98e957ab270a10cbcfef`. Phase 14 Controller Abstraction has not started. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
+PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. `main` remains untouched. Phase 14 Controller Abstraction has not started. No serial, USB, LPT, controller transport, spindle, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
