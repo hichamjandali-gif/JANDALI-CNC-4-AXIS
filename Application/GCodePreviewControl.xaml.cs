@@ -41,6 +41,7 @@ public partial class GCodePreviewControl : UserControl
         ProcessorLabel.Text = arabic ? "معالج التصدير:" : "Post-processor:";
         AEnableCheck.Content = arabic ? "تفعيل محور A المفهرس (اختياري)" : "Enable indexed A (explicit opt-in)";
         ExportButton.Content = arabic ? "تصدير .nc / .gcode" : "Export .nc / .gcode";
+        SafetyText.Text = arabic ? "معاينة وتصدير نصي دون اتصال فقط. لا يوجد اتصال بالمتحكم." : "Offline text preview/export only. No controller transport.";
         if (_project is not null && _toolpaths is not null && _verification is not null && _options is not null)
             RefreshProcessor();
         else

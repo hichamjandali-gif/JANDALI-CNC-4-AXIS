@@ -24,6 +24,9 @@
             </StackPanel>
         </Border>
         <ListBox x:Name="CodeLines" Grid.Row="2" Background="#FF020617" Foreground="#FFE2E8F0" FontFamily="Consolas" FontSize="14" SelectionChanged="CodeLines_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
-        <TextBlock x:Name="MappingText" Grid.Row="3" Foreground="#FFCBD5E1" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock x:Name="MappingText" Foreground="#FFCBD5E1" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SafetyText" Text="Offline text preview/export only. No controller transport." Foreground="#FFFBBF24" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
     </Grid>
 </UserControl>
