@@ -2,6 +2,9 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using JandaliCnc4Axis.Core.Models;
 using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Settings;
@@ -18,6 +21,11 @@ public partial class MainWindow : Window
     private bool _arabic;
     private bool _updatingBoardList;
     private bool _settingsLoaded;
+    private bool _viewportDragging;
+    private Point _viewportLastPoint;
+    private double _viewportYaw = 42;
+    private double _viewportPitch = 28;
+    private double _viewportDistance = 260;
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -29,6 +37,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeIndustrialViewport();
 
         var sourcePath = File.Exists(UserSettingsPath) ? UserSettingsPath : BundledSettingsPath;
         var settingsResult = SettingsLoader.LoadFromFile(sourcePath);
@@ -221,6 +230,123 @@ public partial class MainWindow : Window
         SetStatus(_arabic ? "تم تحديث إحداثيات المحاكاة فقط." : "Simulation coordinates updated only.");
     }
 
+    private void AxisZero_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string axisName ||
+            !Enum.TryParse<AxisId>(axisName, true, out var selectedAxis) ||
+            !_machineState.Axes.ContainsKey(selectedAxis))
+            return;
+        try
+        {
+            _machineState = new MachineState(
+                _machineState.Axes.Values.Select(axis => axis.Axis == selectedAxis ? axis.Zero() : axis),
+                isSimulation: true, isEmergencyStopActive: _machineState.IsEmergencyStopActive);
+            UpdateDro();
+            SetStatus(_arabic ? $"تم تصفير محور {selectedAxis} في المحاكاة فقط." :
+                $"Axis {selectedAxis} zeroed in simulation only.");
+        }
+        catch (InvalidOperationException)
+        {
+            SetStatus(_arabic ? "الصفر خارج حدود المحور." : "Zero is outside this axis soft limit.");
+        }
+    }
+
+    private void ViewportModes_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized || !ReferenceEquals(e.Source, ViewportModes)) return;
+        var mode = ViewportModes.SelectedIndex switch { 0 => "2D CAD", 1 => "Toolpath simulation", _ => "3D isometric preview" };
+        SetStatus(_arabic ? $"وضع العرض: {mode} — معاينة فقط." : $"Viewport mode: {mode} — preview only.");
+    }
+
+    private void InitializeIndustrialViewport()
+    {
+        MachineViewport.Children.Clear();
+        var stock = CreateBox(-45, -12, -32, 90, 24, 64,
+            Color.FromRgb(52, 83, 112), Color.FromRgb(115, 145, 172));
+        MachineViewport.Children.Add(new ModelVisual3D { Content = stock });
+
+        var axisX = CreateBox(-58, -13, -1, 116, 1.4, 1.4, Color.FromRgb(220, 65, 65), Color.FromRgb(220, 65, 65));
+        var axisY = CreateBox(-1, -13, -1, 1.4, 58, 1.4, Color.FromRgb(16, 185, 129), Color.FromRgb(16, 185, 129));
+        var axisZ = CreateBox(-1, -13, -58, 1.4, 1.4, 116, Color.FromRgb(6, 182, 212), Color.FromRgb(6, 182, 212));
+        MachineViewport.Children.Add(new ModelVisual3D { Content = axisX });
+        MachineViewport.Children.Add(new ModelVisual3D { Content = axisY });
+        MachineViewport.Children.Add(new ModelVisual3D { Content = axisZ });
+        MachineViewport.Children.Add(new ModelVisual3D
+        {
+            Content = new AmbientLight(Color.FromRgb(115, 125, 145))
+        });
+        MachineViewport.Children.Add(new ModelVisual3D
+        {
+            Content = new DirectionalLight(Colors.White, new Vector3D(-1, -2, -3))
+        });
+        UpdateViewportCamera();
+    }
+
+    private static GeometryModel3D CreateBox(double x, double y, double z, double width, double height, double depth,
+        Color frontColor, Color sideColor)
+    {
+        var p = new[]
+        {
+            new Point3D(x,y,z), new Point3D(x+width,y,z), new Point3D(x+width,y+height,z), new Point3D(x,y+height,z),
+            new Point3D(x,y,z+depth), new Point3D(x+width,y,z+depth), new Point3D(x+width,y+height,z+depth), new Point3D(x,y+height,z+depth)
+        };
+        var mesh = new MeshGeometry3D();
+        void Face(int a, int b, int c, int d)
+        {
+            var start = mesh.Positions.Count;
+            mesh.Positions.Add(p[a]); mesh.Positions.Add(p[b]); mesh.Positions.Add(p[c]); mesh.Positions.Add(p[d]);
+            mesh.TriangleIndices.Add(start); mesh.TriangleIndices.Add(start + 1); mesh.TriangleIndices.Add(start + 2);
+            mesh.TriangleIndices.Add(start); mesh.TriangleIndices.Add(start + 2); mesh.TriangleIndices.Add(start + 3);
+        }
+        Face(0,1,2,3); Face(5,4,7,6); Face(4,0,3,7);
+        Face(1,5,6,2); Face(3,2,6,7); Face(4,5,1,0);
+        var material = new DiffuseMaterial(new SolidColorBrush(frontColor));
+        return new GeometryModel3D(mesh, material) { BackMaterial = new DiffuseMaterial(new SolidColorBrush(sideColor)) };
+    }
+
+    private void UpdateViewportCamera()
+    {
+        var yaw = _viewportYaw * Math.PI / 180;
+        var pitch = _viewportPitch * Math.PI / 180;
+        var horizontal = _viewportDistance * Math.Cos(pitch);
+        var position = new Point3D(horizontal * Math.Sin(yaw), _viewportDistance * Math.Sin(pitch),
+            horizontal * Math.Cos(yaw));
+        ViewportCamera.Position = position;
+        ViewportCamera.LookDirection = new Vector3D(-position.X, -position.Y, -position.Z);
+        ViewportCamera.UpDirection = new Vector3D(0, 1, 0);
+    }
+
+    private void Viewport3D_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        _viewportDragging = true;
+        _viewportLastPoint = e.GetPosition(MachineViewport);
+        MachineViewport.CaptureMouse();
+    }
+
+    private void Viewport3D_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_viewportDragging) return;
+        var point = e.GetPosition(MachineViewport);
+        _viewportYaw += (point.X - _viewportLastPoint.X) * 0.65;
+        _viewportPitch = Math.Clamp(_viewportPitch - (point.Y - _viewportLastPoint.Y) * 0.55, -75, 75);
+        _viewportLastPoint = point;
+        UpdateViewportCamera();
+    }
+
+    private void Viewport3D_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_viewportDragging) return;
+        _viewportDragging = false;
+        MachineViewport.ReleaseMouseCapture();
+    }
+
+    private void Viewport3D_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        _viewportDistance = Math.Clamp(_viewportDistance * (e.Delta > 0 ? 0.88 : 1.14), 90, 650);
+        UpdateViewportCamera();
+    }
+
     private void DrawingButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
@@ -366,6 +492,11 @@ public partial class MainWindow : Window
     {
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
+        BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
+        CadModeTab.Header = _arabic ? "الرسم 2D" : "2D CAD";
+        SimulationModeTab.Header = _arabic ? "محاكاة المسارات" : "TOOLPATH SIM";
+        Viewport3DTab.Header = _arabic ? "منظور ثلاثي الأبعاد" : "3D ISOMETRIC";
+        DrawingButton.Content = _arabic ? "مساحة الرسم / مشروع .jcnc" : "2D Workspace / .jcnc";
         EStopButton.Content = _arabic ? "إيقاف طارئ" : "E-STOP";
         DrawingButton.Content = _arabic ? "الرسم ثنائي الأبعاد" : "2D Drawing";
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
