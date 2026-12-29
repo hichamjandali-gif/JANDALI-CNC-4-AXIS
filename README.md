@@ -15,7 +15,7 @@
 ## Safety and verification boundary
 This application remains **simulation/offline only**. No serial, USB, LPT, controller transport, spindle, motor pulses or physical machine movement is implemented. E-STOP is a simulated UI state, not a physical safety circuit. Voxel stock removal and the current cutter/holder drawing are approximate visualization aids, not machine-scale collision certification. Non-zero A-axis stock-removal and cutter/holder visualization are not supported.
 
-Manual WPF desktop verification on Windows 10/11 remains outstanding. Do not treat successful CI as proof of interactive desktop behavior or hardware support.
+True cutter/holder swept-volume visualization and manual WPF desktop verification on Windows 10/11 remain outstanding. The current cutter/holder cylinders show only the current frame. Do not treat successful CI as proof of interactive desktop behavior or hardware support.
 
 ## Project records
 - [Complete project roadmap](PROJECT-ROADMAP.md)
