@@ -1,0 +1,78 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace JandaliCnc4Axis.Tests;
+
+public sealed class IndustrialUiContractTests
+{
+    private static XDocument Load(string file) =>
+        XDocument.Load(Path.Combine(AppContext.BaseDirectory, "UiContract", file));
+
+    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    [Fact]
+    public void IndustrialThemeDefinesRequiredHighContrastPalette()
+    {
+        var document = Load("App.xaml");
+        var expected = new Dictionary<string, string>
+        {
+            ["CarbonColor"] = "#0B0F19",
+            ["GraphiteColor"] = "#151C2C",
+            ["CyanColor"] = "#06B6D4",
+            ["AmberColor"] = "#F59E0B",
+            ["EmeraldColor"] = "#10B981",
+            ["CrimsonColor"] = "#DC2626"
+        };
+        var resources = document.Descendants().Where(element => element.Attribute(Xaml + "Key") is not null)
+            .ToDictionary(element => (string)element.Attribute(Xaml + "Key")!,
+                element => (string?)element.Attribute("Color") ?? string.Empty);
+        foreach (var item in expected)
+            Assert.Equal(item.Value, resources[item.Key]);
+    }
+
+    [Fact]
+    public void ButtonTemplateDefinesHoverPressedAndDisabledStates()
+    {
+        var document = Load("App.xaml");
+        var template = document.Descendants().FirstOrDefault(element =>
+            element.Name.LocalName == "ControlTemplate" &&
+            (string?)element.Attribute("TargetType") == "{x:Type Button}");
+        Assert.NotNull(template);
+        var properties = template!.Descendants().Where(element => element.Name.LocalName == "Trigger")
+            .Select(element => (string?)element.Attribute("Property")).ToArray();
+        Assert.Contains("IsMouseOver", properties);
+        Assert.Contains("IsPressed", properties);
+        Assert.Contains("IsEnabled", properties);
+    }
+
+    [Fact]
+    public void MainCommandCenterDeclaresThreeViewportModesAndInteractive3D()
+    {
+        var document = Load("MainWindow.xaml");
+        var names = document.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name"))
+            .Where(name => name is not null).ToHashSet(StringComparer.Ordinal);
+        Assert.Contains("ViewportModes", names);
+        Assert.Contains("CadModeTab", names);
+        Assert.Contains("SimulationModeTab", names);
+        Assert.Contains("Viewport3DTab", names);
+        Assert.Contains("MachineViewport", names);
+        Assert.Contains("AxisZero_Click", document.ToString());
+        Assert.Contains("Viewport3D_MouseWheel", document.ToString());
+    }
+
+    [Fact]
+    public void CommandCenterKeepsExplicitSimulationOnlyWarningAndLegacyWorkspaces()
+    {
+        var main = Load("MainWindow.xaml").ToString();
+        Assert.Contains("SIMULATION ONLY", main);
+        Assert.Contains("HARDWARE MOTION DISABLED", main);
+        Assert.Contains("No controller transport", main);
+        foreach (var file in new[] { "DrawingWindow.xaml", "ToolpathSimulationWindow.xaml",
+                     "GCodePreviewWindow.xaml", "CamSetupWindow.xaml" })
+        {
+            var legacy = Load(file).Root;
+            Assert.NotNull(legacy);
+            Assert.Equal("Window", legacy!.Name.LocalName);
+        }
+    }
+}
