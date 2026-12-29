@@ -51,6 +51,21 @@ public sealed class GCodeGenerationTests
         Assert.Contains(result.Errors, e => e.Contains("exact toolpaths verified"));
     }
 
+
+    [Fact]
+    public void SafeRetractUsesAbsoluteWorkOriginZPlusSafeHeight()
+    {
+        var (project, op) = Fixture();
+        project.Cam!.WorkOriginZ = 100;
+        var path = Path(op,
+            new ToolpathMove(ToolpathMoveKind.Rapid, new(20, 20, 110), 3000),
+            new ToolpathMove(ToolpathMoveKind.Cutting, new(30, 20, 99), 600),
+            new ToolpathMove(ToolpathMoveKind.Retract, new(30, 20, 110), 180));
+        var result = GCodeGenerator.Generate(project, new[] { path }, Verify(project, path));
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        Assert.Contains("G0 Z110", result.Code);
+    }
+
     [Fact]
     public void CollisionErrorFromPhase11BlocksGeneration()
     {

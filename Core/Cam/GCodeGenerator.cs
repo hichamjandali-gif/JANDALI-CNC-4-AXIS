@@ -84,6 +84,7 @@ public static class GCodeGenerator
             var operation = operations[path.OperationId];
             var tool = tools[operation.ToolId!.Value];
             Add($"; OPERATION: {CleanComment(operation.Name)} ({CleanComment(operation.Type)})", path, null);
+            Add($"; TOOL: {CleanComment(tool.Name)} | MANUAL TOOL SELECTION REQUIRED", path, null);
             if (tool.SpindleSpeedRpm <= 0)
                 return Invalid($"Operation '{operation.Name}' has no positive spindle RPM.");
             Add("M5", path, null);

@@ -132,7 +132,7 @@ public partial class ToolpathSimulationWindow : Window
                 EnableA = enableA,
                 ExplicitAAngleDegrees = enableA ? angles[0] : null,
                 WorkCoordinateSystem = "G54",
-                SafeZ = _project.Cam?.SafeHeight
+                SafeZ = null
             });
         if (!generated.IsValid)
         {
