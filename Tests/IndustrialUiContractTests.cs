@@ -191,4 +191,27 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("MarkDirty();", source);
     }
 
+
+    [Fact]
+    public void CommandCenterEmbedsVerifiedToolpathPlaybackControls()
+    {
+        var document = Load("MainWindow.xaml");
+        var names = document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value).ToArray();
+        Assert.Contains("SimPlayButton", names);
+        Assert.Contains("SimBackButton", names);
+        Assert.Contains("SimForwardButton", names);
+        Assert.Contains("SimProgressSlider", names);
+        Assert.Contains("SimCoordinateText", names);
+
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("UiContract.MainWindow.xaml.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
+        Assert.Contains("_activeSimulation = verification.Verification.HasErrors ? null : verification;", source);
+        Assert.Contains("private void SetSimulationFrame(int index", source);
+        Assert.Contains("ToolpathSimulator", source);
+    }
+
 }

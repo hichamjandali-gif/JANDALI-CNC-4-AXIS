@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
 using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Models;
 using JandaliCnc4Axis.Core.Profiles;
@@ -35,6 +36,10 @@ public partial class MainWindow : Window
     private ProjectDocument? _activeProject;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
+    private ToolpathSimulationResult? _activeSimulation;
+    private int _simulationFrameIndex;
+    private bool _changingSimulationSlider;
+    private readonly DispatcherTimer _simulationTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -47,6 +52,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeIndustrialViewport();
+        _simulationTimer.Tick += (_, _) => SetSimulationFrame(_simulationFrameIndex + 1);
+        Closed += (_, _) => _simulationTimer.Stop();
 
         var sourcePath = File.Exists(UserSettingsPath) ? UserSettingsPath : BundledSettingsPath;
         var settingsResult = SettingsLoader.LoadFromFile(sourcePath);
@@ -301,6 +308,14 @@ public partial class MainWindow : Window
         _activeProject = project;
         _lastToolpaths = null;
         _lastVerification = null;
+        _activeSimulation = null;
+        _simulationTimer.Stop();
+        _simulationFrameIndex = 0;
+        if (SimProgressSlider is not null) { SimProgressSlider.Maximum = 0; SimProgressSlider.Value = 0; SimProgressSlider.IsEnabled = false; }
+        if (SimCoordinateText is not null) SimCoordinateText.Text = _arabic ? "لا توجد مسارات متحققة" : "No verified toolpath loaded";
+        if (SimPlayButton is not null) SimPlayButton.IsEnabled = false;
+        if (SimBackButton is not null) SimBackButton.IsEnabled = false;
+        if (SimForwardButton is not null) SimForwardButton.IsEnabled = false;
         ClearToolpathOverlay();
         if (_stockVisual is null) return;
 
@@ -344,6 +359,18 @@ public partial class MainWindow : Window
         UpdateProjectPreview(project);
         _lastToolpaths = toolpaths;
         _lastVerification = verification;
+        _activeSimulation = verification.Verification.HasErrors ? null : verification;
+        _simulationTimer.Stop();
+        _simulationFrameIndex = 0;
+        SimProgressSlider.Maximum = Math.Max(0, (_activeSimulation?.Frames.Count ?? 0) - 1);
+        SimProgressSlider.Value = 0;
+        SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
+        SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
+        SimBackButton.IsEnabled = false;
+        SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
+        else SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق" : "Playback blocked by verification errors";
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
         group.Children.Clear();
 
@@ -514,6 +541,65 @@ public partial class MainWindow : Window
         UpdateProjectPreview(window.CurrentProject);
         window.Show();
         return window;
+    }
+
+    private void SimPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeSimulation is not { Frames.Count: > 0 }) return;
+        if (_simulationTimer.IsEnabled)
+        {
+            _simulationTimer.Stop();
+            SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        }
+        else
+        {
+            if (_simulationFrameIndex >= _activeSimulation.Frames.Count - 1) SetSimulationFrame(0);
+            _simulationTimer.Start();
+            SimPlayButton.Content = _arabic ? "إيقاف مؤقت" : "PAUSE";
+        }
+    }
+
+    private void SimBack_Click(object sender, RoutedEventArgs e)
+    {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetSimulationFrame(_simulationFrameIndex - 1);
+    }
+
+    private void SimForward_Click(object sender, RoutedEventArgs e)
+    {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetSimulationFrame(_simulationFrameIndex + 1);
+    }
+
+    private void SimProgress_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_changingSimulationSlider || _activeSimulation is null) return;
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetSimulationFrame((int)Math.Round(SimProgressSlider.Value), updateSlider: false);
+    }
+
+    private void SetSimulationFrame(int index, bool updateSlider = true)
+    {
+        if (_activeSimulation is not { Frames.Count: > 0 } simulation) return;
+        _simulationFrameIndex = Math.Clamp(index, 0, simulation.Frames.Count - 1);
+        if (updateSlider)
+        {
+            _changingSimulationSlider = true;
+            SimProgressSlider.Value = _simulationFrameIndex;
+            _changingSimulationSlider = false;
+        }
+        var p = simulation.Frames[_simulationFrameIndex].Position;
+        SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+        SimBackButton.IsEnabled = _simulationFrameIndex > 0;
+        SimForwardButton.IsEnabled = _simulationFrameIndex < simulation.Frames.Count - 1;
+        if (_simulationFrameIndex >= simulation.Frames.Count - 1)
+        {
+            _simulationTimer.Stop();
+            SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        }
     }
 
     private void CamSetupButton_Click(object sender, RoutedEventArgs e)

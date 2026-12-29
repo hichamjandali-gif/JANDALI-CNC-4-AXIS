@@ -67,11 +67,19 @@
       <TextBlock x:Name="CadFeaturesText" Text="Line • Rectangle • Circle • Arc • Grid • Snap • Undo / Redo • CAM Setup" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="8"/>
       <TextBlock x:Name="CadStatusText" Text="The established drawing editor remains available as a dedicated legacy workspace in this UI transition." TextWrapping="Wrap" TextAlignment="Center" Margin="8"/>
       <Button x:Name="OpenCadWorkspaceButton" Content="OPEN 2D DRAWING WORKSPACE" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"/></StackPanel></Grid></TabItem>
-     <TabItem x:Name="SimulationModeTab" Header="TOOLPATH SIM"><Grid Background="#0D1421"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
-      <TextBlock Text="TOOLPATH SIMULATION" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
-      <TextBlock x:Name="SimulationFeaturesText" Text="Play / Pause • Step • Scrubber • Speed • Collision verification • G-code preview" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="8"/>
-      <TextBlock x:Name="SimulationNoteText" Text="Generate and verify paths from the drawing workspace before opening playback. No physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Margin="8"/>
-      <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN DRAWING &amp; SIMULATION WORKFLOW" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"/></StackPanel></Grid></TabItem>
+     <TabItem x:Name="SimulationModeTab" Header="TOOLPATH SIM"><Grid Background="#0D1421" Margin="10">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <TextBlock Text="TOOLPATH SIMULATION — OFFLINE" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
+      <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4">
+       <Button x:Name="SimPlayButton" Content="PLAY" Click="SimPlay_Click" MinWidth="72"/>
+       <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
+       <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
+       <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN DRAWING WORKSPACE" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
+      </WrapPanel>
+      <Slider x:Name="SimProgressSlider" Grid.Row="2" Minimum="0" Maximum="0" Value="0" IsEnabled="False" ValueChanged="SimProgress_Changed" Margin="8,4"/>
+      <TextBlock x:Name="SimCoordinateText" Grid.Row="3" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="4"/>
+      <TextBlock x:Name="SimulationNoteText" Grid.Row="4" Text="Generate and verify paths in the drawing workspace. Playback here is a software preview only; no physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Top" Margin="8"/>
+     </Grid></TabItem>
      <TabItem x:Name="Viewport3DTab" Header="3D ISOMETRIC"><Grid Background="#0D1421"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Viewport3D x:Name="MachineViewport" Grid.Row="0" ClipToBounds="True" MouseDown="Viewport3D_MouseDown" MouseMove="Viewport3D_MouseMove" MouseUp="Viewport3D_MouseUp" MouseWheel="Viewport3D_MouseWheel">
        <Viewport3D.Camera><PerspectiveCamera x:Name="ViewportCamera" Position="180,150,180" LookDirection="-180,-150,-180" UpDirection="0,1,0" FieldOfView="48"/></Viewport3D.Camera></Viewport3D>
