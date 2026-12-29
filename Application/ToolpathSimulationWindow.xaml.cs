@@ -126,24 +126,18 @@ public partial class ToolpathSimulationWindow : Window
             return;
         }
         var enableA = angles.Length == 1;
-        var generated = GCodeGenerator.Generate(_project, _toolpaths, _result,
-            new GCodeGenerationOptions
-            {
-                UseInches = string.Equals(_project.Units, "inch", StringComparison.OrdinalIgnoreCase),
-                EnableA = enableA,
-                ExplicitAAngleDegrees = enableA ? angles[0] : null,
-                WorkCoordinateSystem = "G54",
-                EnableArcs = ArcOutputCheck.IsChecked == true,
-                SafeZ = null
-            });
-        if (!generated.IsValid)
+        var options = new GCodeGenerationOptions
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, generated.Errors),
-                _arabic ? "تعذر توليد G-code" : "G-code generation blocked",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
-        }
-        var preview = new GCodePreviewWindow(generated, _arabic,
+            UseInches = string.Equals(_project.Units, "inch", StringComparison.OrdinalIgnoreCase),
+            EnableA = enableA,
+            ExplicitAAngleDegrees = enableA ? angles[0] : null,
+            WorkCoordinateSystem = "G54",
+            EnableArcs = ArcOutputCheck.IsChecked == true,
+            SafeZ = null
+        };
+        // The preview owns processor selection. Each selection regenerates through
+        // the mandatory Phase 11 fingerprint/Error gate and independent G-code validator.
+        var preview = new GCodePreviewWindow(_project, _toolpaths, _result, options, _arabic,
             (operationId, moveIndex) => SelectFrameForMove(operationId, moveIndex));
         preview.Owner = this;
         FrameChanged += preview.SyncToFrame;
