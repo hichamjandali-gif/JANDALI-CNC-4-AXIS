@@ -111,6 +111,38 @@ public static class ExternalGCodeParser
                 AddError(lineNumber, "UNSUPPORTED_WORD", $"Word {letter} is not supported by the external preview parser.");
             }
 
+            // Reject contradictory modal words in a single block instead of silently
+            // letting source order decide how the preview interprets the machine state.
+            var modalGroups = new (string Name, double[] Codes)[]
+            {
+                ("motion", new[] { 0d, 1d, 2d, 3d }),
+                ("plane", new[] { 17d, 18d, 19d }),
+                ("units", new[] { 20d, 21d }),
+                ("distance", new[] { 90d, 91d }),
+                ("arc-center-distance", new[] { 90.1d, 91.1d }),
+                ("feed-rate-mode", new[] { 93d, 94d, 95d }),
+                ("path-control", new[] { 61d, 64d }),
+                ("work-coordinate-system", Enumerable.Range(54, 6).Select(value => (double)value).ToArray()),
+                ("cutter-compensation", new[] { 40d, 41d, 42d }),
+                ("tool-length-compensation", new[] { 43d, 49d })
+            };
+            foreach (var group in modalGroups)
+            {
+                var selected = new List<double>();
+                foreach (var g in gCodes.Where(value => group.Codes.Any(code => Near(value, code))))
+                {
+                    if (!selected.Any(value => Near(value, g))) selected.Add(g);
+                }
+                if (selected.Count > 1)
+                    AddError(lineNumber, "MODAL_CONFLICT",
+                        $"Conflicting G codes in the same {group.Name} modal group: {string.Join(", ", selected.Select(value => $"G{value.ToString("0.###", CultureInfo.InvariantCulture)}"))}.");
+            }
+
+            var spindleModes = mCodes.Where(value => value is 3 or 4 or 5).Distinct().ToArray();
+            if (spindleModes.Length > 1)
+                AddError(lineNumber, "M_MODAL_CONFLICT",
+                    $"Conflicting spindle M codes in one block: {string.Join(", ", spindleModes.Select(value => $"M{value}"))}.");
+
             foreach (var g in gCodes)
             {
                 if (Near(g, 0)) motion = 0;
