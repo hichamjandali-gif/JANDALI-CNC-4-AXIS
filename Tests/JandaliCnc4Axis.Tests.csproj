@@ -16,12 +16,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="GoldenFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../App.xaml" Link="UiContract/App.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Application/MainWindow.xaml" Link="UiContract/MainWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Application/CamSetupWindow.xaml" Link="UiContract/CamSetupWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../App.xaml" Link="UiContract/App.xaml" />
+    <EmbeddedResource Include="../Application/MainWindow.xaml" Link="UiContract/MainWindow.xaml" />
+    <EmbeddedResource Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" />
+    <EmbeddedResource Include="../Application/ToolpathSimulationWindow.xaml" Link="UiContract/ToolpathSimulationWindow.xaml" />
+    <EmbeddedResource Include="../Application/GCodePreviewWindow.xaml" Link="UiContract/GCodePreviewWindow.xaml" />
+    <EmbeddedResource Include="../Application/CamSetupWindow.xaml" Link="UiContract/CamSetupWindow.xaml" />
     <ProjectReference Include="../JandaliCnc4Axis.csproj" />
     <None Include="../BoardProfiles/*.json" Link="BoardProfiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Application/Settings/Settings.json" Link="Application/Settings/Settings.json" CopyToOutputDirectory="PreserveNewest" />
