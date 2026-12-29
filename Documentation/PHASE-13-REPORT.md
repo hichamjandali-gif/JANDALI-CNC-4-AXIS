@@ -61,6 +61,8 @@ Added three checked-in fixtures under `Tests/GoldenFiles/` and `Tests/PostProces
 
 Both final runs tested the same source/workflow SHA: `2a47a6321317e354b10d33fa40a130769125db3e`.
 
+**Intermediate CI correction:** Push Run #217 failed on an intermediate commit because the XAML checkbox event reference was committed before its code-behind handler. The handler and explicit A-axis option flow were added in subsequent commits; final Push Run #222 and PR Run #223 both passed on the completed source/workflow SHA above. The intermediate failure is retained here for an accurate audit trail.
+
 - Push Run #222: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52417255158) — Success.
 - PR Run #223: [GitHub Actions](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52417260813) — Success.
 - Release build: **0 compiler warnings, 0 errors**.
