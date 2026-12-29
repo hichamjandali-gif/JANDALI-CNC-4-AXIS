@@ -17,6 +17,7 @@ namespace JandaliCnc4Axis.Application.DrawingWindow;
 public partial class DrawingWindow : Window
 {
     public event Action<ProjectDocument>? ProjectChanged;
+    public event Action<ProjectDocument, IReadOnlyList<GeneratedOperationToolpath>, ToolpathSimulationResult>? ToolpathsGenerated;
     public ProjectDocument CurrentProject => _project;
 
     private void PublishProjectChanged() => ProjectChanged?.Invoke(_project);
@@ -434,6 +435,8 @@ public partial class DrawingWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        var verification = ToolpathSimulator.Simulate(_project, generated.Toolpaths);
+        ToolpathsGenerated?.Invoke(_project, generated.Toolpaths, verification);
         var window = new ToolpathSimulationWindow(_project, generated.Toolpaths, _arabic) { Owner = this };
         window.ShowDialog();
     }

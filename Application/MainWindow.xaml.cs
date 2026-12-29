@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Models;
 using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Projects;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private double _viewportPitch = 28;
     private double _viewportDistance = 260;
     private ModelVisual3D? _stockVisual;
+    private ModelVisual3D? _toolpathVisual;
 
     private string UserSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -269,6 +271,8 @@ public partial class MainWindow : Window
                 Color.FromRgb(52, 83, 112), Color.FromRgb(115, 145, 172))
         };
         MachineViewport.Children.Add(_stockVisual);
+        _toolpathVisual = new ModelVisual3D { Content = new Model3DGroup() };
+        MachineViewport.Children.Add(_toolpathVisual);
 
         var axisX = CreateBox(-58, -13, -1, 116, 1.4, 1.4, Color.FromRgb(220, 65, 65), Color.FromRgb(220, 65, 65));
         var axisY = CreateBox(-1, -13, -1, 1.4, 58, 1.4, Color.FromRgb(16, 185, 129), Color.FromRgb(16, 185, 129));
@@ -289,6 +293,7 @@ public partial class MainWindow : Window
 
     private void UpdateProjectPreview(ProjectDocument project)
     {
+        ClearToolpathOverlay();
         if (_stockVisual is null) return;
 
         var stock = project.Stock;
@@ -316,6 +321,98 @@ public partial class MainWindow : Window
         Viewport3DNoteText.Text = _arabic
             ? $"خامة المشروع: طول {length:G6}، عرض {width:G6}، ارتفاع {height:G6} {unit}. العرض يحافظ على النسب؛ ليس مقياساً هندسياً."
             : $"Project stock: L {length:G6} × W {width:G6} × H {height:G6} {unit}. Proportional preview; not a machine-scale model.";
+    }
+
+
+    private void ClearToolpathOverlay()
+    {
+        if (_toolpathVisual?.Content is Model3DGroup group)
+            group.Children.Clear();
+    }
+
+    private void UpdateToolpathPreview(ProjectDocument project,
+        IReadOnlyList<GeneratedOperationToolpath> toolpaths, ToolpathSimulationResult verification)
+    {
+        UpdateProjectPreview(project);
+        if (_toolpathVisual?.Content is not Model3DGroup group) return;
+        group.Children.Clear();
+
+        if (verification.Verification.HasErrors)
+        {
+            Viewport3DNoteText.Text = _arabic
+                ? "تم حجب عرض المسار: فشل التحقق الهندسي. راجع تقرير المحاكاة."
+                : "Toolpath overlay blocked: geometric verification reported errors. Review the simulation report.";
+            return;
+        }
+
+        var stock = project.Stock;
+        var cam = project.Cam;
+        if (stock?.Length is not double length || stock.Width is not double width ||
+            stock.Height is not double height || cam?.WorkOriginX is not double originX ||
+            cam.WorkOriginY is not double originY || cam.WorkOriginZ is not double originZ)
+            return;
+
+        var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        Point3D Map(ToolpathPosition p) => new(
+            (p.X - originX - length / 2) * scale,
+            (p.Z - originZ + height / 2) * scale,
+            (p.Y - originY - width / 2) * scale);
+
+        var meshes = Enum.GetValues<ToolpathMoveKind>()
+            .ToDictionary(kind => kind, _ => new MeshGeometry3D());
+        foreach (var path in toolpaths)
+        {
+            ToolpathPosition? previous = null;
+            foreach (var move in path.Moves)
+            {
+                if (previous is not null)
+                    AddToolpathRibbon(meshes[move.Kind], Map(previous), Map(move.Position), Math.Max(0.28, scale * 0.12));
+                previous = move.Position;
+            }
+        }
+
+        foreach (var item in meshes.Where(item => item.Value.Positions.Count > 0))
+        {
+            var color = item.Key switch
+            {
+                ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract => Color.FromRgb(45, 155, 235),
+                ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut => Color.FromRgb(165, 105, 235),
+                _ => Color.FromRgb(245, 145, 55)
+            };
+            var material = new DiffuseMaterial(new SolidColorBrush(color));
+            group.Children.Add(new GeometryModel3D(item.Value, material) { BackMaterial = material });
+        }
+
+        var warningCount = verification.Verification.Findings.Count(x => x.Severity == SimulationSeverity.Warning);
+        Viewport3DNoteText.Text = _arabic
+            ? $"مسارات معروضة: {verification.Frames.Count} إطاراً | تحذيرات: {warningCount}. العرض هندسي فقط ولا يثبت صلاحية الماكينة."
+            : $"Verified path preview: {verification.Frames.Count} frames | Warnings: {warningCount}. Geometry preview only; machine travel and hardware safety are not certified.";
+    }
+
+    private static void AddToolpathRibbon(MeshGeometry3D mesh, Point3D start, Point3D end, double thickness)
+    {
+        var direction = end - start;
+        if (direction.Length < 1e-8) return;
+        direction.Normalize();
+        var reference = Math.Abs(Vector3D.DotProduct(direction, new Vector3D(0, 1, 0))) > 0.92
+            ? new Vector3D(1, 0, 0)
+            : new Vector3D(0, 1, 0);
+        var side = Vector3D.CrossProduct(direction, reference);
+        if (side.Length < 1e-8) return;
+        side.Normalize();
+        side *= thickness / 2;
+
+        var first = mesh.Positions.Count;
+        mesh.Positions.Add(start + side);
+        mesh.Positions.Add(start - side);
+        mesh.Positions.Add(end - side);
+        mesh.Positions.Add(end + side);
+        mesh.TriangleIndices.Add(first);
+        mesh.TriangleIndices.Add(first + 1);
+        mesh.TriangleIndices.Add(first + 2);
+        mesh.TriangleIndices.Add(first);
+        mesh.TriangleIndices.Add(first + 2);
+        mesh.TriangleIndices.Add(first + 3);
     }
 
     private static GeometryModel3D CreateBox(double x, double y, double z, double width, double height, double depth,
@@ -387,7 +484,12 @@ public partial class MainWindow : Window
     {
         var window = new JandaliCnc4Axis.Application.DrawingWindow.DrawingWindow(_arabic) { Owner = this };
         window.ProjectChanged += UpdateProjectPreview;
-        window.Closed += (_, _) => window.ProjectChanged -= UpdateProjectPreview;
+        window.ToolpathsGenerated += UpdateToolpathPreview;
+        window.Closed += (_, _) =>
+        {
+            window.ProjectChanged -= UpdateProjectPreview;
+            window.ToolpathsGenerated -= UpdateToolpathPreview;
+        };
         UpdateProjectPreview(window.CurrentProject);
         window.Show();
     }

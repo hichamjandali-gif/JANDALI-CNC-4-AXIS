@@ -124,4 +124,29 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("Project stock:", mainSource);
     }
 
+
+    [Fact]
+    public void GeneratedToolpathsReachTheCommandCenterOnlyAfterSimulationAndErrorsBlockTheOverlay()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        string Read(string suffix)
+        {
+            var resource = assembly.GetManifestResourceNames()
+                .Single(name => name.EndsWith("UiContract." + suffix, StringComparison.Ordinal));
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+
+        var drawing = Read("DrawingWindow.xaml.cs");
+        var main = Read("MainWindow.xaml.cs");
+        Assert.Contains("ToolpathsGenerated?.Invoke(_project, generated.Toolpaths, verification);", drawing);
+        Assert.Contains("ToolpathSimulator.Simulate(_project, generated.Toolpaths)", drawing);
+        Assert.Contains("window.ToolpathsGenerated += UpdateToolpathPreview;", main);
+        Assert.Contains("private void UpdateToolpathPreview(", main);
+        Assert.Contains("verification.Verification.HasErrors", main);
+        Assert.Contains("ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract", main);
+        Assert.Contains("ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut", main);
+    }
+
 }
