@@ -321,7 +321,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("CreateStockRemovalVisual", source);
         Assert.Contains("UpdateToolEnvelope(frame)", source);
         Assert.Contains("CreateCylinderAlongY", source);
-        Assert.Contains("Tool envelope is hidden for rotary A motion.", source);
+        Assert.Contains("Cutter/holder envelope is hidden for rotary A motion.", source);
     }
 
 }
