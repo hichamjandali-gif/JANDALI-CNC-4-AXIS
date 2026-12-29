@@ -60,6 +60,12 @@ public sealed class GrblControllerClient : IAsyncDisposable
             : ControllerOperationResult.Failure("HOME_SIMULATION_FAILED", response?.Raw ?? "No response.");
     }
 
+    public async Task<GrblProtocolMessage?> ReadMessageAsync(CancellationToken cancellationToken = default)
+    {
+        var line = await _transport.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+        return line is null ? null : _parser.Parse(line);
+    }
+
     private async Task SendRealtimeAsync(GrblRealtimeCommand command, CancellationToken cancellationToken)
     {
         var value = command switch
