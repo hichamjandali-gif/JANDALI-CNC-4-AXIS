@@ -44,7 +44,7 @@ public sealed class PostProcessorTests
 
     [Theory]
     [InlineData("generic-safe", "; JANDALI", "M30")]
-    [InlineData("grbl", "(JANDALI", "M30")]
+    [InlineData("grbl", "(JANDALI)", "M30")]
     [InlineData("mach3", "(JANDALI MACH3 POST PROCESSOR v1.0)", "M30")]
     public void GoldenHeaderFooterAndIndependentValidator(string id, string header, string footer)
     {
@@ -119,7 +119,7 @@ public sealed class PostProcessorTests
         var output = Generate(PostProcessorCatalog.Get("mach3"));
         Assert.True(output.IsValid, string.Join("; ", output.Errors));
         Assert.StartsWith("(JANDALI MACH3 POST PROCESSOR v1.0)", output.Code);
-        Assert.Contains("(MANUAL TOOL SELECTION REQUIRED)", output.Code);
+        Assert.Contains("(TOOL: 6 mm End Mill | MANUAL TOOL SELECTION REQUIRED)", output.Code);
         Assert.EndsWith("M30" + Environment.NewLine, output.Code);
     }
 
