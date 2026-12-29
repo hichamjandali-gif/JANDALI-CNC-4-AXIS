@@ -181,7 +181,7 @@ public static class ExternalGCodeParser
                     else
                     {
                         var arcPoints = BuildArc(start, end, values, inches, absoluteArcCenter, motion == 2, maximumArcStepDegrees, lineNumber);
-                        if (arcPoints is null) { lines.Add(new(lineNumber, raw, null)); continue; }
+                        if (arcPoints is null) { AddError(lineNumber, "ARC_INVALID", "Arc geometry is invalid or its radius/center is inconsistent."); lines.Add(new(lineNumber, raw, null)); continue; }
                         lineMoveIndex = moves.Count;
                         var previous = start;
                         foreach (var point in arcPoints)
