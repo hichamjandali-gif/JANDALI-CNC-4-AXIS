@@ -80,6 +80,26 @@ public sealed class ExternalGCodeParserTests
         Assert.Equal(10, centerArc.Moves[^1].End.Y, 3);
     }
 
+
+    [Fact]
+    public void HandlesNestedCommentsBlockDeleteChecksumsAndAbsoluteArcCenters()
+    {
+        const string code = """
+            /N10 G21 G90 (CAM header (nested comment))
+            N20 G0 X10 Y0*17
+            N30 G90.1
+            N40 G3 X0 Y10 I0 J0 F250 ; quarter arc
+            M30
+            """;
+
+        var result = ExternalGCodeParser.Parse(code, "post.tap");
+
+        Assert.True(result.IsValid, string.Join(" | ", result.Errors.Select(issue => issue.Message)));
+        Assert.True(result.Moves.Count > 10);
+        Assert.Equal(0, result.Moves[^1].End.X, 3);
+        Assert.Equal(10, result.Moves[^1].End.Y, 3);
+    }
+
     [Fact]
     public void RejectsUnknownCommandsCannedCyclesAndNonZeroRotaryMotion()
     {
