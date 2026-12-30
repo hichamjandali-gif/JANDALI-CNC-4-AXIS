@@ -126,28 +126,30 @@ public partial class BoardSelectorWindow : Window
             ? (_arabic ? "لم تُقرأ أي معرفات USB من سجل Windows." : "No USB VID/PID entries could be read from the Windows device registry.")
             : string.Join(Environment.NewLine, scan.RegisteredUsbIds.Take(12).Select(id => $"• {id}"));
         var explanation = _arabic
-            ? "نتيجة الفحص للقراءة فقط:
-
-منافذ COM:
-" + ports +
-              "
-
-معرفات USB المسجلة في Windows (قد تشمل أجهزة غير متصلة حالياً):
-" + ids +
-              "
-
-لم تتضمن ملفات البورد الحالية بصمات VID/PID موثقة، لذلك لم يتم اختيار بورد تلقائياً. يلزم تعريف الشركة أو مصافحة بروتوكول موثوقة. لم يتم فتح أي منفذ ولم تُرسل أوامر."
-            : "Read-only scan result:
-
-Active COM ports:
-" + ports +
-              "
-
-USB IDs recorded in Windows (may include devices not currently connected):
-" + ids +
-              "
-
-The current board profiles do not contain verified VID/PID fingerprints, so no board was auto-selected. A vendor driver or trusted protocol handshake is required. No port was opened and no commands were sent.";
+            ? string.Join(Environment.NewLine, new[]
+            {
+                "نتيجة الفحص للقراءة فقط:",
+                "",
+                "منافذ COM:",
+                ports,
+                "",
+                "معرفات USB المسجلة في Windows (قد تشمل أجهزة غير متصلة حالياً):",
+                ids,
+                "",
+                "لم تتضمن ملفات البورد الحالية بصمات VID/PID موثقة، لذلك لم يتم اختيار بورد تلقائياً. يلزم تعريف الشركة أو مصافحة بروتوكول موثوقة. لم يتم فتح أي منفذ ولم تُرسل أوامر."
+            })
+            : string.Join(Environment.NewLine, new[]
+            {
+                "Read-only scan result:",
+                "",
+                "Active COM ports:",
+                ports,
+                "",
+                "USB IDs recorded in Windows (may include devices not currently connected):",
+                ids,
+                "",
+                "The current board profiles do not contain verified VID/PID fingerprints, so no board was auto-selected. A vendor driver or trusted protocol handshake is required. No port was opened and no commands were sent."
+            });
         MessageBox.Show(this, explanation, _arabic ? "فحص اللوحات" : "Controller auto-detect",
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
