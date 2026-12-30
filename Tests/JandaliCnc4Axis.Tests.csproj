@@ -24,6 +24,7 @@
     <EmbeddedResource Include="../Application/MainWindow.xaml" Link="UiContract/MainWindow.xaml" />
     <EmbeddedResource Include="../Application/BoardSelectorWindow.xaml" Link="UiContract/BoardSelectorWindow.xaml" />
     <EmbeddedResource Include="../Application/BoardSelectorWindow.xaml.cs" Link="UiContract/BoardSelectorWindow.xaml.cs" />
+    <EmbeddedResource Include="../Core/Controllers/ControllerDiscovery.cs" Link="UiContract/ControllerDiscovery.cs" />
     <EmbeddedResource Include="../Application/MainWindow.xaml.cs" Link="UiContract/MainWindow.xaml.cs" />
     <EmbeddedResource Include="../Application/DrawingWindow.xaml" Link="UiContract/DrawingWindow.xaml" />
     <EmbeddedResource Include="../Application/DrawingWindow.xaml.cs" Link="UiContract/DrawingWindow.xaml.cs" />
