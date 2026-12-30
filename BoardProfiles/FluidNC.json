@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "fluidnc-generic",
+  "displayName": { "en": "FluidNC (firmware profile)", "ar": "FluidNC (ملف البرنامج الثابت)" },
+  "connection": { "type": "Serial", "transport": "USB-Serial / Wi-Fi bridge", "protocol": "FluidNC", "baudRate": 115200, "status": "profile_template_requires_firmware_validation" },
+  "controller": { "board": "FluidNC-compatible controller; exact board and config.yaml required", "supportedAxes": ["X", "Y", "Z"] },
+  "pins": { "axes": { "X": { "step": null, "dir": null }, "Y": { "step": null, "dir": null }, "Z": { "step": null, "dir": null } }, "enable": { "pin": null }, "pwm": { "pin": null }, "relay": { "pin": null }, "inputs": { "limit": { "pins": [] }, "eStop": { "pin": null }, "probe": { "pin": null } } },
+  "signalPolarity": { "activeLow": null, "status": "must_read_and_verify_firmware_configuration" },
+  "safety": { "motionEnabled": false, "reason": "Template only. FluidNC axis count and pin mapping are defined by the exact board and firmware configuration; A-axis is not assumed." },
+  "notes": ["No pin mapping is inferred. Import or inspect the exact FluidNC config.yaml before any future hardware integration.", "External hardwired E-stop remains mandatory."]
+}
