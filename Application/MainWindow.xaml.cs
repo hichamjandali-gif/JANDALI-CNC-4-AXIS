@@ -63,6 +63,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var workArea = SystemParameters.WorkArea;
+        if (workArea.Width > 0 && workArea.Height > 0)
+        {
+            Width = Math.Min(Width, workArea.Width * 0.94);
+            Height = Math.Min(Height, workArea.Height * 0.92);
+            MinWidth = Math.Min(MinWidth, workArea.Width * 0.82);
+            MinHeight = Math.Min(MinHeight, Math.Max(320, workArea.Height * 0.82));
+        }
         InitializeIndustrialViewport();
         _simulationTimer.Tick += (_, _) => SetSimulationFrame(_simulationFrameIndex + 1);
         Closed += (_, _) => _simulationTimer.Stop();
@@ -357,6 +365,7 @@ public partial class MainWindow : Window
         if (SimBackButton is not null) SimBackButton.IsEnabled = false;
         if (SimForwardButton is not null) SimForwardButton.IsEnabled = false;
         ClearToolpathOverlay();
+        UpdateDro();
         if (_stockVisual is null) return;
 
         var stock = project.Stock;
@@ -853,6 +862,22 @@ public partial class MainWindow : Window
                 return;
             }
 
+            if (parsed.Moves.Count == 0)
+            {
+                ExternalGCodeLines.ItemsSource = parsed.Lines;
+                ExternalGCodeFileText.Text = parsed.SourceName;
+                SimProgressSlider.Maximum = 0;
+                SimProgressSlider.Value = 0;
+                SimProgressSlider.IsEnabled = false;
+                SimPlayButton.IsEnabled = false;
+                SimPauseButton.IsEnabled = false;
+                SimStopButton.IsEnabled = false;
+                SimResetButton.IsEnabled = false;
+                UpdateDro();
+                SetStatus(_arabic ? "تم تحميل الأسطر، لكن لا توجد حركات قابلة للمحاكاة أو العرض." : "Source lines loaded, but no drawable moves were found.");
+                return;
+            }
+
             _externalProgram = parsed;
             _lastToolpaths = null;
             _lastVerification = null;
@@ -902,6 +927,9 @@ public partial class MainWindow : Window
             SimProgressSlider.Value = 0;
             SimProgressSlider.IsEnabled = frames.Count > 1;
             SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimPauseButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimStopButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimResetButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimBackButton.IsEnabled = false;
             SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
