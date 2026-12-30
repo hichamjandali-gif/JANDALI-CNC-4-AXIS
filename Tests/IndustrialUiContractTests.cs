@@ -58,6 +58,30 @@ public sealed class IndustrialUiContractTests
     }
 
     [Fact]
+    public void ComboBoxesUseDarkChromeAndReadableItemsAndTextBoxesUseDarkInputColors()
+    {
+        var document = Load("App.xaml");
+        var combo = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type ComboBox}");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "ControlTemplate");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "Popup");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "Border" &&
+            (string?)element.Attribute("Background") == "#151C2C");
+        var item = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type ComboBoxItem}");
+        Assert.Contains(item.Descendants(), element => element.Name.LocalName == "ControlTemplate");
+        Assert.Contains(item.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "Foreground" &&
+            (string?)element.Attribute("Value") == "#F8FAFC");
+        var textBox = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type TextBox}");
+        Assert.Contains(textBox.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "CaretBrush");
+        Assert.Contains(textBox.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "SelectionBrush");
+    }
+
+    [Fact]
     public void MainCommandCenterMakesMachineControlPrimaryWithGCodeAnd3D()
     {
         var document = Load("MainWindow.xaml");
@@ -80,7 +104,7 @@ public sealed class IndustrialUiContractTests
     {
         var document = Load("MainWindow.xaml");
         var list = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "ExternalGCodeLines");
-        Assert.Equal("230", (string?)list.Attribute("Height"));
+        Assert.Equal("130", (string?)list.Attribute("Height"));
         Assert.Equal("LeftToRight", (string?)list.Attribute("FlowDirection"));
         Assert.Contains("SimPauseButton", document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value));
         var source = ReadMainWindowCode();
@@ -90,6 +114,26 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("External path:", source);
         Assert.Contains("SystemParameters.WorkArea", source);
         Assert.Contains("SimPause_Click", source);
+    }
+
+    [Fact]
+    public void MainMachineScreenIsFixedAndFitsViewportAbovePlaybackAndGCode()
+    {
+        var document = Load("MainWindow.xaml");
+        Assert.Equal("Grid", document.Root!.Elements().First().Name.LocalName);
+        var list = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "ExternalGCodeLines");
+        Assert.Equal("130", (string?)list.Attribute("Height"));
+        var viewport = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "MachineViewport");
+        Assert.Equal("1", (string?)viewport.Parent!.Attribute("Grid.Row"));
+        var play = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "SimPlayButton");
+        Assert.Equal("2", (string?)play.Parent!.Attribute("Grid.Row"));
+        var emergencyStop = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "EStopButton");
+        Assert.Equal("2", (string?)emergencyStop.Parent!.Attribute("Grid.Row"));
+        var gcodePanel = list.Parent!.Parent!;
+        Assert.Equal("6", (string?)gcodePanel.Attribute("Grid.Row"));
+        Assert.DoesNotContain(document.Descendants().Where(element => element.Name.LocalName == "ScrollViewer"),
+            element => element.Parent == document.Root);
+        Assert.Contains(document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value), name => name == "SpindleTab");
     }
 
     [Fact]
@@ -414,7 +458,7 @@ public sealed class IndustrialUiContractTests
                 Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
                 Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
                 Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
-                Assert.IsType<ScrollViewer>(window.Content);
+                Assert.IsType<Grid>(window.Content);
                 Assert.True(window.MinWidth <= 760);
                 Assert.True(window.MinHeight <= 480);
                 Assert.NotNull(window.FindName("LoadExternalGCodeButton"));
