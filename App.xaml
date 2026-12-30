@@ -82,10 +82,26 @@
             <Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="12"/>
             <Setter Property="Margin" Value="4"/>
         </Style>
+        <Style TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Background" Value="#202D42"/>
+            <Setter Property="Foreground" Value="#F8FAFC"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="#0E7490"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#164E63"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="{x:Type ComboBox}">
             <Setter Property="Background" Value="#202D42"/><Setter Property="Foreground" Value="#F8FAFC"/>
             <Setter Property="BorderBrush" Value="#40536C"/><Setter Property="Padding" Value="7,5"/>
             <Setter Property="Margin" Value="3"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource {x:Type ComboBoxItem}}"/>
         </Style>
         <Style TargetType="{x:Type TextBox}">
             <Setter Property="Background" Value="#0F1724"/><Setter Property="Foreground" Value="#F8FAFC"/>
