@@ -20,7 +20,7 @@
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
      <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="90"/></StackPanel>
-    <Button x:Name="EStopButton" Grid.Column="3" Content="E-STOP" Style="{StaticResource DangerButton}" Click="EStopButton_Click" MinWidth="120"/>
+    
    </Grid>
   </Border>
   <Grid Grid.Row="1">
@@ -87,6 +87,7 @@
        <Button x:Name="SimPauseButton" Content="PAUSE" Click="SimPause_Click" MinWidth="78"/>
        <Button x:Name="SimStopButton" Content="STOP" Click="SimStop_Click" MinWidth="72"/>
        <Button x:Name="SimResetButton" Content="RESET" Click="SimReset_Click" MinWidth="72"/>
+       <Button x:Name="EStopButton" Content="E-STOP" Style="{StaticResource DangerButton}" Click="EStopButton_Click" MinWidth="100" Padding="8,5"/>
        <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
        <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
        <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN WIZARDS / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
