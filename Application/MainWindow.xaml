@@ -77,7 +77,7 @@
     <TextBlock x:Name="CommandViewportHeading" Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
     <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="0" SelectionChanged="ViewportModes_SelectionChanged">
      <TabItem x:Name="SimulationModeTab" Header="MACHINE CONTROL"><Grid Background="#0D1421" Margin="10">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="160"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="170"/></Grid.RowDefinitions>
       <DockPanel LastChildFill="True">
        <Button x:Name="LoadExternalGCodeButton" DockPanel.Dock="Right" Content="LOAD EXTERNAL G-CODE" Click="LoadExternalGCode_Click" Style="{StaticResource PrimaryButton}" MinWidth="190"/>
        <TextBlock x:Name="MachineControlTitleText" Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
