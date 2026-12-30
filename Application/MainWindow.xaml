@@ -7,7 +7,7 @@
  Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen"
  WindowStyle="SingleBorderWindow" ResizeMode="CanResize" SizeToContent="Manual">
  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" CanContentScroll="False">
- <Grid Margin="12" MinWidth="1100" MinHeight="650">
+ <Grid Margin="8" MinWidth="760" MinHeight="540">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Grid.Row="0" Style="{StaticResource PanelCard}" Padding="10" Margin="0,0,0,8">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -24,7 +24,7 @@
    </Grid>
   </Border>
   <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/><ColumnDefinition Width="480"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
     <Border Style="{StaticResource PanelCard}"><StackPanel>
      <TextBlock x:Name="DroHeading" Text="DIGITAL READOUT" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,8"/>
@@ -86,7 +86,9 @@
        <TextBlock x:Name="MachineControlTitleText" Text="MACHINE CONTROL / EXTERNAL G-CODE" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource EmeraldBrush}"/>
       </DockPanel>
       <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4">
-       <Button x:Name="SimPlayButton" Content="PLAY" Click="SimPlay_Click" MinWidth="72"/>
+       <Button x:Name="SimPlayButton" Content="PLAY / PAUSE" Click="SimPlay_Click" MinWidth="112"/>
+       <Button x:Name="SimStopButton" Content="STOP" Click="SimStop_Click" MinWidth="72"/>
+       <Button x:Name="SimResetButton" Content="RESET" Click="SimReset_Click" MinWidth="72"/>
        <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
        <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
        <Button x:Name="OpenSimulationWorkflowButton" Content="OPEN WIZARDS / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}"/>
@@ -115,14 +117,14 @@
         </StackPanel>
        </ScrollViewer>
       </Expander>
-      <Grid Grid.Row="5" Margin="4">
+      <Grid Grid.Row="5" Margin="4" MinHeight="340">
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
       <Border Grid.Row="0" Grid.Column="0" BorderBrush="#334155" BorderThickness="1" Margin="0,0,4,0" Padding="3">
        <DockPanel>
         <TextBlock x:Name="ExternalGCodeLinesHeading" DockPanel.Dock="Top" Text="G-CODE SOURCE LINES" Foreground="{StaticResource CyanBrush}" FontWeight="Bold" Margin="4"/>
-        <ListBox x:Name="ExternalGCodeLines" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto">
-         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
+        <ListBox x:Name="ExternalGCodeLines" Height="230" MaxHeight="230" SelectionChanged="ExternalGCodeLines_SelectionChanged" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="11" FlowDirection="LeftToRight" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
+         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Text}" FlowDirection="LeftToRight" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
         </ListBox>
        </DockPanel>
       </Border>
