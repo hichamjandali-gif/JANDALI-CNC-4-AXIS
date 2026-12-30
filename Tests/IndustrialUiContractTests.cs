@@ -394,6 +394,12 @@ public sealed class IndustrialUiContractTests
                 app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
                 var window = new JandaliCnc4Axis.Application.MainWindow.MainWindow();
+                Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
+                Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
+                Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
+                Assert.IsType<ScrollViewer>(window.Content);
+                Assert.True(window.MinWidth <= 760);
+                Assert.True(window.MinHeight <= 480);
                 Assert.NotNull(window.FindName("LoadExternalGCodeButton"));
                 Assert.NotNull(window.FindName("ExternalGCodeLines"));
                 Assert.NotNull(window.FindName("MachineViewport"));
