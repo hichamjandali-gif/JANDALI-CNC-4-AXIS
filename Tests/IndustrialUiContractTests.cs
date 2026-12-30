@@ -104,7 +104,7 @@ public sealed class IndustrialUiContractTests
     {
         var document = Load("MainWindow.xaml");
         var list = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "ExternalGCodeLines");
-        Assert.Equal("230", (string?)list.Attribute("Height"));
+        Assert.Equal("130", (string?)list.Attribute("Height"));
         Assert.Equal("LeftToRight", (string?)list.Attribute("FlowDirection"));
         Assert.Contains("SimPauseButton", document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value));
         var source = ReadMainWindowCode();
