@@ -33,6 +33,11 @@ public partial class MainWindow : Window
     private ModelVisual3D? _stockVisual;
     private ModelVisual3D? _toolpathVisual;
     private ModelVisual3D? _toolEnvelopeVisual;
+    private ModelVisual3D? _toolPositionVisual;
+    private double _externalPreviewScale = 1;
+    private double _externalPreviewCenterX;
+    private double _externalPreviewCenterY;
+    private double _externalPreviewCenterZ;
     private StockRemovalPreviewResult? _lastStockRemoval;
     private ToolpathSweptVolumeResult? _lastSweptVolume;
     private ToolpathSimulationOptions? _lastSimulationOptions;
@@ -307,6 +312,8 @@ public partial class MainWindow : Window
         MachineViewport.Children.Add(_toolpathVisual);
         _toolEnvelopeVisual = new ModelVisual3D { Content = new Model3DGroup() };
         MachineViewport.Children.Add(_toolEnvelopeVisual);
+        _toolPositionVisual = new ModelVisual3D { Content = new Model3DGroup() };
+        MachineViewport.Children.Add(_toolPositionVisual);
 
         var axisX = CreateBox(-58, -13, -1, 116, 1.4, 1.4, Color.FromRgb(220, 65, 65), Color.FromRgb(220, 65, 65));
         var axisY = CreateBox(-1, -13, -1, 1.4, 58, 1.4, Color.FromRgb(16, 185, 129), Color.FromRgb(16, 185, 129));
@@ -338,6 +345,7 @@ public partial class MainWindow : Window
         _lastSweptVolume = null;
         _lastSimulationOptions = null;
         if (_toolEnvelopeVisual is not null) _toolEnvelopeVisual.Content = new Model3DGroup();
+        if (_toolPositionVisual is not null) { _toolPositionVisual.Content = new Model3DGroup(); _toolPositionVisual.Transform = Transform3D.Identity; }
         EmbeddedGCodePreview.Clear();
         _activeSimulation = null;
         _simulationTimer.Stop();
@@ -923,6 +931,12 @@ public partial class MainWindow : Window
         group.Children.Clear();
         if (_stockVisual is not null) _stockVisual.Content = new Model3DGroup();
         if (_toolEnvelopeVisual is not null) _toolEnvelopeVisual.Content = new Model3DGroup();
+        if (program.Moves.Count == 0)
+        {
+            if (_toolPositionVisual is not null) _toolPositionVisual.Content = new Model3DGroup();
+            Viewport3DNoteText.Text = _arabic ? "الملف لا يحتوي على حركات قابلة للعرض." : "The file contains no drawable motion segments.";
+            return;
+        }
 
         var points = program.Moves.SelectMany(move => new[] { move.Start, move.End }).ToArray();
         var minX = points.Min(point => point.X); var maxX = points.Max(point => point.X);
@@ -931,6 +945,16 @@ public partial class MainWindow : Window
         var span = Math.Max(1, Math.Max(maxX - minX, Math.Max(maxY - minY, maxZ - minZ)));
         var scale = 100d / span;
         var centerX = (minX + maxX) / 2; var centerY = (minY + maxY) / 2; var centerZ = (minZ + maxZ) / 2;
+        _externalPreviewScale = scale;
+        _externalPreviewCenterX = centerX; _externalPreviewCenterY = centerY; _externalPreviewCenterZ = centerZ;
+        if (_stockVisual is not null)
+        {
+            var width = Math.Max(2, (maxX - minX) * scale);
+            var height = Math.Max(2, (maxZ - minZ) * scale);
+            var depth = Math.Max(2, (maxY - minY) * scale);
+            _stockVisual.Content = CreateBox(-width / 2, -height / 2, -depth / 2, width, height, depth,
+                Color.FromRgb(45, 58, 76), Color.FromRgb(82, 102, 128));
+        }
         Point3D Map(ToolpathPosition p) => new((p.X - centerX) * scale,
             (p.Z - centerZ) * scale, (p.Y - centerY) * scale);
 
@@ -951,9 +975,16 @@ public partial class MainWindow : Window
             group.Children.Add(new GeometryModel3D(item.Mesh, material) { BackMaterial = material });
         }
 
+        if (_toolPositionVisual is not null)
+        {
+            _toolPositionVisual.Content = CreateBox(-1.8, -1.8, -1.8, 3.6, 3.6, 3.6,
+                Color.FromRgb(250, 210, 70), Color.FromRgb(255, 245, 180));
+            var start = Map(program.Moves[0].Start);
+            _toolPositionVisual.Transform = new TranslateTransform3D(start.X, start.Y, start.Z);
+        }
         Viewport3DNoteText.Text = _arabic
-            ? $"مسار ملف خارجي: {program.Moves.Count} مقطعاً. الأزرق حركة سريعة، والبرتقالي حركة تغذية. لا توجد خامة أو إزاحات أو حدود آلة متحققة."
-            : $"External path: {program.Moves.Count} segments. Blue = rapid, orange = feed. Stock, offsets and machine travel limits are not verified.";
+            ? $"مسار ملف خارجي: {program.Moves.Count} مقطعاً. الأزرق سريع، والبرتقالي تغذية؛ الصندوق المحيط تقديري وليس خامة مقاسة. لا توجد إزاحات أو حدود آلة متحققة."
+            : $"External path: {program.Moves.Count} segments. Blue = rapid, orange = feed; the bounding block is illustrative, not measured stock. Offsets and machine limits are not verified.";
     }
 
     private void ExternalGCodeLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1086,6 +1117,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SimStop_Click(object sender, RoutedEventArgs e)
+    {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetStatus(_arabic ? "أُوقفت المحاكاة عند الموضع الحالي." : "Simulation stopped at the current preview position.");
+    }
+
+    private void SimReset_Click(object sender, RoutedEventArgs e)
+    {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetSimulationFrame(0);
+    }
+
     private void SimBack_Click(object sender, RoutedEventArgs e)
     {
         _simulationTimer.Stop();
@@ -1120,6 +1165,14 @@ public partial class MainWindow : Window
         }
         var frame = simulation.Frames[_simulationFrameIndex];
         var p = frame.Position;
+        UpdateDroFromPosition(p);
+        if (_externalProgram is not null && _toolPositionVisual is not null)
+        {
+            var marker = new Point3D((p.X - _externalPreviewCenterX) * _externalPreviewScale,
+                (p.Z - _externalPreviewCenterZ) * _externalPreviewScale,
+                (p.Y - _externalPreviewCenterY) * _externalPreviewScale);
+            _toolPositionVisual.Transform = new TranslateTransform3D(marker.X, marker.Y, marker.Z);
+        }
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         if (_externalProgram is not null)
         {
@@ -1246,6 +1299,8 @@ public partial class MainWindow : Window
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         _machineState = _machineState.SetEmergencyStop(true);
         SetStatus(_arabic ? "إيقاف الطوارئ الافتراضي مفعل." : "Simulated E-STOP is active.");
     }
@@ -1359,6 +1414,15 @@ public partial class MainWindow : Window
         AValue.Text = ReadAxis(AxisId.A, "°");
     }
 
+    private void UpdateDroFromPosition(ToolpathPosition position)
+    {
+        var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
+        XValue.Text = position.X.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
+    }
+
     private string ReadAxis(AxisId axis, string suffix) =>
         _machineState.Axes.TryGetValue(axis, out var state)
             ? state.Position.ToString("F3", CultureInfo.InvariantCulture) + suffix
@@ -1417,6 +1481,8 @@ public partial class MainWindow : Window
         SpindleStopButton.Content = _arabic ? "إيقاف M5 (محاكاة)" : "M5 / STOP (SIM)";
         UpdateSpindleFeedUi();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimStopButton.Content = _arabic ? "إيقاف" : "STOP";
+        SimResetButton.Content = _arabic ? "إعادة ضبط" : "RESET";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
         SimVerificationExpander.Header = _arabic ? "تحقق متقدم من حدود المحاور وحامل الأداة" : "ADVANCED TRAVEL / HOLDER VERIFICATION";
