@@ -327,7 +327,7 @@ public sealed class CoreModelTests
         var directory = Path.Combine(AppContext.BaseDirectory, "BoardProfiles");
         var files = Directory.GetFiles(directory, "*.json");
 
-        Assert.Equal(6, files.Length);
+        Assert.Equal(8, files.Length);
 
         foreach (var file in files)
         {

@@ -1,0 +1,66 @@
+<Window x:Class="JandaliCnc4Axis.Application.BoardSelectorWindow.BoardSelectorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Select Controller Board" Width="980" Height="720"
+        MinWidth="760" MinHeight="560" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+        ResizeMode="CanResize">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="4,0,4,12">
+            <TextBlock x:Name="HeadingText" Text="SELECT CONTROLLER BOARD" FontSize="23" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+            <TextBlock x:Name="SafetyText" Text="Selecting a profile loads its saved reference data only. Hardware motion remains disabled until exact wiring, firmware and independent safety are verified."
+                       TextWrapping="Wrap" Foreground="{StaticResource AmberBrush}" Margin="0,6,0,0"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="BoardCards">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Tag="{Binding FileName}" Click="SelectBoard_Click" Margin="6" Padding="0"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                Background="#172235" BorderBrush="#40536C" BorderThickness="1">
+                            <Grid Margin="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="100" Height="100" CornerRadius="9" Background="{Binding BoardBrush}" BorderBrush="#64748B" BorderThickness="1" VerticalAlignment="Top">
+                                    <Grid Margin="8">
+                                        <Border Background="#101827" CornerRadius="5" Margin="5">
+                                            <Grid>
+                                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                                <TextBlock Text="{Binding VisualLabel}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                                                <UniformGrid Grid.Row="1" Columns="4" Margin="4">
+                                                    <Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/>
+                                                    <Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/><Ellipse Fill="#CBD5E1" Width="7" Height="7"/>
+                                                </UniformGrid>
+                                                <TextBlock Grid.Row="2" Text="{Binding ConnectorLabel}" FontSize="9" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource CyanBrush}" FontSize="11" Margin="0,3,0,4"/>
+                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="11"/>
+                                    <TextBlock Text="{Binding Readiness}" Foreground="{StaticResource AmberBrush}" FontWeight="SemiBold" FontSize="10" Margin="0,6,0,0"/>
+                                    <TextBlock Text="Illustrative board artwork — verify exact model/revision" Foreground="#94A3B8" FontSize="9" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <DockPanel Grid.Row="2" Margin="4,12,4,0" LastChildFill="True">
+            <Button x:Name="AutoDetectButton" DockPanel.Dock="Left" Content="AUTO-DETECT USB / COM" Click="AutoDetect_Click"
+                    Style="{StaticResource PrimaryButton}" MinWidth="220"/>
+            <TextBlock x:Name="FooterText" Text="LPT boards require manual selection. Detection never opens a motion channel or sends commands."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="14,0,0,0"/>
+        </DockPanel>
+    </Grid>
+</Window>

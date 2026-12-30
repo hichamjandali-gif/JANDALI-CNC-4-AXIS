@@ -1407,6 +1407,36 @@ public partial class MainWindow : Window
         ApplyLanguage();
     }
 
+    private void SelectControllerBoard_Click(object sender, RoutedEventArgs e)
+    {
+        var selector = new global::JandaliCnc4Axis.Application.BoardSelectorWindow.BoardSelectorWindow(_arabic) { Owner = this };
+        if (selector.ShowDialog() != true || string.IsNullOrWhiteSpace(selector.SelectedProfileFile))
+            return;
+
+        var selectedIndex = _boards.FindIndex(board =>
+            string.Equals(board.FileName, selector.SelectedProfileFile, StringComparison.OrdinalIgnoreCase));
+        if (selectedIndex < 0)
+        {
+            LoadBoardProfiles();
+            RefreshBoardList();
+            selectedIndex = _boards.FindIndex(board =>
+                string.Equals(board.FileName, selector.SelectedProfileFile, StringComparison.OrdinalIgnoreCase));
+        }
+        if (selectedIndex < 0)
+        {
+            SetStatus(_arabic ? "تعذر تحميل ملف اللوحة المختارة." : "The selected board profile could not be loaded.");
+            return;
+        }
+
+        BoardCombo.SelectedIndex = selectedIndex;
+        _settings.Controller.SelectedProfile = selector.SelectedProfileFile;
+        LoadSelectedBoardProfile();
+        SetStatus(_arabic
+            ? "تم تحميل ملف اللوحة للمرجعية والمحاكاة فقط. لم يتم تفعيل أي مخرج عتادي."
+            : "Board profile loaded for reference and simulation only. No hardware output was enabled.");
+        SaveSettingsButton_Click(SaveSettingsButton, new RoutedEventArgs());
+    }
+
     private void BoardCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_updatingBoardList)
@@ -1478,6 +1508,7 @@ public partial class MainWindow : Window
         AppTitle.Text = Title;
         ModeLabel.Text = _arabic ? "محاكاة فقط — الحركة العتادية معطلة" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
         BoardLabel.Text = _arabic ? "ملف لوحة التحكم" : "BOARD PROFILE";
+        SelectBoardButton.Content = _arabic ? "اختيار لوحة التحكم" : "Select Controller Board";
         DrawingButton.Content = _arabic ? "أدوات CAD/CAM" : "Wizards / CAD-CAM";
         CommandViewportHeading.Text = _arabic ? "نافذة أوامر الماكينة / مساحة عمل دون اتصال" : "COMMAND VIEWPORT / Offline workspace";
         ProcessProgramHeading.Text = _arabic ? "العمليات والبرنامج" : "PROCESS & PROGRAM";
