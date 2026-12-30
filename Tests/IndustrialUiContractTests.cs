@@ -58,6 +58,30 @@ public sealed class IndustrialUiContractTests
     }
 
     [Fact]
+    public void ComboBoxesUseDarkChromeAndReadableItemsAndTextBoxesUseDarkInputColors()
+    {
+        var document = Load("App.xaml");
+        var combo = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type ComboBox}");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "ControlTemplate");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "Popup");
+        Assert.Contains(combo.Descendants(), element => element.Name.LocalName == "Border" &&
+            (string?)element.Attribute("Background") == "#151C2C");
+        var item = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type ComboBoxItem}");
+        Assert.Contains(item.Descendants(), element => element.Name.LocalName == "ControlTemplate");
+        Assert.Contains(item.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "Foreground" &&
+            (string?)element.Attribute("Value") == "#F8FAFC");
+        var textBox = document.Descendants().Single(element =>
+            element.Name.LocalName == "Style" && (string?)element.Attribute("TargetType") == "{x:Type TextBox}");
+        Assert.Contains(textBox.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "CaretBrush");
+        Assert.Contains(textBox.Descendants(), element => element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "SelectionBrush");
+    }
+
+    [Fact]
     public void MainCommandCenterMakesMachineControlPrimaryWithGCodeAnd3D()
     {
         var document = Load("MainWindow.xaml");
