@@ -1,4 +1,4 @@
-name: Validate JANDALI CNC v1.0.3 UI
+name: Validate JANDALI CNC v1.0.3 UI (no overlapping cancellation)
 
 on:
   push:
@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: v1.0.3-ui-validation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
