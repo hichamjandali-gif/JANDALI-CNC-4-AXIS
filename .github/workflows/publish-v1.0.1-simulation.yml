@@ -1,0 +1,103 @@
+name: Publish JANDALI CNC v1.0.1-simulation
+
+on:
+  push:
+    branches:
+      - fix/v1.0.1-responsive-main-window
+    paths:
+      - 'Application/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - '.github/workflows/publish-v1.0.1-simulation.yml'
+      - 'JandaliCnc4Axis.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-package-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out v1.0.1 source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Run unit and UI contract tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Validate JSON configuration files
+        shell: pwsh
+        run: |
+          $files = @("Application/Settings/Settings.json") + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+
+      - name: Create portable ZIP and SHA-256 manifest
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          $release = "artifacts/release"
+          New-Item -ItemType Directory -Force -Path $release | Out-Null
+          $zip = Join-Path $release "JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.0.1.zip"
+          Compress-Archive -Path "$publish/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          $manifest = Join-Path $release "SHA256SUMS.txt"
+          "SHA256 checksums (SHA256SUMS.txt itself is intentionally excluded)" | Set-Content $manifest
+          Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
+            "$hash  $relative" | Add-Content $manifest
+          }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $([IO.Path]::GetFileName($zip))" | Add-Content $manifest
+          Get-Content $manifest
+
+      - name: Publish GitHub Release and attach portable package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1-simulation
+          target_commitish: ${{ github.sha }}
+          name: JANDALI CNC 4 AXIS v1.0.1-simulation
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: false
+          body: |
+            # JANDALI CNC 4 AXIS — v1.0.1-simulation
+
+            Windows desktop usability update based on the v1.0.0-simulation baseline.
+
+            ## Window and display improvements
+            - Standard Windows title bar with native minimize, maximize/restore and close controls.
+            - Native title-bar dragging and resizable window borders.
+            - Center-screen startup.
+            - Scrollable content viewport to keep controls reachable on smaller laptop displays and higher Windows DPI scaling.
+
+            ## Languages
+            Arabic (RTL) and English (LTR) only.
+
+            ## Safety boundary
+            Simulation-only release. This update does not enable physical controller output, motor movement, homing, spindle or coolant hardware.
+
+            ## Verification
+            This release is published only after the Windows x64 build, automated tests, JSON validation and portable packaging steps succeed in this workflow.
+          files: |
+            artifacts/release/JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.0.1.zip
+            artifacts/release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          overwrite_files: true
