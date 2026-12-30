@@ -94,7 +94,12 @@
        <TextBlock x:Name="ExternalGCodeFileText" Text="No external program loaded" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/>
       </WrapPanel>
       <Slider x:Name="SimProgressSlider" Grid.Row="3" Minimum="0" Maximum="0" Value="0" IsEnabled="False" ValueChanged="SimProgress_Changed" Margin="8,4"/>
-      <TextBlock x:Name="SimCoordinateText" Grid.Row="4" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="4"/>
+      <StackPanel Grid.Row="4" Margin="3,1">
+       <TextBlock x:Name="SimCoordinateText" Text="No verified toolpath loaded" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" Margin="1"/>
+       <TextBlock x:Name="SimVerificationText" Text="No toolpath verification result loaded." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="9" Margin="1"/>
+       <TextBlock x:Name="SimulationNoteText" Text="External G-code preview only. No physical motion is available." TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="9" Margin="1"/>
+       <TextBlock x:Name="Viewport3DNoteText" Text="3D path preview is offline only." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="9" Margin="1"/>
+      </StackPanel>
       <Expander x:Name="SimVerificationExpander" Grid.Row="5" Header="ADVANCED TRAVEL / HOLDER VERIFICATION" Foreground="{StaticResource CyanBrush}" IsExpanded="False" Margin="4">
        <ScrollViewer MaxHeight="175" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="4">
