@@ -3,9 +3,11 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:drawing="clr-namespace:JandaliCnc4Axis.Application.DrawingWindow"
  xmlns:cam="clr-namespace:JandaliCnc4Axis.Application.CamSetupWindow"
- Title="JANDALI CNC 4 AXIS" Height="900" Width="1600" MinHeight="760" MinWidth="1350"
- Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen">
- <Grid Margin="12">
+ Title="JANDALI CNC 4 AXIS" Height="760" Width="1280" MinHeight="480" MinWidth="760"
+ Background="{StaticResource BackgroundBrush}" WindowStartupLocation="CenterScreen"
+ WindowStyle="SingleBorderWindow" ResizeMode="CanResize" SizeToContent="Manual">
+ <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" CanContentScroll="False">
+ <Grid Margin="12" MinWidth="1100" MinHeight="650">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Grid.Row="0" Style="{StaticResource PanelCard}" Padding="10" Margin="0,0,0,8">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -162,4 +164,5 @@
   </DockPanel></Border>
   <TextBlock x:Name="FooterText" Grid.Row="2" Visibility="Collapsed" Text="JANDALI CNC 4 AXIS | Simulation only"/>
  </Grid>
+ </ScrollViewer>
 </Window>
