@@ -3,7 +3,7 @@ name: Validate JANDALI CNC v1.0.3 UI (no overlapping cancellation)
 on:
   push:
     branches:
-      - fix/v1.0.3-single-screen-layout
+      - 'fix/v1.0.3-*'
     paths:
       - 'Application/**'
       - 'App.xaml'
