@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: v1.0.2-simulation-release
+  cancel-in-progress: true
+
 jobs:
   build-test-package-release:
     runs-on: windows-latest
