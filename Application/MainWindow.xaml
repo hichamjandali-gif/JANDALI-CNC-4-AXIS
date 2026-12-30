@@ -15,7 +15,8 @@
      <StackPanel Orientation="Horizontal" Margin="0,3,0,0"><Ellipse Width="9" Height="9" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
       <TextBlock x:Name="ModeLabel" Text="SIMULATION ONLY — HARDWARE MOTION DISABLED" Foreground="{StaticResource AmberBrush}" FontSize="11" FontWeight="Bold"/></StackPanel></StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="BoardLabel" Text="BOARD PROFILE" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-     <ComboBox x:Name="BoardCombo" Width="260" Height="34" SelectionChanged="BoardCombo_SelectionChanged"/>
+     <ComboBox x:Name="BoardCombo" Width="210" Height="34" SelectionChanged="BoardCombo_SelectionChanged"/>
+     <Button x:Name="SelectBoardButton" Content="Select Controller Board" Click="SelectControllerBoard_Click" Style="{StaticResource PrimaryButton}" MinWidth="170" Padding="8,6"/>
      <TextBlock x:Name="BoardStatus" Text="Profile loaded — simulation only" Foreground="{StaticResource EmeraldBrush}" VerticalAlignment="Center" Margin="8,0"/></StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
