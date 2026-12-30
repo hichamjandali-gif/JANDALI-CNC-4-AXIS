@@ -1103,18 +1103,17 @@ public partial class MainWindow : Window
 
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
-        if (_activeSimulation is not { Frames.Count: > 0 }) return;
-        if (_simulationTimer.IsEnabled)
-        {
-            _simulationTimer.Stop();
-            SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
-        }
-        else
-        {
-            if (_simulationFrameIndex >= _activeSimulation.Frames.Count - 1) SetSimulationFrame(0);
-            _simulationTimer.Start();
-            SimPlayButton.Content = _arabic ? "إيقاف مؤقت" : "PAUSE";
-        }
+        if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
+        if (_simulationFrameIndex >= simulation.Frames.Count - 1) SetSimulationFrame(0);
+        _simulationTimer.Start();
+        SimPlayButton.Content = _arabic ? "يعمل" : "RUNNING";
+    }
+
+    private void SimPause_Click(object sender, RoutedEventArgs e)
+    {
+        _simulationTimer.Stop();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SetStatus(_arabic ? "تم إيقاف المحاكاة مؤقتاً." : "Simulation feed hold: playback paused.");
     }
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
@@ -1481,6 +1480,7 @@ public partial class MainWindow : Window
         SpindleStopButton.Content = _arabic ? "إيقاف M5 (محاكاة)" : "M5 / STOP (SIM)";
         UpdateSpindleFeedUi();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimPauseButton.Content = _arabic ? "إيقاف مؤقت" : "PAUSE";
         SimStopButton.Content = _arabic ? "إيقاف" : "STOP";
         SimResetButton.Content = _arabic ? "إعادة ضبط" : "RESET";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
