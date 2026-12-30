@@ -93,6 +93,24 @@ public sealed class IndustrialUiContractTests
     }
 
     [Fact]
+    public void MainMachineScreenIsFixedAndFitsViewportAbovePlaybackAndGCode()
+    {
+        var document = Load("MainWindow.xaml");
+        Assert.Equal("Grid", document.Root!.Elements().First().Name.LocalName);
+        var list = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "ExternalGCodeLines");
+        Assert.Equal("130", (string?)list.Attribute("Height"));
+        var viewport = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "MachineViewport");
+        Assert.Equal("1", (string?)viewport.Parent!.Attribute("Grid.Row"));
+        var play = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "SimPlayButton");
+        Assert.Equal("2", (string?)play.Parent!.Attribute("Grid.Row"));
+        var gcodePanel = list.Parent!.Parent!;
+        Assert.Equal("6", (string?)gcodePanel.Attribute("Grid.Row"));
+        Assert.DoesNotContain(document.Descendants().Where(element => element.Name.LocalName == "ScrollViewer"),
+            element => element.Parent == document.Root);
+        Assert.Contains(document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value), name => name == "SpindleTab");
+    }
+
+    [Fact]
     public void MainCommandCenterSupportsArabicRtlEnglishLtrAndModeSwitching()
     {
         var assembly = Assembly.GetExecutingAssembly();
@@ -414,7 +432,7 @@ public sealed class IndustrialUiContractTests
                 Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
                 Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
                 Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
-                Assert.IsType<ScrollViewer>(window.Content);
+                Assert.IsType<Grid>(window.Content);
                 Assert.True(window.MinWidth <= 760);
                 Assert.True(window.MinHeight <= 480);
                 Assert.NotNull(window.FindName("LoadExternalGCodeButton"));
