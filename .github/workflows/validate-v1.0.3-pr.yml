@@ -1,0 +1,31 @@
+name: Validate JANDALI CNC v1.0.3 UI
+
+on:
+  pull_request:
+    branches:
+      - ci/v1.0.3-validation-base
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v1.0.3-ui-pr-validation
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+      - name: Run unit and UI contract tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
