@@ -1,0 +1,100 @@
+name: Build and publish JANDALI CNC v1.0.3-simulation
+
+on:
+  pull_request:
+    branches:
+      - ci/v1.0.3-clean-validation-base
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v1.0.3-simulation-release
+  cancel-in-progress: false
+
+jobs:
+  build-test-package-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out validated pull request
+        uses: actions/checkout@v7.0.1
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+
+      - name: Run unit and UI contract tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-build --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Validate JSON configuration files
+        shell: pwsh
+        run: |
+          $files = @("Application/Settings/Settings.json") + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+
+      - name: Create portable ZIP and SHA-256 manifest
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          $release = "artifacts/release"
+          New-Item -ItemType Directory -Force -Path $release | Out-Null
+          $zip = Join-Path $release "JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.0.3.zip"
+          Compress-Archive -Path "$publish/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          $manifest = Join-Path $release "SHA256SUMS.txt"
+          "SHA256 checksums (SHA256SUMS.txt itself is intentionally excluded)" | Set-Content $manifest
+          Get-ChildItem $publish -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $relative = $_.FullName.Substring((Resolve-Path $publish).Path.Length + 1)
+            "$hash  $relative" | Add-Content $manifest
+          }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $([IO.Path]::GetFileName($zip))" | Add-Content $manifest
+          Get-Content $manifest
+
+      - name: Publish GitHub Release and attach portable package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.3-simulation
+          target_commitish: ${{ github.event.pull_request.head.sha }}
+          name: JANDALI CNC 4 AXIS v1.0.3-simulation
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: false
+          body: |
+            # JANDALI CNC 4 AXIS — v1.0.3-simulation
+
+            ## Single-screen machine control layout
+            - Removes the outer page scrolling area from the machine-control workspace.
+            - Keeps the X/Y/Z/A DRO and manual jog controls together in a compact panel.
+            - Keeps the 3D toolpath viewport visible above the playback controls.
+            - Places Cycle Start, Feed Hold, Stop, Reset and the simulation-only E-STOP below the viewport.
+            - Fixes the external G-code source list at 130 DIP with its own internal scrolling.
+            - Uses dark ComboBox and ComboBoxItem templates with readable light text.
+            - Keeps the spindle/feed simulation controls in a separate tab to preserve machine-screen space.
+
+            ## Compatibility and safety
+            - Simulation-only release. No physical controller transport, motor pulses, spindle hardware, coolant or physical E-STOP circuit is enabled.
+            - External G-code preview remains subject to the parser and axis compatibility limits documented in the repository.
+            - A successful CI build does not replace the required manual laptop check at 1366x768 and 100–150% DPI.
+
+            ## Verification
+            This release workflow publishes only after Windows x64 build, automated tests, JSON validation, portable ZIP creation and SHA-256 manifest generation succeed.
+          files: |
+            artifacts/release/JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.0.3.zip
+            artifacts/release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          overwrite_files: true
