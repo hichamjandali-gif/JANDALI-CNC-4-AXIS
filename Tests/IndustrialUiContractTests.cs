@@ -82,11 +82,14 @@ public sealed class IndustrialUiContractTests
         var list = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "ExternalGCodeLines");
         Assert.Equal("230", (string?)list.Attribute("Height"));
         Assert.Equal("LeftToRight", (string?)list.Attribute("FlowDirection"));
+        Assert.Contains("SimPauseButton", document.Descendants().Attributes(Xaml + "Name").Select(attribute => attribute.Value));
         var source = ReadMainWindowCode();
         Assert.Contains("UpdateDroFromPosition(p);", source);
         Assert.Contains("SimStop_Click", source);
         Assert.Contains("SimReset_Click", source);
         Assert.Contains("External path:", source);
+        Assert.Contains("SystemParameters.WorkArea", source);
+        Assert.Contains("SimPause_Click", source);
     }
 
     [Fact]
