@@ -35,7 +35,7 @@
             <Setter Property="BorderBrush" Value="#3A506D"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,8"/>
-            <Setter Property="Margin" Value="3"/>\n            <Setter Property="CaretBrush" Value="#06B6D4"/>\n            <Setter Property="SelectionBrush" Value="#0E7490"/>\n            <Setter Property="SelectionTextBrush" Value="#FFFFFF"/>
+            <Setter Property="Margin" Value="3"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
