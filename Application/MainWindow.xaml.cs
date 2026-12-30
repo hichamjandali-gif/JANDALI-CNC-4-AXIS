@@ -8,7 +8,6 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using JandaliCnc4Axis.Core.Cam;
-using JandaliCnc4Axis.Application.BoardSelectorWindow;
 using JandaliCnc4Axis.Core.Models;
 using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Projects;
@@ -1410,7 +1409,7 @@ public partial class MainWindow : Window
 
     private void SelectControllerBoard_Click(object sender, RoutedEventArgs e)
     {
-        var selector = new BoardSelectorWindow.BoardSelectorWindow(_arabic) { Owner = this };
+        var selector = new global::JandaliCnc4Axis.Application.BoardSelectorWindow.BoardSelectorWindow(_arabic) { Owner = this };
         if (selector.ShowDialog() != true || string.IsNullOrWhiteSpace(selector.SelectedProfileFile))
             return;
 
