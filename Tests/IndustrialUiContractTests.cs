@@ -127,6 +127,8 @@ public sealed class IndustrialUiContractTests
         Assert.Equal("1", (string?)viewport.Parent!.Attribute("Grid.Row"));
         var play = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "SimPlayButton");
         Assert.Equal("2", (string?)play.Parent!.Attribute("Grid.Row"));
+        var emergencyStop = document.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == "EStopButton");
+        Assert.Equal("2", (string?)emergencyStop.Parent!.Attribute("Grid.Row"));
         var gcodePanel = list.Parent!.Parent!;
         Assert.Equal("6", (string?)gcodePanel.Attribute("Grid.Row"));
         Assert.DoesNotContain(document.Descendants().Where(element => element.Name.LocalName == "ScrollViewer"),
