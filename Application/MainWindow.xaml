@@ -25,45 +25,54 @@
   </Border>
   <Grid Grid.Row="1">
    <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Style="{StaticResource PanelCard}" Padding="4"><StackPanel>
-    <Border Style="{StaticResource PanelCard}"><StackPanel>
-     <TextBlock x:Name="DroHeading" Text="DIGITAL READOUT" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,8"/>
-     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-      <Border Grid.Row="0" Style="{StaticResource PanelCard}" Margin="2" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock Text="X" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-       <StackPanel Grid.Column="1"><TextBlock x:Name="XValue" Text="0.000 mm" FontFamily="Consolas" FontSize="20" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="XCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
-       <Button x:Name="ZeroXButton" Grid.Column="2" Content="ZERO X" Tag="X" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
-      <Border Grid.Row="1" Style="{StaticResource PanelCard}" Margin="2" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock Text="Y" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-       <StackPanel Grid.Column="1"><TextBlock x:Name="YValue" Text="0.000 mm" FontFamily="Consolas" FontSize="20" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="YCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
-       <Button x:Name="ZeroYButton" Grid.Column="2" Content="ZERO Y" Tag="Y" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
-      <Border Grid.Row="2" Style="{StaticResource PanelCard}" Margin="2" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock Text="Z" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-       <StackPanel Grid.Column="1"><TextBlock x:Name="ZValue" Text="0.000 mm" FontFamily="Consolas" FontSize="20" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ZCoordinateCaption" Text="WORK G54 / MACHINE SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
-       <Button x:Name="ZeroZButton" Grid.Column="2" Content="ZERO Z" Tag="Z" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
-      <Border Grid.Row="3" Style="{StaticResource PanelCard}" Margin="2" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock Text="A" Foreground="{StaticResource CyanBrush}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-       <StackPanel Grid.Column="1"><TextBlock x:Name="AValue" Text="0.000 °" FontFamily="Consolas" FontSize="20" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ACoordinateCaption" Text="INDEXED ROTARY / SIM" FontSize="9" Foreground="{StaticResource MutedBrush}"/></StackPanel>
-       <Button x:Name="ZeroAButton" Grid.Column="2" Content="ZERO A" Tag="A" Click="AxisZero_Click" Padding="7,5"/></Grid></Border>
-     </Grid>
-     <Button x:Name="ZeroButton" Content="ZERO ALL — SIMULATION" Click="ZeroButton_Click" Style="{StaticResource PrimaryButton}" Margin="2,8,2,2"/>
-     <TextBlock x:Name="SimulationReadout" Text="Jog step: 1.000 mm | Simulated coordinates only" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="4"/>
-    </StackPanel></Border>
-    <Border Style="{StaticResource PanelCard}"><StackPanel>
-     <TextBlock x:Name="ControlHeading" Text="JOG CONTROL" FontSize="15" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
-     <TextBlock x:Name="JogStepLabel" Text="Linear step (mm)" Foreground="{StaticResource MutedBrush}"/>
-     <ComboBox x:Name="JogStepCombo" SelectedIndex="1" SelectionChanged="JogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
-     <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}"/>
-     <ComboBox x:Name="RotaryJogStepCombo" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
-     <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="4"><TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" FontSize="16" MinWidth="58"/><TextBlock/>
-      <Button Content="X −" Tag="X,-1" Click="JogButton_Click"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Button Content="X +" Tag="X,1" Click="JogButton_Click"/>
-      <TextBlock/><Button Content="Y −" Tag="Y,-1" Click="JogButton_Click" FontSize="16"/><TextBlock/></UniformGrid>
-     <UniformGrid Columns="2"><Button Content="Z +" Tag="Z,1" Click="JogButton_Click"/><Button Content="Z −" Tag="Z,-1" Click="JogButton_Click"/><Button Content="A +" Tag="A,1" Click="JogButton_Click"/><Button Content="A −" Tag="A,-1" Click="JogButton_Click"/></UniformGrid>
-     <Button x:Name="ResetEStopButton" Content="Reset E-STOP (simulation)" Click="ResetEStopButton_Click"/>
-     <Button x:Name="SaveSettingsButton" Content="Save settings" Click="SaveSettingsButton_Click"/>
-    </StackPanel></Border>
-    
-   </StackPanel></Border>
+   <Border Grid.Column="0" Style="{StaticResource PanelCard}" Padding="4">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+     <StackPanel Grid.Column="0" Margin="1,0,3,0">
+      <TextBlock x:Name="DroHeading" Text="DIGITAL READOUT" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="2,0,0,5"/>
+      <Border Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="X" Foreground="{StaticResource CyanBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="XValue" Text="0.000 mm" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="XCoordinateCaption" Text="WORK / MACHINE" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroXButton" Grid.Column="2" Content="ZERO" Tag="X" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
+      </Grid></Border>
+      <Border Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="Y" Foreground="{StaticResource CyanBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="YValue" Text="0.000 mm" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="YCoordinateCaption" Text="WORK / MACHINE" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroYButton" Grid.Column="2" Content="ZERO" Tag="Y" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
+      </Grid></Border>
+      <Border Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="Z" Foreground="{StaticResource CyanBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="ZValue" Text="0.000 mm" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ZCoordinateCaption" Text="WORK / MACHINE" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroZButton" Grid.Column="2" Content="ZERO" Tag="Z" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
+      </Grid></Border>
+      <Border Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="A" Foreground="{StaticResource CyanBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="1"><TextBlock x:Name="AValue" Text="0.000 °" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ACoordinateCaption" Text="ROTARY / SIM" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+       <Button x:Name="ZeroAButton" Grid.Column="2" Content="ZERO" Tag="A" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
+      </Grid></Border>
+      <Button x:Name="ZeroButton" Content="ZERO ALL" Click="ZeroButton_Click" Style="{StaticResource PrimaryButton}" Margin="1,4,1,1" Padding="4,3" MinHeight="26"/>
+      <TextBlock x:Name="SimulationReadout" Text="Jog step: 1.000 mm | Simulation only" Foreground="{StaticResource MutedBrush}" FontSize="8" TextWrapping="Wrap" Margin="2"/>
+     </StackPanel>
+     <StackPanel Grid.Column="1" Margin="3,0,1,0">
+      <TextBlock x:Name="ControlHeading" Text="JOG / MANUAL" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="2,0,0,5"/>
+      <TextBlock x:Name="JogStepLabel" Text="Linear step (mm)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+      <ComboBox x:Name="JogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="JogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+      <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+      <ComboBox x:Name="RotaryJogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+      <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="1">
+       <TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
+       <Button Content="X −" Tag="X,-1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9"/><Button Content="X +" Tag="X,1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/>
+       <TextBlock/><Button Content="Y −" Tag="Y,-1" Click="JogButton_Click" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
+      </UniformGrid>
+      <UniformGrid Columns="2" Margin="1">
+       <Button Content="Z +" Tag="Z,1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/><Button Content="Z −" Tag="Z,-1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/>
+       <Button Content="A +" Tag="A,1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/><Button Content="A −" Tag="A,-1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/>
+      </UniformGrid>
+      <Button x:Name="ResetEStopButton" Content="Reset E-STOP" Click="ResetEStopButton_Click" MinHeight="28" Padding="3,2" Margin="1"/>
+      <Button x:Name="SaveSettingsButton" Content="Save settings" Click="SaveSettingsButton_Click" MinHeight="28" Padding="3,2" Margin="1"/>
+     </StackPanel>
+    </Grid>
+   </Border>
    <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock x:Name="CommandViewportHeading" Text="COMMAND VIEWPORT  /  Offline workspace" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="3,0,0,6"/>
     <TabControl x:Name="ViewportModes" Grid.Row="1" SelectedIndex="0" SelectionChanged="ViewportModes_SelectionChanged">
