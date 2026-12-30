@@ -1,0 +1,83 @@
+name: JANDALI CNC v1.1 Visual Board Selector — Windows CI and Preview Release
+
+on:
+  push:
+    branches:
+      - feature/v1.1-visual-board-selector
+    paths:
+      - 'Application/**'
+      - 'Core/**'
+      - 'BoardProfiles/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/v1.1-board-selector.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'Application/**'
+      - 'Core/**'
+      - 'BoardProfiles/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/v1.1-board-selector.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v1.1-board-selector
+  cancel-in-progress: false
+
+jobs:
+  build-test-package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+      - name: Run unit and UI contract tests
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+      - name: Publish self-contained Windows x64
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -o publish/win-x64
+      - name: Create portable ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $zip = "JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.1-preview.zip"
+          Compress-Archive -Path "publish/win-x64/*" -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content -Path SHA256SUMS.txt -Encoding ascii
+      - name: Upload portable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JANDALI-CNC-4-AXIS-v1.1-preview-win-x64
+          path: |
+            JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.1-preview.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub preview release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v1.1-visual-board-selector'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0-preview
+          name: JANDALI CNC 4 AXIS v1.1.0-preview
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            JANDALI-CNC-4-AXIS-Windows-x64-Portable-v1.1-preview.zip
+            SHA256SUMS.txt
+          body: |
+            Visual board selector preview. Simulation/configuration-reference only.
+            USB auto-detection is read-only and intentionally does not guess a board because verified VID/PID fingerprints are not yet present in the profiles.
+            No physical controller connection, motor pulses, output activation or physical E-STOP is enabled.
