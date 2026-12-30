@@ -28,8 +28,12 @@ public sealed class BoardSelectorTests
     [Fact]
     public void DiscoveryContractIsReadOnlyAndDoesNotOpenPortsOrSendCommands()
     {
-        var source = File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "..", "..", "..", "..", "Core", "Controllers", "ControllerDiscovery.cs"));
+        var assembly = Assembly.GetExecutingAssembly();
+        var resource = assembly.GetManifestResourceNames()
+            .Single(name => name.EndsWith("ControllerDiscovery.cs", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var source = reader.ReadToEnd();
         Assert.Contains("ScanReadOnly", source);
         Assert.Contains("SerialPort.GetPortNames", source);
         Assert.DoesNotContain("new SerialPort(", source);
