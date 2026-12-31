@@ -239,7 +239,7 @@ public static class UnifiedGCodeInterpreter
                         }
                     }
                     if(!errors.Any(e=>e.LineNumber==line))
-                    { moveIndex=moves.Count; machine=startMachine; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
+                    { moveIndex=moves.Count; if(cutterComp!=40 && kind==ToolpathMoveKind.Cutting && Math.Sqrt(Math.Pow(startMachine.X-machine.X,2)+Math.Pow(startMachine.Y-machine.Y,2))>Epsilon) Emit(ToolpathMoveKind.LeadIn,startMachine,feed,motion); else machine=startMachine; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
                 }
             }
             snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial));
@@ -267,7 +267,7 @@ public static class UnifiedGCodeInterpreter
         {
             if(options.WorkOffsets.TryGetValue(workSystem,out var value)) return value;
             if(workSystem==54) return new GCodeOffset();
-            AddError(sourceLines.Length,"WORK_OFFSET_MISSING",$"G{workSystem} was selected but no explicit offset was supplied.");
+            
             return new GCodeOffset();
         }
         GCodeOffset OffsetFromWords(Dictionary<char,double> w,bool useInches)=>new(
