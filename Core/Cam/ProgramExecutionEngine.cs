@@ -191,7 +191,20 @@ public sealed class ProgramExecutionEngine
 
         var sourceBlockEnded = _nextMove >= _program.Moves.Count ||
             _program.Moves[_nextMove].SourceLine != move.SourceLine;
-        if (sourceBlockEnded && _options.SingleBlock)
+        var stopOnCompletedBlock = sourceBlockEnded
+            ? _program.Lines.FirstOrDefault(line => line.LineNumber == move.SourceLine &&
+                line.ProgramStopCode.HasValue &&
+                (line.ProgramStopCode == 0 || _options.OptionalStopEnabled))
+            : null;
+        if (stopOnCompletedBlock is not null)
+        {
+            _processedStopLines.Add(stopOnCompletedBlock.LineNumber);
+            _state = ProgramExecutionState.Held;
+            _message = stopOnCompletedBlock.ProgramStopCode == 0
+                ? "M0 program stop reached."
+                : "M1 optional stop reached.";
+        }
+        else if (sourceBlockEnded && _options.SingleBlock)
         {
             _completedLines.Add(move.SourceLine);
             _state = ProgramExecutionState.Held;
