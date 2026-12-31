@@ -143,4 +143,22 @@ public sealed class ProgramExecutionEngineTests
         Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
     }
 
+
+    [Fact]
+    public void SingleBlockStepsModalOnlyBlocksIndividually()
+    {
+        var engine = new ProgramExecutionEngine();
+        engine.Load(Program("G21\nG90\nG0 X0\nG1 X10 F100\nM30"),
+            new ProgramExecutionOptions { SingleBlock = true });
+        engine.CycleStart();
+
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
+        Assert.Equal(1, engine.Snapshot.ActiveSourceLine);
+        engine.Resume();
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
+        Assert.Equal(2, engine.Snapshot.ActiveSourceLine);
+    }
+
 }
