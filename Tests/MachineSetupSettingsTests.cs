@@ -50,6 +50,21 @@ public sealed class MachineSetupSettingsTests
     }
 
     [Fact]
+    public void SavedMachineSetupIsPassedToUnifiedInterpreterForOffsetsAndHAndDRegisters()
+    {
+        var setup = new MachineSetupSettings();
+        setup.WorkOffsets["54"] = new WorkOffsetSettings { X = 100, Y = 20, Z = 5 };
+        setup.ToolTable["2"] = new ToolRegisterSettings { H = 12.5, D = 8 };
+        var options = MachineSetupInterpreterOptionsFactory.Create(setup);
+        var result = UnifiedGCodeInterpreter.Interpret(
+            "G54 G43 H2 G0 X1 Y2 Z3\\nG41 D2 G1 X11 Y2 F100\\nM30", options: options);
+        Assert.True(result.IsValid, string.Join("|", result.Program.Errors.Select(x => x.Message)));
+        Assert.Equal(101, result.Program.Moves[0].End.X, 3);
+        Assert.Equal(40.5, result.Program.Moves[0].End.Z, 3);
+        Assert.Equal(4, result.Program.Moves[1].End.Y, 3);
+    }
+
+    [Fact]
     public void SettingsValidatorRejectsInvalidToolRegisterAndOffsetValues()
     {
         var settings = new ApplicationSettings
