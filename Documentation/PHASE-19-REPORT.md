@@ -47,7 +47,7 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 - Settings are stored in the per-user `%LOCALAPPDATA%/JandaliCnc4Axis/Settings.json` file through the existing atomic settings store and backup mechanism. The bundled defaults remain untouched.
 - External G-code import now builds `UnifiedGCodeOptions` from the saved WCS and tool tables, so G54–G59 and G43/G41/G42 registers are passed directly into the unified interpreter before preview/simulation frames are created. Settings changed after a file is already loaded apply on the next import.
 - Added a persistent 3-axis / 4-axis UI mode. 3-axis hides A DRO and A jog controls; 4-axis restores them. It changes only the simulation UI/active axis list, not board profiles or hardware state.
-- Added validation for finite WCS values, unique tool numbers, and non-negative finite H/D registers, plus unit tests for JSON round-trip and axis selection.
+- Added validation for finite WCS values, unique tool numbers, and non-negative finite H/D registers, plus tests for JSON round-trip, axis selection, explicit WCS enablement, and end-to-end transfer of WCS/H/D values into the unified interpreter.
 
 ## Remaining Phase 19 work / limitations
 
@@ -59,7 +59,7 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 
 ## Verification checkpoint before operator UI additions
 
-Windows CI Run #52947010437 (Run #26), source SHA `db45588209d7c08f3340054ae1171d158045dc36`, completed successfully: 260 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors; self-contained win-x64 publish and JSON validation succeeded. This run validates the interpreter-core checkpoint only, not the subsequent setup UI and axis-mode additions. A new exact-head CI run is required.
+Windows CI Run #52947010437 (Run #26), source SHA `db45588209d7c08f3340054ae1171d158045dc36`, completed successfully: 260 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors; self-contained win-x64 publish and JSON validation succeeded. This run validates the interpreter-core checkpoint only, not the subsequent setup UI and axis-mode additions. A new exact-head CI run is required. Current implementation head: `18dc7f1f260a65ae2beb52419ee832b56a5fbd36`. Five new machine-setup tests have been added since the 260-test baseline (expected suite size: 265); they are not yet reported as passing. The GitHub Actions connector did not expose a workflow run or status for this head, so no new CI success is claimed.
 
 ## Explicit non-goals
 
