@@ -12,6 +12,17 @@ on:
       - 'PROJECT-ROADMAP.md'
       - 'JandaliCnc4Axis.csproj'
       - '.github/workflows/phase-19-unified-gcode.yml'
+  pull_request:
+    branches:
+      - docs/mach3-architecture-gap-review
+    paths:
+      - 'Core/**'
+      - 'Application/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/phase-19-unified-gcode.yml'
   workflow_dispatch:
 
 permissions:
