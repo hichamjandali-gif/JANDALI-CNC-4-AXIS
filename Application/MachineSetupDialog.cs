@@ -14,6 +14,8 @@ public sealed class MachineSetupDialog : Window
     private readonly ApplicationSettings _settings;
     private readonly ObservableCollection<WorkOffsetRow> _offsets = new();
     private readonly ObservableCollection<ToolRegisterRow> _tools = new();
+    private DataGrid? _offsetGrid;
+    private DataGrid? _toolGrid;
 
     public MachineSetupDialog(ApplicationSettings settings, bool arabic)
     {
@@ -44,9 +46,11 @@ public sealed class MachineSetupDialog : Window
 
         var content = new StackPanel();
         content.Children.Add(new TextBlock { Text = arabic ? "إزاحات أنظمة العمل — القيم بالملليمتر" : "Work coordinate offsets — values in millimetres", FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) });
-        content.Children.Add(CreateGrid(_offsets, new[] { ("Code", "G54–G59"), ("X", "X mm"), ("Y", "Y mm"), ("Z", "Z mm") }));
+        _offsetGrid = CreateGrid(_offsets, new[] { ("Code", "G54–G59"), ("X", "X mm"), ("Y", "Y mm"), ("Z", "Z mm") });
+        content.Children.Add(_offsetGrid);
         content.Children.Add(new TextBlock { Text = arabic ? "جدول الأدوات — H طول الأداة، D قطر الأداة (ملليمتر)" : "Tool table — H tool length, D tool diameter (millimetres)", FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 18, 0, 8) });
-        content.Children.Add(CreateGrid(_tools, new[] { ("Tool", "Tool #"), ("H", "H length mm"), ("D", "D diameter mm") }));
+        _toolGrid = CreateGrid(_tools, new[] { ("Tool", "Tool #"), ("H", "H length mm"), ("D", "D diameter mm") });
+        content.Children.Add(_toolGrid);
         var add = new Button { Content = arabic ? "إضافة أداة" : "Add tool", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 4, 10, 4) };
         add.Click += (_, _) => _tools.Add(new ToolRegisterRow { Tool = _tools.Count == 0 ? 1 : _tools.Max(x => x.Tool) + 1 });
         content.Children.Add(add);
@@ -57,7 +61,7 @@ public sealed class MachineSetupDialog : Window
 
     private static DataGrid CreateGrid<T>(ObservableCollection<T> rows, (string Property, string Header)[] columns)
     {
-        var grid = new DataGrid { ItemsSource = rows, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = true, Height = Math.Min(230, 44 + rows.Count * 32), Margin = new Thickness(0, 0, 0, 4), Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)), Foreground = Brushes.White, RowBackground = new SolidColorBrush(Color.FromRgb(30, 41, 59)), AlternatingRowBackground = new SolidColorBrush(Color.FromRgb(51, 65, 85)) };
+        var grid = new DataGrid { ItemsSource = rows, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, Height = 190, Margin = new Thickness(0, 0, 0, 4), Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)), Foreground = Brushes.White, RowBackground = new SolidColorBrush(Color.FromRgb(30, 41, 59)), AlternatingRowBackground = new SolidColorBrush(Color.FromRgb(51, 65, 85)) };
         foreach (var column in columns)
             grid.Columns.Add(new DataGridTextColumn { Header = column.Header, Binding = new Binding(column.Property) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, IsReadOnly = column.Property == "Code" });
         return grid;
@@ -67,6 +71,10 @@ public sealed class MachineSetupDialog : Window
     {
         try
         {
+            _offsetGrid?.CommitEdit(DataGridEditingUnit.Cell, true);
+            _offsetGrid?.CommitEdit(DataGridEditingUnit.Row, true);
+            _toolGrid?.CommitEdit(DataGridEditingUnit.Cell, true);
+            _toolGrid?.CommitEdit(DataGridEditingUnit.Row, true);
             foreach (var row in _offsets)
                 if (!double.IsFinite(row.X) || !double.IsFinite(row.Y) || !double.IsFinite(row.Z))
                     throw new InvalidOperationException("Work offsets must be finite numbers.");
