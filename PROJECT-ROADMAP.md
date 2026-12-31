@@ -510,7 +510,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** <badge color="success">COMPLETE — user approved 2026-12-31</badge>. Windows CI Run #68 passed on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: 265 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed. [Run #68](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222). See [Phase 19 report](Documentation/PHASE-19-REPORT.md). PR #24 integration remains blocked by a branch divergence/conflict and is not yet merged.  
+**Status:** **COMPLETE — user approved 2026-12-31.** Windows CI Run #68 passed on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: 265 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed. [Run #68](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222). See [Phase 19 report](Documentation/PHASE-19-REPORT.md). PR #24 integration remains blocked by a branch divergence/conflict and is not yet merged.  
 **Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
 
 ### Phase 19.1 — Modal interpreter and plane geometry
