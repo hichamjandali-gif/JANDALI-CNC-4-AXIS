@@ -31,6 +31,18 @@
       "maximum": 360.0
     }
   },
+  "machineSetup": {
+    "axisMode": "FourAxis",
+    "workOffsets": {
+      "54": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "55": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "56": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "57": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "58": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "59": { "x": 0.0, "y": 0.0, "z": 0.0 }
+    },
+    "toolTable": {}
+  },
   "safety": {
     "requireExternalHardwiredEStop": true,
     "allowMotionWithoutVerifiedProfile": false
