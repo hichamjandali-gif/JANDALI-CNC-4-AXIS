@@ -1,14 +1,15 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-29 (latest verified source/test checkpoint: Push #439 / PR #440; 166 tests passed, including WPF STA interaction smoke test)  
+**Last updated:** 2026-12-31 (v1.1.0-preview.1 verified at 242/242 tests on source SHA 1dc06f385637e1812e50f48d0fb63cb307b57991)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 18 — Documentation, Packaging, and Final Release. Phases 14–17 were explicitly approved for closure on 2026-12-29.  
-**Active working branch:** `phase-18-final-release`  
-**Protected baseline:** `main` — do not modify directly.  
-**Phase 7 base commit:** `d0b988223ce5742e0e15410f74a07fc5f3823188` (approved Phase 6 head).  
-**Phase 6 PR:** [#2](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/2), open as draft, unmerged.
+**Current phase:** Gate 0 reconciliation completed; Phase 19 — Unified G-code Interpreter and Coordinate Semantics is the next implementation phase.  
+**Current preview release:** [v1.1.0-preview.1](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/releases/tag/v1.1.0-preview.1)  
+**Current preview branch:** `feature/v1.1-visual-board-selector` (PR #23 open/unmerged).  
+**Protected baseline:** `main` — do not modify or merge without explicit user approval.  
+**Gate 0 documentation branch:** `docs/mach3-architecture-gap-review`.  
+**Phase 19 branch:** to be created independently from the reconciled Gate 0 checkpoint.
 
-> This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
+> This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
 ---
 
@@ -394,31 +395,58 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 17 — Calibration, Reliability, and Quality Assurance. Active branch: `phase-17-calibration-qa`. Phase 16 was explicitly closed by user approval on 2026-12-29 after the user confirmed Run #470 success. Phase 17 algorithms, diagnostics, recovery model and simulation tests are committed. Runs #478/#479 passed on source/test SHA `884e437954e65c63cdd34972ce438ddbac22da78` with 236/236 tests; user review/closure is pending.
+**Current stop point:** Gate 0 reconciliation completed on 2026-12-31. Phase 19 is authorized by the user and is the next engineering implementation phase.
 
-Implemented:
-- Default machine-control screen with X/Y/Z/A DRO, Jog, source G-code line reader, 3D viewport, playback/step controls, progress slider, and simulated spindle/feed overrides.
-- Optional right-side CAD/CAM Wizards, CAM Setup, and generated G-code/post-processor workflow.
-- External G-code import for .nc/.tap/.gcode/.ngc/.cnc/.txt plus All files; 20 MB import limit.
-- Common ISO-style parser for modal units/coordinates/motion, comments, line numbers, checksums, M6/T metadata, G43/G49 and G54–G59 warnings, and G17 XY arcs using I/J or R. Contradictory modal G-code groups, conflicting spindle M3/M4/M5 commands within one block, and unbalanced parenthesis comments are rejected with line-numbered diagnostics.
-- Imported source lines stay synchronized with playback. 3D view fits the programmed XYZ path and distinguishes rapid/feed moves.
-- Unsupported syntax is line-numbered and rejected. Non-zero A, G18/G19, canned cycles, macros, probing, machine-coordinate moves and cutter compensation are not supported.
-- Work offsets and tool-length offsets are recognized but not applied. External preview is not a stock/travel/collision/safe-to-run verification.
-- Existing generated toolpath simulation, internal post-processors, G-code preview/export and Phase 13.5 swept cutter/holder preview remain available.
+Latest public preview checkpoint:
+- Release: `v1.1.0-preview.1`
+- Feature branch: `feature/v1.1-visual-board-selector`
+- Exact source/test SHA: `1dc06f385637e1812e50f48d0fb63cb307b57991`
+- Windows CI: Run #52837942079 — success.
+- Tests: **242 passed, 0 failed, 0 skipped**.
+- Build: 0 warnings, 0 errors; Windows x64 self-contained publish and portable preview release succeeded.
+- Release ZIP SHA-256: `77cebce44d6b554cd930a7733494923774e50d3df9b5fb526f874c027531026b`.
+- PR #23 remains open/unmerged. The release tag is a preview and does not imply a merge into `main`.
+- Manual interactive laptop verification of v1.1 remains outstanding.
 
-Latest verification:
-- Push Run #439 and PR Run #440 both passed on SHA `2f8a142efc4a0eedb2d62da39de99d1e83a08aa1`.
-- 166/166 tests passed, 0 failed, 0 skipped in both, including WPF STA startup and event-handler smoke test.
-- Release build: 0 compiler warnings, 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed.
-- Push artifact ID `18156374209`; PR artifact ID `18158615585`.
+Implemented baseline:
+- Windows WPF/.NET 8 desktop foundation; Arabic RTL and English LTR only.
+- Drawing/project management, CAM setup, tool/operation records, deterministic toolpath generation, sampled simulation/verification, constrained G-code generation and Generic Safe/GRBL/Mach3-style post-processors.
+- Machine-control UI, external G-code preview, X/Y/Z/A DRO and simulation playback.
+- Offline controller abstraction, GRBL protocol parser/loopback, fail-closed safety policy, calibration calculations, work-offset data model, diagnostics and inspection-only recovery checkpoints.
+- Visual board selector with read-only COM/USB inventory; no physical controller I/O.
 
-Remaining:
-1. Manual interactive WPF verification on Windows 10/11, including representative external files from several CAM post-processors.
-2. Verify parser diagnostics, line selection, step/playback, 3D preview, generated CAD/CAM workflows, bilingual layout and swept cutter/holder view.
-3. Fix runtime-only issues, rerun CI, and obtain explicit user approval to close Phase 13.5.
+Known G-code limitations before Phase 19:
+- `ExternalGCodeParser` is a common ISO-style preview parser, not a unified authoritative interpreter.
+- It currently supports G17 XY arcs only; G18/G19 are rejected.
+- G54–G59, G43/G49 and G40/G41/G42 are recognized only as metadata or warnings; offsets and compensation are not applied in imported preview.
+- Canned cycles, macros, probing, machine-coordinate moves, non-zero A and cutter compensation are unsupported.
+- The parser's state is local to one import operation and does not expose a reusable modal-state engine for all application workflows.
+- Tool changes remain manual; no M6 execution or hardware output exists.
+- Generated G-code validation and imported preview parsing are separate components and do not yet share one semantic interpreter.
 
-PR #10 remains Draft/open/unmerged and targets `phase-13-post-processors`. Phase 14 PR #11 is Draft/open/unmerged and targets `phase-13-5-unified-industrial-ui`. `main` remains untouched. Phase 14 implementation and CI are complete; user review remains. No serial, USB, LPT, controller transport, spindle, coolant, motor or machine movement is enabled. Do not merge PR #10 or modify `main` without explicit user approval.
+Gate 0 reconciliation:
+- This roadmap was stale and named Phase 18 / an older 166-test checkpoint as current.
+- The verified current preview checkpoint is v1.1.0-preview.1 with 242/242 tests on SHA `1dc06f385637e1812e50f48d0fb63cb307b57991`.
+- Phase 18 release records remain historical. v1.1 is a preview branch, not a claim that PR #23 is merged into main.
+- Main remains protected. No physical motion, step pulses, controller output, spindle or coolant commands are enabled.
 
+Phase 19 authorized scope:
+1. Build one reusable modal G-code state model for units, distance modes, planes, feed modes, motion modes and program state.
+2. Implement G17/G18/G19 arc geometry in their correct planes, with strict radius/center and numeric validation.
+3. Implement G54–G59 plus G52/G92 offset semantics and apply them consistently to imported preview, DRO/work-machine coordinate display and simulation.
+4. Implement G43/G49 tool-length compensation using explicit tool-table/length data and deterministic coordinate transforms.
+5. Implement G40/G41/G42 cutter compensation with explicit tool diameter, lead-in/out, plane rules and geometric rejection for ambiguous or unsafe paths.
+6. Implement a documented subset of basic drilling cycles (G81/G82/G83 and cancellation G80) with explicit retract/return-plane semantics and expansion to deterministic motion segments.
+7. Add comprehensive positive, negative, modal-persistence, unit, plane, offset, compensation, cycle, parser-diagnostic and regression tests.
+8. Keep the engine pure/offline. Do not send controller commands or enable physical motion.
+
+Phase 19 exit gate:
+- One authoritative interpreter/state engine is used by external import/preview and the simulation path.
+- All implemented modal and coordinate transformations are deterministic and tested.
+- Unsupported dialect commands are rejected with exact source line diagnostics.
+- Tool/offset data must be explicit; no guessed tool length, diameter, stock datum or safe height.
+- Windows CI passes on the exact latest branch head with zero warnings/errors and a recorded test count.
+- Manual desktop acceptance remains separate from CI; physical hardware remains disabled.
 
 ## Phase 17 closure — user approval (2026-12-29)
 
@@ -472,3 +500,46 @@ Localization audit: the UI currently supports Arabic (RTL) and English (LTR). Ge
 The user formally approved closure of Phase 18 and all project phases 1–18, and authorized integration of the complete phase chain into `main`. The user is traveling and will manually test the Windows package upon returning home. The project is Arabic/English only (Arabic RTL, English LTR); no German language is included.
 
 Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical motor motion and controller command output remain locked. A future `v1.1` hardware-enabled version is only a target for consideration after field testing, independent safety validation, controller/firmware verification, staged commissioning and separate approval; it is not guaranteed by this release.
+
+
+## Gate 0 — roadmap and release reconciliation (2026-12-31)
+
+**Status:** completed as a documentation-only reconciliation.  
+**Evidence:** v1.1.0-preview.1 release, feature branch head `1dc06f385637e1812e50f48d0fb63cb307b57991`, Windows CI Run #52837942079, 242/242 tests, 0 warnings and 0 errors.  
+**Safety boundary:** no source behavior, controller profile, machine settings, main branch or hardware state was changed by Gate 0.
+
+## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
+
+**Status:** authorized; implementation begins on a new independent branch.  
+**Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
+
+### Phase 19.1 — Modal interpreter and plane geometry
+- Modal persistence for G20/G21, G90/G91, G90.1/G91.1, G17/G18/G19, G0/G1/G2/G3, G93/G94/G95 (only where fully implemented), and program end/pause semantics.
+- Plane-correct arcs: XY (G17, I/J), XZ (G18, I/K), YZ (G19, J/K), plus R format with deterministic major/minor arc rules.
+- Reject unsupported or contradictory modal groups and invalid arcs with line-numbered diagnostics.
+
+### Phase 19.2 — Work coordinate and local offsets
+- G54–G59 work coordinate systems with explicit machine-to-work and work-to-machine transforms.
+- G52 local coordinate shift and G92 temporary coordinate offset with documented precedence, cancellation and reset semantics.
+- Consistent DRO, viewport and simulation coordinates. Preserve machine coordinates separately from displayed work coordinates.
+- Explicit offset persistence and round-trip tests.
+
+### Phase 19.3 — Tool compensation
+- G43/G49 tool-length compensation using explicit H/tool-table data; reject missing or ambiguous tool records.
+- G40/G41/G42 cutter compensation for supported plane/geometry cases, with explicit tool diameter, lead-in/out requirements, corner handling and self-intersection rejection.
+- No silent approximation: unsupported geometry or ambiguous compensation must fail validation.
+
+### Phase 19.4 — Basic canned drilling cycles
+- G80 cancel, G81 drill, G82 dwell, G83 peck drill.
+- Explicit R plane, Z depth, F feed, P dwell, Q peck and G98/G99 return behavior where defined.
+- Expand cycles to canonical linear segments for preview and simulation; reject missing parameters and invalid peck values.
+
+### Phase 19.5 — Integration and acceptance
+- Replace duplicated preview parsing with the unified semantic engine.
+- Apply transforms before producing display/simulation positions, while retaining source and machine-coordinate metadata.
+- Add comprehensive tests for state persistence, block ordering, unit conversion, plane arcs, offsets, compensation, cycles, errors and regression cases.
+- Update operator documentation and compatibility notes.
+- Run full Windows restore/build/test/publish/JSON validation CI. Record exact head SHA and test results.
+- Keep hardware I/O and physical execution disabled.
+
+**Explicit exclusions:** macros/subprogram execution, probing cycles, machine-coordinate G53 execution, automatic tool changing, controller-specific I/O, continuous rotary kinematics and physical motion remain outside Phase 19 unless separately designed and approved.
