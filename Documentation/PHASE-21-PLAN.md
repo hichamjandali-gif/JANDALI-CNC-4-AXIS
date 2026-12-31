@@ -1,9 +1,9 @@
 # Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics
 
 **Status:** Planning only — no Phase 21 runtime code has been written.  
-**Branch:** \`phase-21-motion-planner-4-axis\`  
-**Base:** Phase 20 integration commit \`151e8ea72b0689f539ab2fda2e2f0597fef2dc6b\` on \`docs/mach3-architecture-gap-review\`.  
-**Previous phase:** Phase 20 merged by PR #27. Automated Windows CI passed 277/277 on exact head \`16e302845848baf1f4ca8728c2ac51a6dc2bfc88\`. Manual desktop acceptance remains outstanding.  
+**Branch:** `phase-21-motion-planner-4-axis`  
+**Base:** Phase 20 integration commit `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b` on `docs/mach3-architecture-gap-review`.  
+**Previous phase:** Phase 20 merged by PR #27. Automated Windows CI passed 277/277 on exact head `16e302845848baf1f4ca8728c2ac51a6dc2bfc88`. Manual desktop acceptance remains outstanding.  
 **Safety boundary:** Phase 21 remains offline and simulation-only. It must not add controller I/O, motor pulses, spindle/coolant outputs or physical motion.
 
 ## 1. Objective
@@ -162,7 +162,7 @@ CI exit:
 9. WPF setup controls and live planner/DRO/viewport integration.
 10. Comprehensive regression tests, Windows CI, report and review.
 
-Each stage is committed and tested on this branch. No merge to \`main\`, public release, or physical hardware activation is implied.
+Each stage is committed and tested on this branch. No merge to `main`, public release, or physical hardware activation is implied.
 
 ## 12. Explicit non-goals and safety exclusions
 
