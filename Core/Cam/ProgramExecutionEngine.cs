@@ -193,7 +193,7 @@ public sealed class ProgramExecutionEngine
         var stopLine = _program.Lines.FirstOrDefault(line =>
             line.ProgramStopCode.HasValue &&
             line.LineNumber > _lastProcessedSourceLine &&
-            line.LineNumber <= nextMove.SourceLine &&
+            line.LineNumber < nextMove.SourceLine &&
             !_processedStopLines.Contains(line.LineNumber) &&
             (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
         if (stopLine is not null)
