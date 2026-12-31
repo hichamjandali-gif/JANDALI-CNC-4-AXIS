@@ -1,6 +1,6 @@
 # Phase 20 — Program Execution: Implementation Plan
 
-**Status:** Planning only — no Phase 20 runtime code has been written.
+**Status:** Implementation in progress — first execution-engine slice committed; full phase acceptance is still pending.
 **Branch:** `phase-20-program-execution`
 **Starting point:** Phase 19 branch head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`.
 **Execution boundary:** simulation-only. This phase must not introduce controller transport, serial/USB/LPT writes, step pulses, spindle/coolant outputs, or physical movement.
@@ -144,3 +144,18 @@ State transitions must be explicit and tested. Invalid transitions are rejected 
 8. Present the exact tested result for user review before closure or any release.
 
 **No Phase 20 implementation code is authorized by this plan document.**
+
+
+## Implementation checkpoint — 2026-12-31
+
+The first implementation slice is now present on \`phase-20-program-execution\`:
+
+- Added \`Core/Cam/ProgramExecutionEngine.cs\`, a deterministic simulation-only state machine consuming canonical Phase 19 moves.
+- Added explicit Idle, Running, HoldPending, Held, Stopping, Stopped, Completed and Faulted states.
+- Implemented Cycle Start, deterministic Feed Hold boundary, exact-cursor Resume, Stop and Reset.
+- Added source-line-aware segment progression and Single Block pausing after a complete source motion block, including multi-segment arcs.
+- Extended \`ExternalGCodeLine\` with interpreted M0/M1 semantic metadata. M0 always pauses; M1 pauses only when Optional Stop is enabled (default OFF).
+- Added initial Core tests and a dedicated Windows CI workflow.
+- Added UI controls and wired the external-program playback path to the execution engine.
+
+**Not yet complete:** modal-only source blocks are not yet stepped individually in Single Block mode; the active-line UI indicator still needs to be driven directly from the execution snapshot for M0/M1 boundaries; the complete test suite and Windows publish have not yet been verified on the latest head. No release or merge is authorized by this checkpoint.
