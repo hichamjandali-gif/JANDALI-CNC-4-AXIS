@@ -107,8 +107,7 @@ public sealed class ProgramExecutionEngine
     {
         if (_state != ProgramExecutionState.Held)
             return ProgramExecutionCommandResult.RejectedInvalidState;
-        _state = _nextMove >= (_program?.Moves.Count ?? 0)
-            ? ProgramExecutionState.Completed : ProgramExecutionState.Running;
+        _state = ProgramExecutionState.Running;
         _message = null;
         return ProgramExecutionCommandResult.Accepted;
     }
@@ -242,8 +241,17 @@ public sealed class ProgramExecutionEngine
         else if (_nextMove >= _program.Moves.Count)
         {
             _completedLines.Add(move.SourceLine);
-            _activeLine = null;
-            _state = ProgramExecutionState.Completed;
+            var pendingTrailingBlock = _program.Lines.Any(line =>
+                line.IsExecutableBlock && line.LineNumber > move.SourceLine &&
+                (_options.SingleBlock || line.ProgramStopCode == 0 ||
+                 (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)));
+            if (pendingTrailingBlock)
+                _state = ProgramExecutionState.Running;
+            else
+            {
+                _activeLine = null;
+                _state = ProgramExecutionState.Completed;
+            }
         }
         return Snapshot;
     }
