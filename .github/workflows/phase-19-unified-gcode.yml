@@ -1,0 +1,56 @@
+name: JANDALI CNC Phase 19 — Unified G-code Interpreter
+
+on:
+  pull_request:
+    branches:
+      - docs/mach3-architecture-gap-review
+    paths:
+      - 'Core/**'
+      - 'Application/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/phase-19-unified-gcode.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-19-unified-gcode-pr
+  cancel-in-progress: false
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Phase 19 PR source
+        uses: actions/checkout@v4
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+      - name: Run full test suite
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+      - name: Publish self-contained Windows x64
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -o publish/win-x64
+      - name: Validate JSON configuration
+        shell: pwsh
+        run: |
+          $files = @("Application/Settings/Settings.json") + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+      - name: Upload Windows x64 CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JANDALI-CNC-Phase-19-PR-win-x64
+          path: publish/win-x64/
+          if-no-files-found: error
+          retention-days: 14
