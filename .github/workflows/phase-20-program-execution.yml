@@ -1,0 +1,73 @@
+name: JANDALI CNC Phase 20 — Program Execution
+
+on:
+  push:
+    branches:
+      - phase-20-program-execution
+    paths:
+      - 'Core/**'
+      - 'Application/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/phase-20-program-execution.yml'
+  pull_request:
+    branches:
+      - docs/mach3-architecture-gap-review
+    paths:
+      - 'Core/**'
+      - 'Application/**'
+      - 'Tests/**'
+      - 'Documentation/**'
+      - 'PROJECT-ROADMAP.md'
+      - 'JandaliCnc4Axis.csproj'
+      - '.github/workflows/phase-20-program-execution.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Phase 20 source
+        uses: actions/checkout@v4
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+      - name: Build Release
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore
+      - name: Run full test suite
+        run: dotnet test Tests/JandaliCnc4Axis.Tests.csproj --configuration Release --no-restore
+      - name: Publish self-contained Windows x64
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -o publish/win-x64
+      - name: Validate JSON configuration
+        shell: pwsh
+        run: |
+          $files = @("Application/Settings/Settings.json") + (Get-ChildItem "BoardProfiles/*.json" | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            Get-Content $file -Raw | ConvertFrom-Json | Out-Null
+            Write-Host "Valid JSON: $file"
+          }
+          $settings = Get-Content "Application/Settings/Settings.json" -Raw | ConvertFrom-Json
+          if ($settings.machineSetup.axisMode -notin @("ThreeAxis", "FourAxis")) { throw "Invalid machineSetup.axisMode" }
+          foreach ($code in 54..59) {
+            $offset = $settings.machineSetup.workOffsets.$code
+            if ($null -eq $offset -or $null -eq $offset.x -or $null -eq $offset.y -or $null -eq $offset.z) {
+              throw "Missing G$code work offset X/Y/Z values"
+            }
+          }
+          if ($null -eq $settings.machineSetup.toolTable) { throw "Missing toolTable" }
+          Write-Host "Valid machine setup: axis mode, G54-G59 offsets, and tool table."
+      - name: Upload Windows x64 CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JANDALI-CNC-Phase-20-win-x64
+          path: publish/win-x64/
+          if-no-files-found: error
+          retention-days: 14

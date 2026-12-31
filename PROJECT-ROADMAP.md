@@ -395,7 +395,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 19 was formally closed by the user on 2026-12-31 after Windows CI Run #68 passed 265/265 on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`. Phase 20 planning is recorded in `Documentation/PHASE-20-PLAN.md`; no Phase 20 runtime code has been written.
+**Current work:** Phase 19 is formally closed. Phase 20 (`phase-20-program-execution`) implementation and exact-head Windows CI are complete for the planned simulation execution scope: Run #49 passed 277/277 with 0 warnings/errors on `cf7368d8bf1ba4afccc706df1976d0cb5db4fab0`. Manual Windows desktop acceptance and user phase closure remain pending. See `Documentation/PHASE-20-REPORT.md`. PR #27 remains draft/unmerged; `main` remains unchanged.
 
 Latest public preview checkpoint:
 - Release: `v1.1.0-preview.1`
@@ -545,3 +545,16 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Keep hardware I/O and physical execution disabled.
 
 **Explicit exclusions:** macros/subprogram execution, probing cycles, machine-coordinate G53 execution, automatic tool changing, controller-specific I/O, continuous rotary kinematics and physical motion remain outside Phase 19 unless separately designed and approved.
+
+
+## Phase 20 implementation checkpoint — 2026-12-31
+
+- Branch: \`phase-20-program-execution\`
+- PR #27: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/27 (draft, open, unmerged).
+- Windows CI Run #49: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036097281
+- Exact source/test SHA: \`cf7368d8bf1ba4afccc706df1976d0cb5db4fab0\`
+- 277 passed, 0 failed, 0 skipped; 0 warnings, 0 errors.
+- Windows x64 self-contained publish, JSON validation and CI artifact upload passed.
+- Added deterministic simulation execution, Feed Hold/Resume, Stop/Reset, Single Block including modal-only blocks, M0/M1 behavior, and active/completed/upcoming source-line visual states.
+- No physical controller I/O, pulses, spindle/coolant outputs, physical movement or physical E-STOP was added.
+- Manual desktop acceptance remains outstanding; no public release or merge is claimed.
