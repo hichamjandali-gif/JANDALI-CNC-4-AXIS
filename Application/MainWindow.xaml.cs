@@ -994,7 +994,7 @@ public partial class MainWindow : Window
             SimResetButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimBackButton.IsEnabled = false;
             SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled;
-            SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+            SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
             var warningSummary = parsed.Warnings.Count == 0 ? "None" :
                 string.Join(" | ", parsed.Warnings.Take(4));
             SimVerificationText.Text = _arabic
@@ -1238,8 +1238,17 @@ public partial class MainWindow : Window
             ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
         {
             _simulationTimer.Stop();
-            SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
-            SetStatus(snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused."));
+            SimPlayButton.Content = snapshot.State == ProgramExecutionState.Held
+                ? (_arabic ? "استئناف" : "RESUME")
+                : (_arabic ? "بدء الدورة" : "CYCLE START");
+            var statusMessage = snapshot.State switch
+            {
+                ProgramExecutionState.Held when _arabic => "تم إيقاف التنفيذ مؤقتاً عند حد السطر أو التوقف البرمجي.",
+                ProgramExecutionState.Completed when _arabic => "اكتمل تنفيذ البرنامج في المحاكاة.",
+                ProgramExecutionState.Stopped when _arabic => "تم إيقاف البرنامج في المحاكاة.",
+                _ => snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused.")
+            };
+            SetStatus(statusMessage);
         }
     }
 
@@ -1269,7 +1278,7 @@ public partial class MainWindow : Window
             _programExecution.Advance();
         }
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+        SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
         SetStatus(_arabic ? "تم تطبيق Feed Hold في حد تحديث المحاكاة." : "Feed Hold applied at a simulation update boundary.");
     }
 
