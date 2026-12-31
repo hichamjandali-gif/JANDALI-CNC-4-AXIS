@@ -1,7 +1,7 @@
 namespace JandaliCnc4Axis.Core.Cam;
 
 public sealed record ExternalGCodeIssue(int LineNumber, string Code, string Message);
-public sealed record ExternalGCodeLine(int LineNumber, string Text, int? MoveIndex, int? ProgramStopCode = null);
+public sealed record ExternalGCodeLine(int LineNumber, string Text, int? MoveIndex, int? ProgramStopCode = null, bool IsExecutableBlock = false);
 public sealed record ExternalGCodeMove(int SourceLine, ToolpathMoveKind Kind,
     ToolpathPosition Start, ToolpathPosition End, double FeedRate, double? SpindleRpm, bool SpindleOn,
     int MotionCode);
