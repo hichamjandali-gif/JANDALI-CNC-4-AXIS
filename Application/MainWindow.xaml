@@ -17,6 +17,8 @@
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="BoardLabel" Text="BOARD PROFILE" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
      <ComboBox x:Name="BoardCombo" Width="210" Height="34" SelectionChanged="BoardCombo_SelectionChanged"/>
      <Button x:Name="SelectBoardButton" Content="Select Controller Board" Click="SelectControllerBoard_Click" Style="{StaticResource PrimaryButton}" MinWidth="170" Padding="8,6"/>
+     <Button x:Name="MachineSetupButton" Content="Work offsets / tools" Click="MachineSetup_Click" MinWidth="140" Padding="7,6" Margin="4,0"/>
+     <Button x:Name="AxisModeButton" Content="4-axis mode" Click="AxisModeButton_Click" MinWidth="110" Padding="7,6" Margin="4,0"/>
      <TextBlock x:Name="BoardStatus" Text="Profile loaded — simulation only" Foreground="{StaticResource EmeraldBrush}" VerticalAlignment="Center" Margin="8,0"/></StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
@@ -46,7 +48,7 @@
        <StackPanel Grid.Column="1"><TextBlock x:Name="ZValue" Text="0.000 mm" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ZCoordinateCaption" Text="WORK / MACHINE" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
        <Button x:Name="ZeroZButton" Grid.Column="2" Content="ZERO" Tag="Z" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
       </Grid></Border>
-      <Border Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Border x:Name="AxisADroPanel" Style="{StaticResource PanelCard}" Margin="1" Padding="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBlock Text="A" Foreground="{StaticResource CyanBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
        <StackPanel Grid.Column="1"><TextBlock x:Name="AValue" Text="0.000 °" FontFamily="Consolas" FontSize="16" Foreground="{StaticResource CyanBrush}"/><TextBlock x:Name="ACoordinateCaption" Text="ROTARY / SIM" FontSize="8" Foreground="{StaticResource MutedBrush}"/></StackPanel>
        <Button x:Name="ZeroAButton" Grid.Column="2" Content="ZERO" Tag="A" Click="AxisZero_Click" Padding="4,2" MinWidth="38" Margin="1"/>
@@ -58,8 +60,10 @@
       <TextBlock x:Name="ControlHeading" Text="JOG / MANUAL" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="2,0,0,5"/>
       <TextBlock x:Name="JogStepLabel" Text="Linear step (mm)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
       <ComboBox x:Name="JogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="JogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
-      <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
-      <ComboBox x:Name="RotaryJogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+      <StackPanel x:Name="AxisAJogPanel">
+       <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+       <ComboBox x:Name="RotaryJogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+      </StackPanel>
       <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="1">
        <TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
        <Button Content="X −" Tag="X,-1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9"/><Button Content="X +" Tag="X,1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/>
@@ -67,7 +71,7 @@
       </UniformGrid>
       <UniformGrid Columns="2" Margin="1">
        <Button Content="Z +" Tag="Z,1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/><Button Content="Z −" Tag="Z,-1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/>
-       <Button Content="A +" Tag="A,1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/><Button Content="A −" Tag="A,-1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/>
+       <Button x:Name="APlusJogButton" Content="A +" Tag="A,1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/><Button x:Name="AMinusJogButton" Content="A −" Tag="A,-1" Click="JogButton_Click" MinHeight="28" Padding="3,1" Margin="1"/>
       </UniformGrid>
       <Button x:Name="ResetEStopButton" Content="Reset E-STOP" Click="ResetEStopButton_Click" MinHeight="28" Padding="3,2" Margin="1"/>
       <Button x:Name="SaveSettingsButton" Content="Save settings" Click="SaveSettingsButton_Click" MinHeight="28" Padding="3,2" Margin="1"/>
