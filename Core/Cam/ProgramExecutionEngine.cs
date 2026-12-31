@@ -180,9 +180,7 @@ public sealed class ProgramExecutionEngine
         var pendingSourceBlock = _options.SingleBlock
             ? _program.Lines.FirstOrDefault(line => line.IsExecutableBlock &&
                 line.MoveIndex is null && line.LineNumber > _lastProcessedSourceLine &&
-                line.LineNumber < nextMove.SourceLine &&
-                (line.ProgramStopCode is null || line.ProgramStopCode == 0 ||
-                 (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)))
+                line.LineNumber < nextMove.SourceLine)
             : null;
         if (pendingSourceBlock is not null)
         {
