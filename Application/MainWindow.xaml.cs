@@ -988,10 +988,10 @@ public partial class MainWindow : Window
             SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
             SimProgressSlider.Value = 0;
             SimProgressSlider.IsEnabled = false;
-            SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
-            SimPauseButton.IsEnabled = SimProgressSlider.IsEnabled;
-            SimStopButton.IsEnabled = SimProgressSlider.IsEnabled;
-            SimResetButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimPlayButton.IsEnabled = frames.Count > 1;
+            SimPauseButton.IsEnabled = frames.Count > 1;
+            SimStopButton.IsEnabled = frames.Count > 1;
+            SimResetButton.IsEnabled = frames.Count > 1;
             SimBackButton.IsEnabled = false;
             SimForwardButton.IsEnabled = false;
             SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
