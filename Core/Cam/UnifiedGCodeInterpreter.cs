@@ -173,6 +173,8 @@ public static class UnifiedGCodeInterpreter
                 words.TryGetValue('X',out var x)?(absolute?x*scale:programmed.X+x*scale):programmed.X,
                 words.TryGetValue('Y',out var y)?(absolute?y*scale:programmed.Y+y*scale):programmed.Y,
                 words.TryGetValue('Z',out var z)?(absolute?z*scale:programmed.Z+z*scale):programmed.Z);
+            if(workSystem!=54 && !options.WorkOffsets.ContainsKey(workSystem)) AddError(line,"WORK_OFFSET_MISSING",$"G{workSystem} requires an explicitly configured work offset.");
+            var coordinateOnly=gs.Any(g=>Near(g,52)||Near(g,92)||Near(g,92.1));
             var offset=GetWork();
             ToolpathPosition ToMachine(ToolpathPosition pnt)=>new(
                 pnt.X+offset.X+local.X+g92.X,
@@ -181,7 +183,7 @@ public static class UnifiedGCodeInterpreter
             var targetMachine=ToMachine(targetProgram);
             var moveIndex=(int?)null;
             var hasAxis=words.ContainsKey('X')||words.ContainsKey('Y')||words.ContainsKey('Z');
-            if(cycle!=0 && hasAxis)
+            if(cycle!=0 && hasAxis && !coordinateOnly)
             {
                 if(plane!=17) AddError(line,"CYCLE_PLANE","G81/G82/G83 are supported only in G17 drilling orientation.");
                 if(!cycleR.HasValue||!cycleZ.HasValue||feed<=0) AddError(line,"CYCLE_PARAMETERS","Drilling cycle requires explicit R, Z and positive F.");
@@ -200,11 +202,12 @@ public static class UnifiedGCodeInterpreter
                         { var next=cursor+direction*Math.Min(cycleQ!.Value,Math.Abs(depthMachine-cursor)); Emit(ToolpathMoveKind.Cutting,new(xy.X,xy.Y,next),feed); cursor=next; if(Math.Abs(depthMachine-cursor)>Epsilon) Emit(ToolpathMoveKind.Rapid,new(xy.X,xy.Y,rMachine),0); }
                     }
                     else Emit(ToolpathMoveKind.Cutting,new(xy.X,xy.Y,depthMachine),feed);
+                    if(cycle==82) warnings.Add($"Line {line}: G82 P{cycleP} dwell is retained as metadata; dwell timing is not included in the preview estimate.");
                     Emit(ToolpathMoveKind.Rapid,new(xy.X,xy.Y,returnInitial?initialZ:rMachine),0);
                     machine=new(xy.X,xy.Y,returnInitial?initialZ:rMachine); programmed=targetProgram;
                 }
             }
-            else if(hasAxis || (motion is 2 or 3 && (words.ContainsKey('I')||words.ContainsKey('J')||words.ContainsKey('K')||words.ContainsKey('R'))))
+            else if(!coordinateOnly && (hasAxis || (motion is 2 or 3 && (words.ContainsKey('I')||words.ContainsKey('J')||words.ContainsKey('K')||words.ContainsKey('R')))))
             {
                 if(motion is 2 or 3)
                 {
