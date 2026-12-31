@@ -936,8 +936,8 @@ public partial class MainWindow : Window
             var warningSummary = parsed.Warnings.Count == 0 ? "None" :
                 string.Join(" | ", parsed.Warnings.Take(4));
             SimVerificationText.Text = _arabic
-                ? $"تم تحليل الملف: {parsed.Lines.Count} سطراً، {parsed.Moves.Count} حركة. تحذيرات المحلل ({parsed.Warnings.Count}): {warningSummary}. لم يُجرَ تحقق من حدود الآلة أو إزاحات العمل أو الخامة."
-                : $"Parsed {parsed.Lines.Count} source lines and {parsed.Moves.Count} preview moves. Parser warnings ({parsed.Warnings.Count}): {warningSummary}. Machine limits, work offsets and stock have not been verified.";
+                ? $"تم تحليل الملف: {parsed.Lines.Count} سطراً، {parsed.Moves.Count} حركة. تحذيرات المحلل ({parsed.Warnings.Count}): {warningSummary}. تُطبّق إزاحات العمل المهيأة صراحةً؛ لم يتم التحقق من حدود الآلة أو الخامة."
+                : $"Parsed {parsed.Lines.Count} source lines and {parsed.Moves.Count} preview moves. Parser warnings ({parsed.Warnings.Count}): {warningSummary}. Work offsets are applied only from explicit interpreter configuration; machine limits and stock are not verified.";
             SimulationNoteText.Text = _arabic
                 ? "معاينة ملف خارجي فقط. لا يتم إرسال أوامر للمغزل أو التبريد أو مبدل الأدوات أو وحدة التحكم."
                 : "External-file preview only. No spindle, coolant, tool changer or controller commands are sent.";
