@@ -68,7 +68,7 @@ public sealed class MachineSetupSettings
     public string AxisMode { get; set; } = "FourAxis";
     public Dictionary<string, WorkOffsetSettings> WorkOffsets { get; set; } = new()
     {
-        ["54"] = new(), ["55"] = new(), ["56"] = new(),
+        ["54"] = new() { Enabled = true }, ["55"] = new(), ["56"] = new(),
         ["57"] = new(), ["58"] = new(), ["59"] = new()
     };
     public Dictionary<string, ToolRegisterSettings> ToolTable { get; set; } = new();
@@ -76,6 +76,7 @@ public sealed class MachineSetupSettings
 
 public sealed class WorkOffsetSettings
 {
+    public bool Enabled { get; set; }
     public double X { get; set; }
     public double Y { get; set; }
     public double Z { get; set; }
