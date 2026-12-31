@@ -2,12 +2,12 @@
 
 **Last updated:** 2026-12-31 (v1.1.0-preview.1 verified at 242/242 tests on source SHA 1dc06f385637e1812e50f48d0fb63cb307b57991)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Gate 0 reconciliation completed; Phase 19 — Unified G-code Interpreter and Coordinate Semantics is the next implementation phase.  
+**Current phase:** Phase 19 formally completed and approved; Phase 20 — Program Execution is the next planned phase.  
 **Current preview release:** [v1.1.0-preview.1](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/releases/tag/v1.1.0-preview.1)  
 **Current preview branch:** `feature/v1.1-visual-board-selector` (PR #23 open/unmerged).  
 **Protected baseline:** `main` — do not modify or merge without explicit user approval.  
 **Gate 0 documentation branch:** `docs/mach3-architecture-gap-review`.  
-**Phase 19 branch:** to be created independently from the reconciled Gate 0 checkpoint.
+**Phase 19 branch:** `phase-19-unified-gcode-interpreter` (PR #24; merge integration pending conflict resolution).
 
 > This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
@@ -395,7 +395,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Gate 0 reconciliation completed on 2026-12-31. Phase 19 is authorized by the user and is the next engineering implementation phase.
+**Current stop point:** Phase 19 was formally closed by the user on 2026-12-31 after Windows CI Run #68 passed 265/265 on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`. Phase 20 planning is recorded in `Documentation/PHASE-20-PLAN.md`; no Phase 20 runtime code has been written.
 
 Latest public preview checkpoint:
 - Release: `v1.1.0-preview.1`
@@ -510,7 +510,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** operator setup UI and 3-axis/4-axis simulation UI implemented on independent branch `phase-19-unified-gcode-interpreter`; final exact-head Windows CI and user acceptance pending. See [Phase 19 report](Documentation/PHASE-19-REPORT.md).  
+**Status:** <badge color="success">COMPLETE — user approved 2026-12-31</badge>. Windows CI Run #68 passed on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: 265 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed. [Run #68](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222). See [Phase 19 report](Documentation/PHASE-19-REPORT.md). PR #24 integration remains blocked by a branch divergence/conflict and is not yet merged.  
 **Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
 
 ### Phase 19.1 — Modal interpreter and plane geometry
@@ -535,7 +535,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Expand cycles to canonical linear segments for preview and simulation; reject missing parameters and invalid peck values.
 
 ### Phase 19.5 — Integration and acceptance
-- Added persisted operator setup for G54–G59 and H/D tool registers; only explicitly enabled WCS entries are passed to the interpreter, and tool registers are added deliberately rather than assumed. External G-code import passes saved setup values into the unified interpreter. Five new setup/persistence/interpreter integration tests have been added; exact-head Windows CI is still pending.
+- Added persisted operator setup for G54–G59 and H/D tool registers; only explicitly enabled WCS entries are passed to the interpreter, and tool registers are added deliberately rather than assumed. External G-code import passes saved setup values into the unified interpreter. Five new setup/persistence/interpreter integration tests are included in the 265-test passing suite (Windows CI Run #68).
 - Added persisted 3-axis / 4-axis UI mode; 3-axis hides A DRO and A jog controls, 4-axis restores them. No controller profile or hardware connection is changed.
 - Replace duplicated preview parsing with the unified semantic engine.
 - Apply transforms before producing display/simulation positions, while retaining source and machine-coordinate metadata.
