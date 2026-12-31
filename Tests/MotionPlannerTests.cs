@@ -49,7 +49,12 @@ public sealed class MotionPlannerTests
     [Fact]
     public void RejectsRotaryMotionUntilExplicitKinematicsAreImplemented()
     {
-        var program = UnifiedGCodeInterpreter.Interpret("G1 X10 A90 F100").Program;
+        var program = new ExternalGCodeProgram("rotary",
+            new[] { new ExternalGCodeLine(1, "G1 X10 A90 F100", 0) },
+            new[] { new ExternalGCodeMove(1, ToolpathMoveKind.Cutting,
+                new ToolpathPosition(0, 0, 0, 0), new ToolpathPosition(10, 0, 0, 90),
+                100, null, false, 1) },
+            Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
         var plan = MotionPlanner.Plan(program, Limits());
         Assert.False(plan.IsValid);
         Assert.Contains(plan.Issues, issue => issue.Code == "ROTARY_NOT_YET_SUPPORTED");
