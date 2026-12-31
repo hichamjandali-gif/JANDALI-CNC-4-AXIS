@@ -61,7 +61,7 @@ public static class UnifiedGCodeInterpreter
         var spindleRpm = (double?)null; var spindleOn = false; var ended = false;
         var workSystem = 54; var local = new GCodeOffset(); var g92 = new GCodeOffset();
         var toolLengthEnabled = false; var toolLength = 0d;
-        var cutterComp = 40; var cutterRadius = 0d;
+        var cutterComp = 40; var cutterRadius = 0d; var cutterCancelPending = false;
         var cycle = 0; double? cycleR = null, cycleZ = null, cycleQ = null, cycleP = null;
         var returnInitial = true;
         var sourceLines = (code ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -133,7 +133,7 @@ public static class UnifiedGCodeInterpreter
                     else toolLengthEnabled=true;
                 }
                 else if (Near(g,49)) { toolLengthEnabled=false; toolLength=0; }
-                else if (Near(g,40)) { cutterComp=40; cutterRadius=0; }
+                else if (Near(g,40)) { if(cutterComp!=40) cutterCancelPending=true; cutterComp=40; cutterRadius=0; }
                 else if (Near(g,41)||Near(g,42))
                 {
                     cutterComp=(int)g;
@@ -185,6 +185,11 @@ public static class UnifiedGCodeInterpreter
             var targetMachine=ToMachine(targetProgram);
             var moveIndex=(int?)null;
             var hasAxis=words.ContainsKey('X')||words.ContainsKey('Y')||words.ContainsKey('Z');
+            if(cutterCancelPending && hasAxis)
+            {
+                if(feed<=0) AddError(line,"COMP_LEADOUT_FEED","G40 cancellation requires a positive feed for the compensation lead-out.");
+                else { var unoffsetStart=ToMachine(programmed); Emit(ToolpathMoveKind.LeadOut,unoffsetStart,feed,motion); startMachine=unoffsetStart; cutterCancelPending=false; }
+            }
             if(cycle!=0 && hasAxis && !coordinateOnly)
             {
                 if(plane!=17) AddError(line,"CYCLE_PLANE","G81/G82/G83 are supported only in G17 drilling orientation.");
@@ -259,6 +264,7 @@ public static class UnifiedGCodeInterpreter
             }
         }
 
+        if(cutterCancelPending) AddError(sourceLines.Length,"COMP_LEADOUT_REQUIRED","G40 was selected but no explicit motion block completed the compensation lead-out.\n");
         if(moves.Count==0&&errors.Count==0) AddError(1,"NO_MOTION","No supported motion was found.");
         if(!ended) warnings.Add("No M2/M30 program-end code was found; end-of-file was used for offline preview.");
         var finalWork=new ToolpathPosition(machine.X-GetWork().X-local.X-g92.X,
