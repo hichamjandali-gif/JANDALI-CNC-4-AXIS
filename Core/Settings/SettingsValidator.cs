@@ -33,6 +33,34 @@ public static class SettingsValidator
             }
         }
 
+        if (settings.MachineSetup is null)
+            errors.Add("Machine setup section is required.");
+        else
+        {
+            if (settings.MachineSetup.AxisMode is not ("ThreeAxis" or "FourAxis"))
+                errors.Add("Machine setup axisMode must be ThreeAxis or FourAxis.");
+            if (settings.MachineSetup.WorkOffsets is null)
+                errors.Add("Machine setup workOffsets are required.");
+            else
+            {
+                foreach (var code in Enumerable.Range(54, 6).Select(x => x.ToString()))
+                {
+                    if (!settings.MachineSetup.WorkOffsets.TryGetValue(code, out var offset) || offset is null ||
+                        !double.IsFinite(offset.X) || !double.IsFinite(offset.Y) || !double.IsFinite(offset.Z))
+                        errors.Add($"Work offset G{code} must contain finite X/Y/Z values.");
+                }
+            }
+            if (settings.MachineSetup.ToolTable is null)
+                errors.Add("Machine setup toolTable is required.");
+            else foreach (var entry in settings.MachineSetup.ToolTable)
+            {
+                if (!int.TryParse(entry.Key, out var tool) || tool < 1 || tool > 9999 ||
+                    entry.Value is null || !double.IsFinite(entry.Value.H) || entry.Value.H < 0 ||
+                    !double.IsFinite(entry.Value.D) || entry.Value.D < 0)
+                    errors.Add($"Tool table entry '{entry.Key}' must have a valid tool number and finite non-negative H/D values.");
+            }
+        }
+
         if (settings.Controller is null)
             errors.Add("Controller section is required.");
         else if (settings.Controller.HardwareMotionEnabled)

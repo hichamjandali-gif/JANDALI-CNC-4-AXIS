@@ -1,34 +1,30 @@
-# G-code Import and Preview Guide
+# G-code Import and Preview Guide — Unified Interpreter
 
-## Import
-1. Open the Machine Control screen.
-2. Choose **Load External G-code**.
-3. Select a supported text program: `.nc`, `.tap`, `.gcode`, `.ngc`, `.cnc`, or `.txt`. The current preview import limit is 20 MB.
-4. Review the parser result and any compatibility warnings.
-5. Use source-line selection, Play, Step Back and Step Forward to inspect the parsed preview.
-6. Use optional travel / holder verification only with measured values. Empty travel-limit fields mean that no limit is checked for that axis.
+## Import and preview
+The external preview facade now delegates to the single Core-layer `UnifiedGCodeInterpreter`. Parsed motion coordinates are transformed to machine-space millimetres before the 3D preview and simulation frames are built. Source-line mapping is retained.
 
-## Recognized common commands
-The current common ISO-style preview parser recognizes:
-- G0 / G1 linear rapid and feed moves.
-- G2 / G3 XY-plane arcs (G17), using I/J or R forms.
-- G20 / G21 units; G90 / G91 distance mode.
-- G90.1 / G91.1 arc-center distance modes.
-- Common comments, line numbers, checksums and common modal metadata.
+## Supported modal semantics
+- Units: G20/G21; absolute/incremental endpoint modes: G90/G91.
+- Arc-center modes: G90.1/G91.1.
+- Planes: G17 XY, G18 XZ, G19 YZ.
+- Motion: G0/G1/G2/G3 with plane-correct I/J, I/K, J/K or R arcs.
+- Work systems: G54–G59. G54 defaults to zero when no explicit table is supplied; G55–G59 require explicit offsets in `UnifiedGCodeOptions.WorkOffsets`.
+- Local and temporary offsets: G52, G92 and G92.1.
+- Tool length: G43 Hn / G49 using explicit `ToolLengthOffsets` data.
+- Cutter compensation: G40/G41/G42 with explicit D register diameter data; current implementation is limited to linear G17 segments and emits a lead-in segment. Complex corner joins, lead-out planning and other planes are not certified.
+- Drilling: G80, G81, G82 and G83 in G17, with R/Z/F, P dwell, Q peck, and G98/G99 return behavior. G82 dwell duration is retained as a warning/metadata and is not included in time estimates. G83 is capped at 100,000 peck segments.
+- Common M3/M4/M5, M2/M30 and manual M6/T metadata. No physical I/O occurs.
 
-## Unsupported or limited semantics
-The parser is not a universal interpreter for every CAM dialect. Current documented limitations include:
-- Non-zero A-axis moves are rejected; rotary toolpath execution is not supported.
-- G18/G19 arcs, canned cycles, macros, probing, machine-coordinate moves and cutter compensation are rejected.
-- G54–G59 and G43/G49 may be recognized as metadata with warnings, but work offsets and tool-length compensation are not applied by the external preview parser.
-- M6/T are manual tool metadata only, not automatic tool changes.
-- Proprietary commands and unsupported modal combinations must be treated as unsupported, not assumed safe.
+## Coordinate contract
+- The interpreter maintains programmed coordinates and transformed machine-space coordinates separately.
+- Work offset, local G52, temporary G92 and tool-length values are applied in a deterministic transform before preview moves are emitted.
+- The UI preview consumes the transformed move positions; DRO/playback frames therefore follow the transformed preview coordinates.
+- Work offset and tool tables must be explicitly supplied for non-default records. Missing data is a parser error, not a guessed zero.
+- G92.2/G92.3, G53, macros, subprograms, probing, automatic tool changing, continuous rotary kinematics and machine execution remain unsupported.
 
-## What preview does not do
-- It does not execute G-code or send commands to a controller.
-- It does not establish actual machine position, homing, work offsets, tool length, stock setup, travel limits, collision clearance or spindle state.
-- A visually plausible path is not proof that the source program is safe.
-- Playback is a software visualization only.
-
-## Before any future machine use
-Do not use this release to run a CNC machine. A future hardware-enabled release would require a separately approved controller integration, verified post-processor/dialect, exact machine setup, independent safety chain, and staged commissioning.
+## Important limits
+- Cutter compensation is currently restricted to simple linear G17 segments. It is not a full industrial contour-compensation planner and does not resolve complex corners, self-intersections or all lead-out conditions. Treat such files as unsupported for machine use.
+- G82 dwell is not time-simulated.
+- The interpreter is not a complete Mach3 dialect implementation. Controller-specific macros, plugins and vendor extensions are not implemented.
+- Preview does not validate machine travel, fixture/holder collision, actual homing, electrical safety or controller compatibility.
+- The interpreter is pure offline software. No serial, USB, LPT, motor pulses, spindle, coolant or physical E-STOP outputs are enabled.

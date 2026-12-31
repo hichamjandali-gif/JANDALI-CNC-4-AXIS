@@ -58,6 +58,16 @@ jobs:
             Get-Content $file -Raw | ConvertFrom-Json | Out-Null
             Write-Host "Valid JSON: $file"
           }
+          $settings = Get-Content "Application/Settings/Settings.json" -Raw | ConvertFrom-Json
+          if ($settings.machineSetup.axisMode -notin @("ThreeAxis", "FourAxis")) { throw "Invalid machineSetup.axisMode" }
+          foreach ($code in 54..59) {
+            $offset = $settings.machineSetup.workOffsets.$code
+            if ($null -eq $offset -or $null -eq $offset.x -or $null -eq $offset.y -or $null -eq $offset.z) {
+              throw "Missing G$code work offset X/Y/Z values"
+            }
+          }
+          if ($null -eq $settings.machineSetup.toolTable) { throw "Missing toolTable" }
+          Write-Host "Valid machine setup: axis mode, G54-G59 offsets, and tool table."
       - name: Upload Windows x64 CI artifact
         uses: actions/upload-artifact@v4
         with:
