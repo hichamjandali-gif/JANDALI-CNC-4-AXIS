@@ -11,7 +11,7 @@ public static class MachineSetupInterpreterOptionsFactory
         ArgumentNullException.ThrowIfNull(setup);
         return new UnifiedGCodeOptions
         {
-            WorkOffsets = setup.WorkOffsets.ToDictionary(
+            WorkOffsets = setup.WorkOffsets.Where(item => item.Value.Enabled).ToDictionary(
                 item => int.Parse(item.Key, CultureInfo.InvariantCulture),
                 item => new GCodeOffset(item.Value.X, item.Value.Y, item.Value.Z)),
             ToolLengthOffsets = setup.ToolTable.ToDictionary(
