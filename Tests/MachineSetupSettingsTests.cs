@@ -71,7 +71,7 @@ public sealed class MachineSetupSettingsTests
         var setup = new MachineSetupSettings();
         setup.WorkOffsets["55"].Enabled = false;
         var options = MachineSetupInterpreterOptionsFactory.Create(setup);
-        var result = UnifiedGCodeInterpreter.Interpret("G55 G0 X1\\nM30", options: options);
+        var result = UnifiedGCodeInterpreter.Interpret("G55 G0 X1\nM30", options: options);
         Assert.False(result.IsValid);
         Assert.Contains(result.Program.Errors, error => error.Code == "WORK_OFFSET_MISSING");
     }
