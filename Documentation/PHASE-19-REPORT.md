@@ -1,6 +1,6 @@
 # Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** Core implementation and operator setup UI delivered on the independent Phase 19 branch; final exact-head Windows CI and user desktop acceptance remain pending.  
+**Status:** Unified interpreter, persisted WCS/tool setup dialog, and 3-axis/4-axis UI mode are implemented on the independent Phase 19 branch. Final exact-head Windows CI and user desktop acceptance remain pending.  
 **Base:** Gate 0 reconciliation checkpoint on `docs/mach3-architecture-gap-review`.  
 **Branch:** `phase-19-unified-gcode-interpreter`.  
 **Safety:** Pure offline interpretation and visualization only. No controller transport, step pulses, spindle/coolant outputs or physical movement.
@@ -51,12 +51,15 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 
 ## Remaining Phase 19 work / limitations
 
-1. Confirm the latest exact branch head passes Windows Release build, full test suite, publish and JSON validation with zero warnings/errors.
-2. Add/verify an operator-facing, persisted work-offset and H/D tool-register configuration path. The current MainWindow external import uses default G54 zero; non-default WCS and tool compensation data are supported by the Core API but are not yet exposed as an editable UI setup screen.
+1. Run Windows CI against the new UI/settings implementation and verify the exact final branch head, all tests, publish and JSON validation.
+2. Perform manual Windows desktop acceptance of the setup dialog, persistence after restart, and 3-axis/4-axis visibility at the user's laptop resolution and DPI.
 3. Review G41/G42 geometry and G40 lead-out against more complex contours. Current implementation is deliberately limited to simple G17 linear segments and is not equivalent to a full industrial cutter-compensation planner.
 4. Add more regression cases for offset precedence, G92 partial-axis updates, G98/G99 repeated cycles, invalid R/Z ordering and feed-mode errors.
-5. Update Arabic/English operator guidance and create a review PR targeting the Gate 0 documentation branch.
-6. Obtain user review and manual Windows desktop acceptance. CI does not prove interactive desktop behavior.
+5. Update Arabic/English operator guidance and close Phase 19 only after user review. CI does not prove interactive desktop behavior.
+
+## Verification checkpoint before operator UI additions
+
+Windows CI Run #52947010437 (Run #26), source SHA `db45588209d7c08f3340054ae1171d158045dc36`, completed successfully: 260 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors; self-contained win-x64 publish and JSON validation succeeded. This run validates the interpreter-core checkpoint only, not the subsequent setup UI and axis-mode additions. A new exact-head CI run is required.
 
 ## Explicit non-goals
 
