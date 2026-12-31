@@ -1252,6 +1252,8 @@ public partial class MainWindow : Window
         });
         if (result == ProgramExecutionCommandResult.RejectedInvalidState)
         {
+            SingleBlockCheckBox.IsChecked = _programExecution.Snapshot.SingleBlock;
+            OptionalStopCheckBox.IsChecked = _programExecution.Snapshot.OptionalStopEnabled;
             SetStatus(_arabic ? "لا يمكن تغيير خيارات التنفيذ أثناء التشغيل." :
                 "Execution options cannot change while the program is running.");
             return;
@@ -1282,7 +1284,12 @@ public partial class MainWindow : Window
     private void SimReset_Click(object sender, RoutedEventArgs e)
     {
         _simulationTimer.Stop();
-        if (_externalProgram is not null) _programExecution.Reset();
+        if (_externalProgram is not null)
+        {
+            if (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
+                _programExecution.Stop();
+            _programExecution.Reset();
+        }
         SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetSimulationFrame(0);
     }
