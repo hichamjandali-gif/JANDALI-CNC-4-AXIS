@@ -1,6 +1,6 @@
 # Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** Implementation in progress; automated Windows CI and user acceptance are not yet complete.  
+**Status:** Core implementation and operator setup UI delivered on the independent Phase 19 branch; final exact-head Windows CI and user desktop acceptance remain pending.  
 **Base:** Gate 0 reconciliation checkpoint on `docs/mach3-architecture-gap-review`.  
 **Branch:** `phase-19-unified-gcode-interpreter`.  
 **Safety:** Pure offline interpretation and visualization only. No controller transport, step pulses, spindle/coolant outputs or physical movement.
@@ -40,6 +40,14 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 - A first CI run exposed a missing shared result contract after parser extraction; that was corrected.
 - A subsequent CI run exposed a definite-assignment issue in the arc branch; that was corrected.
 - A later run exposed two test expectation mismatches (G83 segment count and wording of the M6 diagnostic); both tests were corrected. The latest exact-head CI run is still required before reporting a pass.
+
+## Operator setup and axis-mode integration
+
+- Added a bilingual Work Offsets / Tool Table dialog. G54–G59 each expose X/Y/Z values in millimetres; tool rows expose H length and D diameter in millimetres.
+- Settings are stored in the per-user `%LOCALAPPDATA%/JandaliCnc4Axis/Settings.json` file through the existing atomic settings store and backup mechanism. The bundled defaults remain untouched.
+- External G-code import now builds `UnifiedGCodeOptions` from the saved WCS and tool tables, so G54–G59 and G43/G41/G42 registers are passed directly into the unified interpreter before preview/simulation frames are created. Settings changed after a file is already loaded apply on the next import.
+- Added a persistent 3-axis / 4-axis UI mode. 3-axis hides A DRO and A jog controls; 4-axis restores them. It changes only the simulation UI/active axis list, not board profiles or hardware state.
+- Added validation for finite WCS values, unique tool numbers, and non-negative finite H/D registers, plus unit tests for JSON round-trip and axis selection.
 
 ## Remaining Phase 19 work / limitations
 
