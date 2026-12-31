@@ -22,7 +22,7 @@ public sealed class MachineSetupSettingsTests
                 MachineSetup = new MachineSetupSettings
                 {
                     AxisMode = MachineAxisMode.FourAxis,
-                    WorkOffsets = Enumerable.Range(54, 6).ToDictionary(x => x.ToString(), x => new WorkOffsetSettings { X = x, Y = x + 1, Z = x + 2 }),
+                    WorkOffsets = Enumerable.Range(54, 6).ToDictionary(x => x.ToString(), x => new WorkOffsetSettings { Enabled = true, X = x, Y = x + 1, Z = x + 2 }),
                     ToolTable = new Dictionary<string, ToolRegisterSettings> { ["3"] = new() { H = 42.5, D = 8 } }
                 }
             };
@@ -30,7 +30,8 @@ public sealed class MachineSetupSettingsTests
             Assert.True(saved.IsSuccess, string.Join("|", saved.Errors));
             var loaded = SettingsLoader.LoadFromFile(path);
             Assert.True(loaded.IsSuccess, string.Join("|", loaded.Errors));
-            Assert.Equal(54, loaded.Settings!.MachineSetup.WorkOffsets["54"].X);
+            Assert.True(loaded.Settings!.MachineSetup.WorkOffsets["54"].Enabled);
+            Assert.Equal(54, loaded.Settings.MachineSetup.WorkOffsets["54"].X);
             Assert.Equal(42.5, loaded.Settings.MachineSetup.ToolTable["3"].H);
             Assert.Equal(8, loaded.Settings.MachineSetup.ToolTable["3"].D);
         }
@@ -53,7 +54,7 @@ public sealed class MachineSetupSettingsTests
     public void SavedMachineSetupIsPassedToUnifiedInterpreterForOffsetsAndHAndDRegisters()
     {
         var setup = new MachineSetupSettings();
-        setup.WorkOffsets["54"] = new WorkOffsetSettings { X = 100, Y = 20, Z = 5 };
+        setup.WorkOffsets["54"] = new WorkOffsetSettings { Enabled = true, X = 100, Y = 20, Z = 5 };
         setup.ToolTable["2"] = new ToolRegisterSettings { H = 12.5, D = 8 };
         var options = MachineSetupInterpreterOptionsFactory.Create(setup);
         var result = UnifiedGCodeInterpreter.Interpret(
@@ -62,6 +63,17 @@ public sealed class MachineSetupSettingsTests
         Assert.Equal(101, result.Program.Moves[0].End.X, 3);
         Assert.Equal(20.5, result.Program.Moves[0].End.Z, 3);
         Assert.Equal(26, result.Program.Moves[^1].End.Y, 3);
+    }
+
+    [Fact]
+    public void DisabledWorkOffsetIsNotSilentlyAppliedAsZero()
+    {
+        var setup = new MachineSetupSettings();
+        setup.WorkOffsets["55"].Enabled = false;
+        var options = MachineSetupInterpreterOptionsFactory.Create(setup);
+        var result = UnifiedGCodeInterpreter.Interpret("G55 G0 X1\\nM30", options: options);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Program.Errors, error => error.Code == "WORK_OFFSET_MISSING");
     }
 
     [Fact]
