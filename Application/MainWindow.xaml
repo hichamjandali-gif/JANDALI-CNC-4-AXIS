@@ -92,6 +92,8 @@
        <Button x:Name="SimPauseButton" Content="PAUSE" Click="SimPause_Click" MinWidth="78"/>
        <Button x:Name="SimStopButton" Content="STOP" Click="SimStop_Click" MinWidth="72"/>
        <Button x:Name="SimResetButton" Content="RESET" Click="SimReset_Click" MinWidth="72"/>
+       <CheckBox x:Name="SingleBlockCheckBox" Content="SINGLE BLOCK" Foreground="#E2E8F0" VerticalAlignment="Center" Margin="6,0" Click="ExecutionOption_Click"/>
+       <CheckBox x:Name="OptionalStopCheckBox" Content="OPTIONAL STOP M1" Foreground="#E2E8F0" VerticalAlignment="Center" Margin="6,0" Click="ExecutionOption_Click"/>
        <Button x:Name="EStopButton" Content="E-STOP" Style="{StaticResource DangerButton}" Click="EStopButton_Click" MinWidth="100" Padding="8,5"/>
        <Button x:Name="SimBackButton" Content="STEP −" Click="SimBack_Click" MinWidth="72"/>
        <Button x:Name="SimForwardButton" Content="STEP +" Click="SimForward_Click" MinWidth="72"/>
