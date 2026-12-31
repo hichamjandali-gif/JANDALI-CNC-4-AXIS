@@ -395,7 +395,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current stop point:** Phase 19 was formally closed by the user on 2026-12-31 after Windows CI Run #68 passed 265/265 on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`. Phase 20 planning is recorded in `Documentation/PHASE-20-PLAN.md`; no Phase 20 runtime code has been written.
+**Current work:** Phase 19 is formally closed. Phase 20 (`phase-20-program-execution`) is in implementation; first Core execution-engine slice and UI wiring are committed, but full Windows CI and acceptance are pending. See `Documentation/PHASE-20-PLAN.md`. `main` remains unchanged.
 
 Latest public preview checkpoint:
 - Release: `v1.1.0-preview.1`
