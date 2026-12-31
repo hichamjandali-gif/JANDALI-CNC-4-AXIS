@@ -294,12 +294,12 @@ public static class UnifiedGCodeInterpreter
 
     private static bool TryArc(ToolpathPosition start,ToolpathPosition end,Dictionary<char,double>w,double scale,int plane,bool absoluteCenter,bool clockwise,double maxStepDegrees,out List<ToolpathPosition> points)
     {
-        points=new(); char u,v,iu,iv; double su,sv,eu,ev,otherStart,otherEnd;
+        points=new(); char iu,iv; double su,sv,eu,ev,otherStart,otherEnd;
         switch(plane)
         {
-            case 17:u='X';v='Y';iu='I';iv='J';su=start.X;sv=start.Y;eu=end.X;ev=end.Y;otherStart=start.Z;otherEnd=end.Z;break;
-            case 18:u='X';v='Z';iu='I';iv='K';su=start.X;sv=start.Z;eu=end.X;ev=end.Z;otherStart=start.Y;otherEnd=end.Y;break;
-            case 19:u='Y';v='Z';iu='J';iv='K';su=start.Y;sv=start.Z;eu=end.Y;ev=end.Z;otherStart=start.X;otherEnd=end.X;break;
+            case 17:iu='I';iv='J';su=start.X;sv=start.Y;eu=end.X;ev=end.Y;otherStart=start.Z;otherEnd=end.Z;break;
+            case 18:iu='I';iv='K';su=start.X;sv=start.Z;eu=end.X;ev=end.Z;otherStart=start.Y;otherEnd=end.Y;break;
+            case 19:iu='J';iv='K';su=start.Y;sv=start.Z;eu=end.Y;ev=end.Z;otherStart=start.X;otherEnd=end.X;break;
             default:return false;
         }
         if(!w.ContainsKey(iu)&&!w.ContainsKey(iv)&&!w.ContainsKey('R'))return false;
