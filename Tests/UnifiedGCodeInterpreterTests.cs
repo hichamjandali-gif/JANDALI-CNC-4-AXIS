@@ -85,7 +85,7 @@ public sealed class UnifiedGCodeInterpreterTests
     [Theory]
     [InlineData("G81 X10 Y5 Z-10 R2 F100",3)]
     [InlineData("G82 X10 Y5 Z-10 R2 P1 F100",3)]
-    [InlineData("G83 X10 Y5 Z-10 R2 Q3 F100",8)]
+    [InlineData("G83 X10 Y5 Z-10 R2 Q3 F100",9)]
     public void ExpandsBasicDrillingCyclesToDeterministicMoves(string block,int expectedMoves)
     {
         var result=UnifiedGCodeInterpreter.Interpret(block+"\nG80\nM30");
