@@ -1223,6 +1223,17 @@ public partial class MainWindow : Window
         }
         var snapshot = _programExecution.Advance();
         SetSimulationFrame(snapshot.NextMoveIndex);
+        if (snapshot.ActiveSourceLine is int activeLine)
+        {
+            var activeSource = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == activeLine);
+            if (activeSource is not null)
+            {
+                _syncingExternalLine = true;
+                ExternalGCodeLines.SelectedItem = activeSource;
+                ExternalGCodeLines.ScrollIntoView(activeSource);
+                _syncingExternalLine = false;
+            }
+        }
         if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
             ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
         {
@@ -1444,6 +1455,7 @@ public partial class MainWindow : Window
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
+        _programExecution.Stop();
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         _machineState = _machineState.SetEmergencyStop(true);
