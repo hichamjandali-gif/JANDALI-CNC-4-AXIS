@@ -35,7 +35,6 @@ public sealed class MachineSetupDialog : Window
         }
         foreach (var item in settings.MachineSetup.ToolTable.OrderBy(x => int.Parse(x.Key, CultureInfo.InvariantCulture)))
             _tools.Add(new ToolRegisterRow { Tool = int.Parse(item.Key, CultureInfo.InvariantCulture), H = item.Value.H, D = item.Value.D });
-        if (_tools.Count == 0) _tools.Add(new ToolRegisterRow { Tool = 1 });
 
         var root = new DockPanel { Margin = new Thickness(14) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
