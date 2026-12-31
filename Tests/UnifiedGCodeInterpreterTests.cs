@@ -110,6 +110,34 @@ public sealed class UnifiedGCodeInterpreterTests
     }
 
     [Fact]
+    public void G40EmitsExplicitLeadOutBeforeReturningToUncompensatedPath()
+    {
+        var options=new UnifiedGCodeOptions{ToolDiameterOffsets=new Dictionary<int,double>{{1,10}}};
+        var result=UnifiedGCodeInterpreter.Interpret("G41 D1\nG1 X10 Y0 F100\nG40\nG1 X20 Y0 F100\nM30",options:options);
+        Assert.True(result.IsValid,string.Join("|",result.Program.Errors.Select(x=>x.Message)));
+        Assert.Contains(result.Program.Moves,x=>x.Kind==ToolpathMoveKind.LeadOut);
+        Assert.Equal(0,result.Program.Moves[^1].End.Y,3);
+    }
+
+    [Fact]
+    public void RejectsInverseTimeAndUnitsPerRevolutionUntilTheirFeedSemanticsAreImplemented()
+    {
+        var result=UnifiedGCodeInterpreter.Interpret("G93 G1 X10 F2\nM30");
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Program.Errors,x=>x.Code=="FEED_MODE_UNSUPPORTED");
+    }
+
+    [Fact]
+    public void G52UpdatesOnlySpecifiedLocalOffsetAxes()
+    {
+        var options=new UnifiedGCodeOptions{WorkOffsets=new Dictionary<int,GCodeOffset>{{54,new(10,20,0)}}};
+        var result=UnifiedGCodeInterpreter.Interpret("G52 X3 Y4\nG52 X5\nG0 X1 Y1\nM30",options:options);
+        Assert.True(result.IsValid,string.Join("|",result.Program.Errors.Select(x=>x.Message)));
+        Assert.Equal(16,result.Program.Moves[0].End.X,3);
+        Assert.Equal(25,result.Program.Moves[0].End.Y,3);
+    }
+
+    [Fact]
     public void RejectsConflictingModalWordsAndInvalidArcGeometry()
     {
         var conflict=UnifiedGCodeInterpreter.Interpret("G17 G18 G0 X1\nM30");
