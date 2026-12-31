@@ -1067,8 +1067,8 @@ public partial class MainWindow : Window
             _toolPositionVisual.Transform = new TranslateTransform3D(start.X, start.Y, start.Z);
         }
         Viewport3DNoteText.Text = _arabic
-            ? $"مسار ملف خارجي: {program.Moves.Count} مقطعاً. الأزرق سريع، والبرتقالي تغذية؛ الصندوق المحيط تقديري وليس خامة مقاسة. لا توجد إزاحات أو حدود آلة متحققة."
-            : $"External path: {program.Moves.Count} segments. Blue = rapid, orange = feed; the bounding block is illustrative, not measured stock. Offsets and machine limits are not verified.";
+            ? $"مسار ملف خارجي: {program.Moves.Count} مقطعاً. الأزرق سريع، والبرتقالي تغذية؛ الإزاحات المفعّلة مطبقة، وحدود الآلة غير متحققة."
+            : $"External path: {program.Moves.Count} segments. Blue = rapid, orange = feed; enabled WCS/tool registers are applied. Machine limits are not verified and the bounding block is illustrative.";
     }
 
     private void ExternalGCodeLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
