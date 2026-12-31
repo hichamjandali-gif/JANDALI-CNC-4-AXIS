@@ -90,7 +90,7 @@ public static class UnifiedGCodeInterpreter
                 if (letter is 'N' or 'O') continue;
                 if (letter == 'G') { gs.Add(value); continue; }
                 if (letter == 'M') { if (Math.Abs(value - Math.Round(value)) > Epsilon) AddError(line, "M_FORMAT", "M codes must be integers."); else ms.Add((int)value); continue; }
-                if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'K' or 'R' or 'F' or 'S' or 'P' or 'Q' or 'D' or 'H' or 'T')
+                if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'K' or 'R' or 'F' or 'S' or 'P' or 'Q' or 'D' or 'H' or 'T' or 'A')
                 { if (!words.TryAdd(letter, value)) AddError(line, "DUPLICATE_WORD", $"Duplicate {letter} word."); continue; }
                 AddError(line, "UNSUPPORTED_WORD", $"Word {letter} is unsupported.");
             }
@@ -208,7 +208,7 @@ public static class UnifiedGCodeInterpreter
             {
                 if(motion is 2 or 3)
                 {
-                    if(!TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,out var arcPoints))
+                    if(!TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out var arcPoints))
                         AddError(line,"ARC_INVALID",$"G{motion} arc is invalid in G{plane}; center/radius consistency failed.");
                     else
                     {
@@ -236,7 +236,7 @@ public static class UnifiedGCodeInterpreter
                         }
                     }
                     if(!errors.Any(e=>e.LineNumber==line))
-                    { moveIndex=moves.Count; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
+                    { moveIndex=moves.Count; machine=startMachine; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
                 }
             }
             snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial));
@@ -260,22 +260,26 @@ public static class UnifiedGCodeInterpreter
         var program=new ExternalGCodeProgram(sourceName,lines,moves,errors,warnings.ToArray(),inches);
         return new(program,snapshots,machine,finalWork);
 
-        GCodeOffset GetWork()=>options.WorkOffsets.TryGetValue(workSystem,out var value)?value:
-            (workSystem==54?new GCodeOffset():ThrowMissingOffset());
-        GCodeOffset ThrowMissingOffset(){throw new InvalidOperationException($"Work offset G{workSystem} has not been explicitly supplied.");}
+        GCodeOffset GetWork()
+        {
+            if(options.WorkOffsets.TryGetValue(workSystem,out var value)) return value;
+            if(workSystem==54) return new GCodeOffset();
+            AddError(sourceLines.Length,"WORK_OFFSET_MISSING",$"G{workSystem} was selected but no explicit offset was supplied.");
+            return new GCodeOffset();
+        }
         GCodeOffset OffsetFromWords(Dictionary<char,double> w,bool useInches)=>new(
             w.GetValueOrDefault('X')*(useInches?25.4:1),w.GetValueOrDefault('Y')*(useInches?25.4:1),w.GetValueOrDefault('Z')*(useInches?25.4:1));
         GCodeOffset ComputeG92(Dictionary<char,double>w,ToolpathPosition prog,ToolpathPosition mach,GCodeOffset work,GCodeOffset loc,double length,bool useInches)
         {
             var scale92=useInches?25.4:1;
-            return new(w.ContainsKey('X')?mach.X-work.X-loc.X-w['X']*scale92:0,
-                w.ContainsKey('Y')?mach.Y-work.Y-loc.Y-w['Y']*scale92:0,
-                w.ContainsKey('Z')?mach.Z-work.Z-loc.Z-w['Z']*scale92-length:0);
+            return new(w.ContainsKey('X')?mach.X-work.X-loc.X-w['X']*scale92:g92.X,
+                w.ContainsKey('Y')?mach.Y-work.Y-loc.Y-w['Y']*scale92:g92.Y,
+                w.ContainsKey('Z')?mach.Z-work.Z-loc.Z-w['Z']*scale92-length:g92.Z);
         }
         void AddError(int n,string c,string m)=>errors.Add(new(n,c,m));
     }
 
-    private static bool TryArc(ToolpathPosition start,ToolpathPosition end,Dictionary<char,double>w,double scale,int plane,bool absoluteCenter,bool clockwise,out List<ToolpathPosition> points)
+    private static bool TryArc(ToolpathPosition start,ToolpathPosition end,Dictionary<char,double>w,double scale,int plane,bool absoluteCenter,bool clockwise,double maxStepDegrees,out List<ToolpathPosition> points)
     {
         points=new(); char u,v,iu,iv; double su,sv,eu,ev,otherStart,otherEnd;
         switch(plane)
@@ -301,7 +305,7 @@ public static class UnifiedGCodeInterpreter
         else {var a=w.GetValueOrDefault(iu)*scale;var b=w.GetValueOrDefault(iv)*scale;cu=absoluteCenter?a:su+a;cv=absoluteCenter?b:sv+b;}
         var r0=Math.Sqrt(Math.Pow(su-cu,2)+Math.Pow(sv-cv,2));var r1=Math.Sqrt(Math.Pow(eu-cu,2)+Math.Pow(ev-cv,2));
         if(r0<=Epsilon||Math.Abs(r0-r1)>Math.Max(0.02,r0*0.002))return false;
-        var sweep=Sweep(su,sv,eu,ev,cu,cv,clockwise);var count=Math.Clamp((int)Math.Ceiling(Math.Abs(sweep)*180/Math.PI/5),1,20000);
+        var sweep=Sweep(su,sv,eu,ev,cu,cv,clockwise);var count=Math.Clamp((int)Math.Ceiling(Math.Abs(sweep)*180/Math.PI/maxStepDegrees),1,20000);
         var angle0=Math.Atan2(sv-cv,su-cu);
         for(var i=1;i<=count;i++)
         {
