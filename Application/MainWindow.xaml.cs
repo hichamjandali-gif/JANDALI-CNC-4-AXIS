@@ -858,6 +858,7 @@ public partial class MainWindow : Window
                 : new AxisState(axis, minimum: _settings.Simulation.SoftLimitsMm.Minimum, maximum: _settings.Simulation.SoftLimitsMm.Maximum));
         _machineState = new MachineState(states, isSimulation: true, isEmergencyStopActive: _machineState.IsEmergencyStopActive);
         ApplyAxisModeUi();
+        UpdateSimulationReadout();
         SaveSettingsButton_Click(SaveSettingsButton, new RoutedEventArgs());
         SetStatus(_arabic
             ? (next == MachineAxisMode.ThreeAxis ? "وضع 3 محاور X/Y/Z — تم إخفاء المحور A." : "وضع 4 محاور X/Y/Z/A — تمت استعادة المحور A.")
@@ -1551,9 +1552,12 @@ public partial class MainWindow : Window
             ? $"خطوة المحاور الخطية ({(linearUnit == "inch" ? "إنش" : "مم")})"
             : $"Linear jog step ({linearUnit})";
         RotaryJogStepLabel.Text = _arabic ? "خطوة المحور A (درجات)" : "A-axis jog step (degrees)";
+        var rotaryText = MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode)
+            ? (_arabic ? $" | A: {RotaryJogStep:F3}°" : $" | A: {RotaryJogStep:F3}°")
+            : string.Empty;
         SimulationReadout.Text = _arabic
-            ? $"خطي: {JogStep:F3} {(linearUnit == "inch" ? "إنش" : "مم")} | A: {RotaryJogStep:F3}° | محاكاة فقط"
-            : $"Linear: {JogStep:F3} {linearUnit} | A: {RotaryJogStep:F3}° | simulation only";
+            ? $"خطي: {JogStep:F3} {(linearUnit == "inch" ? "إنش" : "مم")}{rotaryText} | محاكاة فقط"
+            : $"Linear: {JogStep:F3} {linearUnit}{rotaryText} | simulation only";
     }
 
     private void SetStatus(string message) => StatusText.Text = message;
