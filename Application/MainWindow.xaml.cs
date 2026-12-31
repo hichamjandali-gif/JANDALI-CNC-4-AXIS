@@ -987,13 +987,13 @@ public partial class MainWindow : Window
             _simulationFrameIndex = 0;
             SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
             SimProgressSlider.Value = 0;
-            SimProgressSlider.IsEnabled = frames.Count > 1;
+            SimProgressSlider.IsEnabled = false;
             SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimPauseButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimStopButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimResetButton.IsEnabled = SimProgressSlider.IsEnabled;
             SimBackButton.IsEnabled = false;
-            SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled;
+            SimForwardButton.IsEnabled = false;
             SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
             var warningSummary = parsed.Warnings.Count == 0 ? "None" :
                 string.Join(" | ", parsed.Warnings.Take(4));
@@ -1366,8 +1366,8 @@ public partial class MainWindow : Window
         }
         else
             SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
-        SimBackButton.IsEnabled = _simulationFrameIndex > 0;
-        SimForwardButton.IsEnabled = _simulationFrameIndex < simulation.Frames.Count - 1;
+        SimBackButton.IsEnabled = _externalProgram is null && _simulationFrameIndex > 0;
+        SimForwardButton.IsEnabled = _externalProgram is null && _simulationFrameIndex < simulation.Frames.Count - 1;
         if (_simulationFrameIndex >= simulation.Frames.Count - 1)
         {
             _simulationTimer.Stop();
