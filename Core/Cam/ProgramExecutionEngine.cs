@@ -156,12 +156,43 @@ public sealed class ProgramExecutionEngine
 
         if (_nextMove >= _program.Moves.Count)
         {
+            var trailingBlock = _program.Lines.FirstOrDefault(line =>
+                line.IsExecutableBlock && line.LineNumber > _lastProcessedSourceLine &&
+                (_options.SingleBlock || line.ProgramStopCode == 0 ||
+                 (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)));
+            if (trailingBlock is not null)
+            {
+                _lastProcessedSourceLine = trailingBlock.LineNumber;
+                _activeLine = trailingBlock.LineNumber;
+                _completedLines.Add(trailingBlock.LineNumber);
+                _state = ProgramExecutionState.Held;
+                _message = trailingBlock.ProgramStopCode == 0 ? "M0 program stop reached." :
+                    trailingBlock.ProgramStopCode == 1 ? "M1 optional stop reached." :
+                    "Single Block completed one non-motion source block.";
+                return Snapshot;
+            }
             _state = ProgramExecutionState.Completed;
             _activeLine = null;
             return Snapshot;
         }
 
         var nextMove = _program.Moves[_nextMove];
+        var pendingSourceBlock = _options.SingleBlock
+            ? _program.Lines.FirstOrDefault(line => line.IsExecutableBlock &&
+                line.MoveIndex is null && line.LineNumber > _lastProcessedSourceLine &&
+                line.LineNumber < nextMove.SourceLine &&
+                (line.ProgramStopCode is null || line.ProgramStopCode == 0 ||
+                 (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)))
+            : null;
+        if (pendingSourceBlock is not null)
+        {
+            _lastProcessedSourceLine = pendingSourceBlock.LineNumber;
+            _activeLine = pendingSourceBlock.LineNumber;
+            _completedLines.Add(pendingSourceBlock.LineNumber);
+            _state = ProgramExecutionState.Held;
+            _message = "Single Block completed one non-motion source block.";
+            return Snapshot;
+        }
         var stopLine = _program.Lines.FirstOrDefault(line =>
             line.ProgramStopCode.HasValue &&
             line.LineNumber > _lastProcessedSourceLine &&
