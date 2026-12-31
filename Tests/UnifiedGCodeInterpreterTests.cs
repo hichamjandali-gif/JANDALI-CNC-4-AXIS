@@ -13,7 +13,7 @@ public sealed class UnifiedGCodeInterpreterTests
         Assert.Equal(25.4,result.Program.Moves[0].End.X,3);
         Assert.Equal(50.8,result.Program.Moves[1].End.X,3);
         Assert.Equal(254,result.Program.Moves[1].FeedRate,3);
-        Assert.True(result.ModalStates.Any(x=>x.Inches&& !x.Absolute));
+        Assert.Contains(result.ModalStates,x=>x.Inches&& !x.Absolute);
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public sealed class UnifiedGCodeInterpreterTests
     {
         var result=UnifiedGCodeInterpreter.Interpret("G0 X10\nG92 X0\nG1 X5 F100\nM30");
         Assert.True(result.IsValid,string.Join("|",result.Program.Errors.Select(x=>x.Message)));
-        Assert.Single(result.Program.Moves.Where(x=>x.Kind==ToolpathMoveKind.Cutting));
+        Assert.Single(result.Program.Moves,x=>x.Kind==ToolpathMoveKind.Cutting);
         Assert.Equal(15,result.Program.Moves[^1].End.X,3);
     }
 
