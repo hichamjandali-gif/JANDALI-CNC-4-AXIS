@@ -87,7 +87,6 @@ public sealed class ProgramExecutionEngine
             return ProgramExecutionCommandResult.AlreadyInRequestedState;
         if (_state != ProgramExecutionState.Idle)
             return ProgramExecutionCommandResult.RejectedInvalidState;
-        if (_activeLine.HasValue) _completedLines.Add(_activeLine.Value);
         _state = ProgramExecutionState.Running;
         _message = null;
         return ProgramExecutionCommandResult.Accepted;
@@ -108,6 +107,7 @@ public sealed class ProgramExecutionEngine
     {
         if (_state != ProgramExecutionState.Held)
             return ProgramExecutionCommandResult.RejectedInvalidState;
+        if (_activeLine.HasValue) _completedLines.Add(_activeLine.Value);
         _state = ProgramExecutionState.Running;
         _message = null;
         return ProgramExecutionCommandResult.Accepted;
