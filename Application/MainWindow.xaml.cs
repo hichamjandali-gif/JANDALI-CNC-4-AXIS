@@ -100,6 +100,7 @@ public partial class MainWindow : Window
         EmbeddedCamSetup.BindProject(_camWorkingCopy, _arabic);
         EmbeddedGCodePreview.SetLanguage(_arabic);
         EmbeddedGCodePreview.Clear();
+        ApplyAxisModeUi();
         UpdateDro();
 
         if (!_settingsLoaded)
@@ -829,6 +830,72 @@ public partial class MainWindow : Window
             : $"Spindle override: {SpindleOverrideSlider.Value:0}%";
     }
 
+
+    private UnifiedGCodeOptions CreateInterpreterOptions()
+    {
+        var setup = _settings.MachineSetup;
+        return new UnifiedGCodeOptions
+        {
+            WorkOffsets = setup.WorkOffsets.ToDictionary(
+                item => int.Parse(item.Key, CultureInfo.InvariantCulture),
+                item => new GCodeOffset(item.Value.X, item.Value.Y, item.Value.Z)),
+            ToolLengthOffsets = setup.ToolTable.ToDictionary(
+                item => int.Parse(item.Key, CultureInfo.InvariantCulture), item => item.Value.H),
+            ToolDiameterOffsets = setup.ToolTable.ToDictionary(
+                item => int.Parse(item.Key, CultureInfo.InvariantCulture), item => item.Value.D)
+        };
+    }
+
+    private void MachineSetup_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new MachineSetupDialog(_settings, _arabic) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        SaveSettingsButton_Click(SaveSettingsButton, new RoutedEventArgs());
+        SetStatus(_arabic
+            ? "تم حفظ إزاحات العمل وجدول الأدوات. ستُطبّق على ملفات G-code المستوردة لاحقاً."
+            : "Work offsets and tool registers saved. They will be applied to subsequently imported G-code.");
+    }
+
+    private void AxisModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var next = MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode)
+            ? MachineAxisMode.ThreeAxis : MachineAxisMode.FourAxis;
+        _settings.MachineSetup.AxisMode = next;
+        _settings.Machine.ActiveAxes = MachineAxisMode.GetActiveAxes(next).ToList();
+        var axes = _settings.Machine.ActiveAxes.Select(name => Enum.Parse<AxisId>(name, true)).ToHashSet();
+        var states = _machineState.Axes.Values.Where(axis => axes.Contains(axis.Axis)).ToList();
+        foreach (var axis in axes.Where(axis => states.All(state => state.Axis != axis)))
+            states.Add(axis == AxisId.A
+                ? new AxisState(axis, minimum: _settings.Simulation.SoftLimitsDegrees.Minimum, maximum: _settings.Simulation.SoftLimitsDegrees.Maximum)
+                : new AxisState(axis, minimum: _settings.Simulation.SoftLimitsMm.Minimum, maximum: _settings.Simulation.SoftLimitsMm.Maximum));
+        _machineState = new MachineState(states, isSimulation: true, isEmergencyStopActive: _machineState.IsEmergencyStopActive);
+        ApplyAxisModeUi();
+        SaveSettingsButton_Click(SaveSettingsButton, new RoutedEventArgs());
+        SetStatus(_arabic
+            ? (next == MachineAxisMode.ThreeAxis ? "وضع 3 محاور X/Y/Z — تم إخفاء المحور A." : "وضع 4 محاور X/Y/Z/A — تمت استعادة المحور A.")
+            : (next == MachineAxisMode.ThreeAxis ? "3-axis X/Y/Z mode — A axis hidden." : "4-axis X/Y/Z/A mode — A axis restored."));
+    }
+
+    private void ApplyAxisModeUi()
+    {
+        var fourAxis = MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode);
+        var visibility = fourAxis ? Visibility.Visible : Visibility.Collapsed;
+        AxisADroPanel.Visibility = visibility;
+        AxisAJogPanel.Visibility = visibility;
+        APlusJogButton.Visibility = visibility;
+        AMinusJogButton.Visibility = visibility;
+        UpdateAxisModeButtonText();
+    }
+
+    private void UpdateAxisModeButtonText()
+    {
+        if (AxisModeButton is null) return;
+        var fourAxis = MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode);
+        AxisModeButton.Content = _arabic
+            ? (fourAxis ? "وضع 4 محاور" : "وضع 3 محاور")
+            : (fourAxis ? "4-axis mode" : "3-axis mode");
+    }
+
     private void LoadExternalGCode_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
@@ -850,7 +917,7 @@ public partial class MainWindow : Window
             }
 
             var source = File.ReadAllText(dialog.FileName);
-            var parsed = ExternalGCodeParser.Parse(source, Path.GetFileName(dialog.FileName));
+            var parsed = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions()).Program;
             if (!parsed.IsValid)
             {
                 var details = string.Join(Environment.NewLine, parsed.Errors.Take(20)
@@ -1359,6 +1426,7 @@ public partial class MainWindow : Window
             ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
             : JogStep;
         _settings.Simulation.JogStepDegrees = RotaryJogStep;
+        _settings.Machine.ActiveAxes = MachineAxisMode.GetActiveAxes(_settings.MachineSetup.AxisMode).ToList();
         if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
             _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
 
@@ -1469,6 +1537,7 @@ public partial class MainWindow : Window
         YValue.Text = ReadAxis(AxisId.Y, linearUnit);
         ZValue.Text = ReadAxis(AxisId.Z, linearUnit);
         AValue.Text = ReadAxis(AxisId.A, "°");
+        ApplyAxisModeUi();
     }
 
     private void UpdateDroFromPosition(ToolpathPosition position)
@@ -1478,6 +1547,7 @@ public partial class MainWindow : Window
         YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
+        ApplyAxisModeUi();
     }
 
     private string ReadAxis(AxisId axis, string suffix) =>
@@ -1504,6 +1574,8 @@ public partial class MainWindow : Window
     {
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
+        MachineSetupButton.Content = _arabic ? "إزاحات العمل / الأدوات" : "Work offsets / tools";
+        UpdateAxisModeButtonText();
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
         ModeLabel.Text = _arabic ? "محاكاة فقط — الحركة العتادية معطلة" : "SIMULATION ONLY — HARDWARE MOTION DISABLED";
