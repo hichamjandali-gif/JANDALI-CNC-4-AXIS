@@ -127,7 +127,7 @@ public sealed class ExternalGCodeParserTests
         var result = ExternalGCodeParser.Interpret("O1001\nT3 M6\nG43 H3\nS9000 M3\nG1 X10 F300\nM5\nM30", options: new UnifiedGCodeOptions { ToolLengthOffsets = new Dictionary<int, double> { [3] = 15 } }).Program;
 
         Assert.True(result.IsValid);
-        Assert.Contains(result.Warnings, warning => warning.Contains("M6 tool change"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("M6 is operator-managed metadata"));
         Assert.Contains(result.Warnings, warning => warning.Contains("G43"));
     }
 
