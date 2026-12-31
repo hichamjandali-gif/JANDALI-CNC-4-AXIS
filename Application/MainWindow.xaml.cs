@@ -831,20 +831,8 @@ public partial class MainWindow : Window
     }
 
 
-    private UnifiedGCodeOptions CreateInterpreterOptions()
-    {
-        var setup = _settings.MachineSetup;
-        return new UnifiedGCodeOptions
-        {
-            WorkOffsets = setup.WorkOffsets.ToDictionary(
-                item => int.Parse(item.Key, CultureInfo.InvariantCulture),
-                item => new GCodeOffset(item.Value.X, item.Value.Y, item.Value.Z)),
-            ToolLengthOffsets = setup.ToolTable.ToDictionary(
-                item => int.Parse(item.Key, CultureInfo.InvariantCulture), item => item.Value.H),
-            ToolDiameterOffsets = setup.ToolTable.ToDictionary(
-                item => int.Parse(item.Key, CultureInfo.InvariantCulture), item => item.Value.D)
-        };
-    }
+    private UnifiedGCodeOptions CreateInterpreterOptions() =>
+        MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup);
 
     private void MachineSetup_Click(object sender, RoutedEventArgs e)
     {
