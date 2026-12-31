@@ -191,4 +191,21 @@ public sealed class ProgramExecutionEngineTests
         Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
     }
 
+
+    [Fact]
+    public void CompletedSourceLinesIncludesModalAndMotionBlocks()
+    {
+        var engine = new ProgramExecutionEngine();
+        engine.Load(Program("G21\nG90\nG0 X0\nG1 X10 F100\nM30"));
+        engine.CycleStart();
+        engine.Advance();
+        Assert.Contains(1, engine.CompletedSourceLines);
+        Assert.Contains(2, engine.CompletedSourceLines);
+        Assert.Contains(3, engine.CompletedSourceLines);
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
+        Assert.Contains(4, engine.CompletedSourceLines);
+        Assert.Contains(5, engine.CompletedSourceLines);
+    }
+
 }
