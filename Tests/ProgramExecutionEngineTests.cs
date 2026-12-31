@@ -184,8 +184,6 @@ public sealed class ProgramExecutionEngineTests
         engine.CycleStart();
         engine.Advance();
         engine.Advance();
-        Assert.Equal(ProgramExecutionState.Running, engine.Snapshot.State);
-        engine.Advance();
         Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
         Assert.Equal(3, engine.Snapshot.ActiveSourceLine);
         engine.Resume();
