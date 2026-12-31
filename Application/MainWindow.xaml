@@ -17,11 +17,11 @@
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="BoardLabel" Text="BOARD PROFILE" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
      <ComboBox x:Name="BoardCombo" Width="210" Height="34" SelectionChanged="BoardCombo_SelectionChanged"/>
      <Button x:Name="SelectBoardButton" Content="Select Controller Board" Click="SelectControllerBoard_Click" Style="{StaticResource PrimaryButton}" MinWidth="170" Padding="8,6"/>
-     <Button x:Name="MachineSetupButton" Content="Work offsets / tools" Click="MachineSetup_Click" MinWidth="140" Padding="7,6" Margin="4,0"/>
-     <Button x:Name="AxisModeButton" Content="4-axis mode" Click="AxisModeButton_Click" MinWidth="110" Padding="7,6" Margin="4,0"/>
      <TextBlock x:Name="BoardStatus" Text="Profile loaded — simulation only" Foreground="{StaticResource EmeraldBrush}" VerticalAlignment="Center" Margin="8,0"/></StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
+     <Button x:Name="MachineSetupButton" Content="Work offsets / tools" Click="MachineSetup_Click" MinWidth="140" Padding="7,6" Margin="4,0"/>
+     <Button x:Name="AxisModeButton" Content="4-axis mode" Click="AxisModeButton_Click" MinWidth="110" Padding="7,6" Margin="4,0"/>
      <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="90"/></StackPanel>
     
    </Grid>
