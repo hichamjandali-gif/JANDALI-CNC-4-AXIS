@@ -211,7 +211,7 @@ public static class UnifiedGCodeInterpreter
             {
                 if(motion is 2 or 3)
                 {
-                    if(!TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out var arcPoints))
+                    if(!errors.Any(e=>e.LineNumber==line) && !TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out var arcPoints))
                         AddError(line,"ARC_INVALID",$"G{motion} arc is invalid in G{plane}; center/radius consistency failed.");
                     else
                     {
