@@ -36,7 +36,7 @@ public sealed record UnifiedGCodeResult(
 /// </summary>
 public static class UnifiedGCodeInterpreter
 {
-    private static readonly Regex Word = new(@"([A-Z])([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))",
+    private static readonly Regex Word = new(@"([A-Z])([+-]?(?:\d+(?:\.\d*)?|\.\d+))",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private const double Epsilon = 1e-8;
 
