@@ -149,6 +149,7 @@ public static class UnifiedGCodeInterpreter
                 else if (Near(g,61)||Near(g,64)) warnings.Add($"G{g:0.###} path-control mode is retained as metadata; exact controller blending is not simulated.");
                 else AddError(line,"UNSUPPORTED_G",$"G{g:0.###} is not supported by this interpreter.");
             }
+            if (words.TryGetValue('A',out var rotary) && Math.Abs(rotary)>Epsilon) AddError(line,"A_AXIS_UNSUPPORTED","Non-zero A-axis motion is not supported by this Phase 19 XYZ interpreter.");
             if (words.TryGetValue('F',out var f))
             { if(f<=0) AddError(line,"INVALID_FEED","F must be positive."); else feed=f*(inches?25.4:1); }
             if (words.TryGetValue('S',out var s))
@@ -212,7 +213,9 @@ public static class UnifiedGCodeInterpreter
             {
                 if(motion is 2 or 3)
                 {
-                    if(!errors.Any(e=>e.LineNumber==line) && !TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out var arcPoints))
+                    if(cutterComp!=40) AddError(line,"COMP_ARC_UNSUPPORTED","G41/G42 compensation on arcs is not supported in this phase. Cancel compensation with G40 before an arc.");
+                    List<ToolpathPosition> arcPoints = new();
+                    if(!errors.Any(e=>e.LineNumber==line) && !TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out arcPoints))
                         AddError(line,"ARC_INVALID",$"G{motion} arc is invalid in G{plane}; center/radius consistency failed.");
                     else if(!errors.Any(e=>e.LineNumber==line))
                     {
