@@ -120,10 +120,11 @@ public static class UnifiedGCodeInterpreter
                 else if (Near(g,91)) absolute=false;
                 else if (Near(g,90.1)) arcAbsolute=true;
                 else if (Near(g,91.1)) arcAbsolute=false;
-                else if (Near(g,93)||Near(g,94)||Near(g,95)) feedMode=(int)g;
+                else if (Near(g,94)) feedMode=94;
+                else if (Near(g,93)||Near(g,95)) AddError(line,"FEED_MODE_UNSUPPORTED",$"G{g:0.###} feed mode is not yet implemented; use G94.");
                 else if (g>=54 && g<=59 && Near(g,Math.Round(g))) workSystem=(int)g;
-                else if (Near(g,52)) { local=OffsetFromWords(words,inches); }
-                else if (Near(g,92)) { g92=ComputeG92(words, programmed, machine, GetWork(), local, toolLengthEnabled?toolLength:0, inches); }
+                else if (Near(g,52)) { var delta=OffsetFromWords(words,inches); local=new(words.ContainsKey('X')?delta.X:local.X,words.ContainsKey('Y')?delta.Y:local.Y,words.ContainsKey('Z')?delta.Z:local.Z); }
+                else if (Near(g,92)) { if(!words.Keys.Any(k=>k is 'X' or 'Y' or 'Z')) AddError(line,"G92_PARAMETERS","G92 requires at least one axis word."); else g92=ComputeG92(words, programmed, machine, GetWork(), local, toolLengthEnabled?toolLength:0, inches); }
                 else if (Near(g,92.1)) g92=new GCodeOffset();
                 else if (Near(g,43))
                 {
@@ -213,7 +214,7 @@ public static class UnifiedGCodeInterpreter
                 {
                     if(!errors.Any(e=>e.LineNumber==line) && !TryArc(startMachine,targetMachine,words,scale,plane,arcAbsolute,motion==2,options.MaximumArcStepDegrees,out var arcPoints))
                         AddError(line,"ARC_INVALID",$"G{motion} arc is invalid in G{plane}; center/radius consistency failed.");
-                    else
+                    else if(!errors.Any(e=>e.LineNumber==line))
                     {
                         moveIndex=moves.Count;
                         foreach(var point in arcPoints) Emit(ToolpathMoveKind.Cutting,point,feed,motion);
