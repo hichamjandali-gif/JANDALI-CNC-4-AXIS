@@ -161,4 +161,36 @@ public sealed class ProgramExecutionEngineTests
         Assert.Equal(2, engine.Snapshot.ActiveSourceLine);
     }
 
+
+    [Fact]
+    public void M1OnMotionBlockPausesAfterThatBlockExecutes()
+    {
+        var engine = new ProgramExecutionEngine();
+        engine.Load(Program("G1 X10 F100 M1\nG1 X20 F100\nM30"),
+            new ProgramExecutionOptions { OptionalStopEnabled = true });
+        engine.CycleStart();
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
+        Assert.Equal(10, engine.Snapshot.Position.X, 3);
+        Assert.Equal(1, engine.Snapshot.ActiveSourceLine);
+    }
+
+    [Fact]
+    public void TrailingM1PausesBeforeProgramCompletion()
+    {
+        var engine = new ProgramExecutionEngine();
+        engine.Load(Program("G0 X0\nG1 X10 F100\nM1\nM30"),
+            new ProgramExecutionOptions { OptionalStopEnabled = true });
+        engine.CycleStart();
+        engine.Advance();
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Running, engine.Snapshot.State);
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
+        Assert.Equal(3, engine.Snapshot.ActiveSourceLine);
+        engine.Resume();
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
+    }
+
 }
