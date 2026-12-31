@@ -27,7 +27,7 @@ public sealed class MotionPlannerTests
         Assert.True(block.DurationSeconds > 0);
         Assert.Equal(100, block.Samples[^1].Position.X, 8);
         Assert.Equal(0, block.Samples[^1].VelocityMmPerSecond, 8);
-        Assert.Equal(1, block.Samples[0].TimeSeconds, 8);
+        Assert.Equal(0, block.Samples[0].TimeSeconds, 8);
     }
 
     [Fact]
