@@ -87,6 +87,7 @@ public sealed class ProgramExecutionEngine
             return ProgramExecutionCommandResult.AlreadyInRequestedState;
         if (_state != ProgramExecutionState.Idle)
             return ProgramExecutionCommandResult.RejectedInvalidState;
+        if (_activeLine.HasValue) _completedLines.Add(_activeLine.Value);
         _state = ProgramExecutionState.Running;
         _message = null;
         return ProgramExecutionCommandResult.Accepted;
@@ -278,6 +279,12 @@ public sealed class ProgramExecutionEngine
                     _state = ProgramExecutionState.Running;
                 else
                 {
+                    foreach (var trailing in _program.Lines.Where(line =>
+                        line.IsExecutableBlock && line.LineNumber > _lastProcessedSourceLine))
+                    {
+                        _completedLines.Add(trailing.LineNumber);
+                        _lastProcessedSourceLine = trailing.LineNumber;
+                    }
                     _activeLine = null;
                     _state = ProgramExecutionState.Completed;
                 }
