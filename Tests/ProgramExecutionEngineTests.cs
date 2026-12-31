@@ -103,4 +103,44 @@ public sealed class ProgramExecutionEngineTests
         Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState,
             engine.SetOptions(new ProgramExecutionOptions { SingleBlock = true }));
     }
+
+    [Fact]
+    public void OptionalStopM1PausesOnlyWhenEnabled()
+    {
+        var program = Program("G0 X0\nM1\nG1 X10 F100\nM30");
+        var disabled = new ProgramExecutionEngine();
+        disabled.Load(program, new ProgramExecutionOptions { OptionalStopEnabled = false });
+        disabled.CycleStart();
+        while (disabled.Snapshot.State == ProgramExecutionState.Running)
+            disabled.Advance();
+        Assert.Equal(ProgramExecutionState.Completed, disabled.Snapshot.State);
+
+        var enabled = new ProgramExecutionEngine();
+        enabled.Load(program, new ProgramExecutionOptions { OptionalStopEnabled = true });
+        enabled.CycleStart();
+        enabled.Advance();
+        Assert.Equal(ProgramExecutionState.Held, enabled.Snapshot.State);
+        Assert.Equal(2, enabled.Snapshot.ActiveSourceLine);
+        enabled.Resume();
+        while (enabled.Snapshot.State == ProgramExecutionState.Running)
+            enabled.Advance();
+        Assert.Equal(ProgramExecutionState.Completed, enabled.Snapshot.State);
+        Assert.Equal(10, enabled.Snapshot.Position.X, 3);
+    }
+
+    [Fact]
+    public void MandatoryM0AlwaysPausesAtItsSourceBoundary()
+    {
+        var engine = new ProgramExecutionEngine();
+        engine.Load(Program("G0 X0\nM0\nG1 X10 F100\nM30"));
+        engine.CycleStart();
+        engine.Advance();
+        Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
+        Assert.Equal(2, engine.Snapshot.ActiveSourceLine);
+        engine.Resume();
+        while (engine.Snapshot.State == ProgramExecutionState.Running)
+            engine.Advance();
+        Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
+    }
+
 }
