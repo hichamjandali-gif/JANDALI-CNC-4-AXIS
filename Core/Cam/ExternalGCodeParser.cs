@@ -1,5 +1,21 @@
 namespace JandaliCnc4Axis.Core.Cam;
 
+public sealed record ExternalGCodeIssue(int LineNumber, string Code, string Message);
+public sealed record ExternalGCodeLine(int LineNumber, string Text, int? MoveIndex);
+public sealed record ExternalGCodeMove(int SourceLine, ToolpathMoveKind Kind,
+    ToolpathPosition Start, ToolpathPosition End, double FeedRate, double? SpindleRpm, bool SpindleOn,
+    int MotionCode);
+public sealed record ExternalGCodeProgram(
+    string SourceName,
+    IReadOnlyList<ExternalGCodeLine> Lines,
+    IReadOnlyList<ExternalGCodeMove> Moves,
+    IReadOnlyList<ExternalGCodeIssue> Errors,
+    IReadOnlyList<string> Warnings,
+    bool UsesInches)
+{
+    public bool IsValid => Errors.Count == 0 && Moves.Count > 0;
+}
+
 /// <summary>
 /// Compatibility facade retained for existing UI callers. All parsing is delegated to the
 /// unified modal interpreter; no second independent parser remains in the external preview path.
