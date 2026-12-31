@@ -1,6 +1,6 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-31 (v1.1.0-preview.1 verified at 242/242 tests on source SHA 1dc06f385637e1812e50f48d0fb63cb307b57991)  
+**Last updated:** 2026-12-31 (Phase 19 closed; Windows CI Run #68 passed 265/265 on source SHA af81bffb1d87a783e28996d7995b6a2afb7ed7ad)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
 **Current phase:** Phase 19 formally completed and approved; Phase 20 — Program Execution is the next planned phase.  
 **Current preview release:** [v1.1.0-preview.1](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/releases/tag/v1.1.0-preview.1)  
