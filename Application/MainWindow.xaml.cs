@@ -1005,6 +1005,7 @@ public partial class MainWindow : Window
                 : "External-file preview only. No spindle, coolant, tool changer or controller commands are sent.";
             RenderExternalGCodePreview(parsed);
             SetSimulationFrame(0);
+            UpdateExternalLineVisuals(first.SourceLine);
             SetStatus(_arabic
                 ? $"تم تحميل {parsed.SourceName} للمعاينة فقط. راجع التحذيرات قبل الاعتماد على الإحداثيات."
                 : $"Loaded {parsed.SourceName} for preview only. Review warnings before relying on coordinates.");
@@ -1234,6 +1235,7 @@ public partial class MainWindow : Window
                 _syncingExternalLine = false;
             }
         }
+        UpdateExternalLineVisuals(snapshot.ActiveSourceLine);
         if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
             ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
         {
@@ -1249,6 +1251,32 @@ public partial class MainWindow : Window
                 _ => snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused.")
             };
             SetStatus(statusMessage);
+        }
+    }
+
+    private void UpdateExternalLineVisuals(int? activeSourceLine)
+    {
+        if (_externalProgram is null) return;
+        ExternalGCodeLines.UpdateLayout();
+        foreach (var line in _externalProgram.Lines)
+        {
+            if (ExternalGCodeLines.ItemContainerGenerator.ContainerFromItem(line) is not ListBoxItem item)
+                continue;
+            if (line.LineNumber == activeSourceLine)
+            {
+                item.Background = Brushes.DarkOrange;
+                item.Foreground = Brushes.Black;
+            }
+            else if (_programExecution.CompletedSourceLines.Contains(line.LineNumber))
+            {
+                item.Background = Brushes.DarkGreen;
+                item.Foreground = Brushes.White;
+            }
+            else
+            {
+                item.ClearValue(Control.BackgroundProperty);
+                item.Foreground = Brushes.Gainsboro;
+            }
         }
     }
 
