@@ -535,7 +535,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Expand cycles to canonical linear segments for preview and simulation; reject missing parameters and invalid peck values.
 
 ### Phase 19.5 — Integration and acceptance
-- Added persisted operator setup for G54–G59 and H/D tool registers; external G-code import passes the saved values into the unified interpreter.
+- Added persisted operator setup for G54–G59 and H/D tool registers; only explicitly enabled WCS entries are passed to the interpreter, and tool registers are added deliberately rather than assumed. External G-code import passes saved setup values into the unified interpreter. Five new setup/persistence/interpreter integration tests have been added; exact-head Windows CI is still pending.
 - Added persisted 3-axis / 4-axis UI mode; 3-axis hides A DRO and A jog controls, 4-axis restores them. No controller profile or hardware connection is changed.
 - Replace duplicated preview parsing with the unified semantic engine.
 - Apply transforms before producing display/simulation positions, while retaining source and machine-coordinate metadata.
