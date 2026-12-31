@@ -65,7 +65,7 @@ public sealed class ProgramExecutionEngineTests
 
         Assert.Equal(ProgramExecutionState.Held, engine.Snapshot.State);
         Assert.Equal(program.Moves.Count(x => x.SourceLine == 2), engine.Snapshot.CompletedMoveCount - 1);
-        Assert.Equal(program.Moves[0].End, program.Moves[0].End);
+        Assert.Equal(program.Moves.Last(x => x.SourceLine == 2).End, engine.Snapshot.Position);
     }
 
     [Fact]
