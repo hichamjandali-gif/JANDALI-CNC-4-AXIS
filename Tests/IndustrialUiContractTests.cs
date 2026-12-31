@@ -92,6 +92,10 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("WizardsTab", names);
         Assert.Contains("EmbeddedCadWorkspace", names);
         Assert.Contains("LoadExternalGCodeButton", names);
+        Assert.Contains("MachineSetupButton", names);
+        Assert.Contains("AxisModeButton", names);
+        Assert.Contains("AxisADroPanel", names);
+        Assert.Contains("APlusJogButton", names);
         Assert.Contains("ExternalGCodeLines", names);
         Assert.Contains("MachineViewport", names);
         Assert.Contains("SelectedIndex=\"0\"", document.ToString());
@@ -149,6 +153,8 @@ public sealed class IndustrialUiContractTests
         Assert.Contains("WizardsTab.Header", source);
         Assert.Contains("SimulationModeTab.Header", source);
         Assert.Contains("ViewportModes_SelectionChanged", source);
+        Assert.Contains("AxisModeButton_Click", source);
+        Assert.Contains("MachineSetup_Click", source);
     }
 
     [Fact]
@@ -168,7 +174,7 @@ public sealed class IndustrialUiContractTests
         Assert.Contains(wizardTab.Descendants().Select(element => (string?)element.Attribute(Xaml + "Name")),
             name => name == "EmbeddedCadWorkspace");
         var mainSource = ReadMainWindowCode();
-        Assert.Contains("ExternalGCodeParser.Parse(source", mainSource);
+        Assert.Contains("ExternalGCodeParser.Interpret(source", mainSource);
         Assert.Contains("RenderExternalGCodePreview(parsed)", mainSource);
         Assert.Contains("Parser warnings", mainSource);
         Assert.Contains("ExternalGCodeLines_SelectionChanged", mainSource);
