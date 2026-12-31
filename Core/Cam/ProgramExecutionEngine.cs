@@ -170,6 +170,12 @@ public sealed class ProgramExecutionEngine
                     "Single Block completed one non-motion source block.";
                 return Snapshot;
             }
+            foreach (var trailing in _program.Lines.Where(line =>
+                line.IsExecutableBlock && line.LineNumber > _lastProcessedSourceLine))
+            {
+                _completedLines.Add(trailing.LineNumber);
+                _lastProcessedSourceLine = trailing.LineNumber;
+            }
             _state = ProgramExecutionState.Completed;
             _activeLine = null;
             return Snapshot;
@@ -208,6 +214,18 @@ public sealed class ProgramExecutionEngine
             return Snapshot;
         }
 
+        if (!_options.SingleBlock)
+        {
+            foreach (var modalBlock in _program.Lines.Where(line =>
+                line.IsExecutableBlock && line.MoveIndex is null &&
+                line.LineNumber > _lastProcessedSourceLine &&
+                line.LineNumber < nextMove.SourceLine))
+            {
+                _completedLines.Add(modalBlock.LineNumber);
+                _lastProcessedSourceLine = modalBlock.LineNumber;
+            }
+        }
+
         var move = nextMove;
         if (_activeLine.HasValue && _activeLine.Value != move.SourceLine)
             _completedLines.Add(_activeLine.Value);
@@ -221,6 +239,7 @@ public sealed class ProgramExecutionEngine
             _program.Moves[_nextMove].SourceLine != move.SourceLine;
         if (sourceBlockEnded)
         {
+            _completedLines.Add(move.SourceLine);
             var stopOnCompletedBlock = _program.Lines.FirstOrDefault(line =>
                 line.LineNumber == move.SourceLine && line.ProgramStopCode.HasValue &&
                 (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
