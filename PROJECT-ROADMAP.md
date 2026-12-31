@@ -510,7 +510,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** implementation in progress on independent branch `phase-19-unified-gcode-interpreter`; automated CI and user acceptance pending. See [Phase 19 report](Documentation/PHASE-19-REPORT.md).  
+**Status:** operator setup UI and 3-axis/4-axis simulation UI implemented on independent branch `phase-19-unified-gcode-interpreter`; final exact-head Windows CI and user acceptance pending. See [Phase 19 report](Documentation/PHASE-19-REPORT.md).  
 **Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
 
 ### Phase 19.1 — Modal interpreter and plane geometry
@@ -535,6 +535,8 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Expand cycles to canonical linear segments for preview and simulation; reject missing parameters and invalid peck values.
 
 ### Phase 19.5 — Integration and acceptance
+- Added persisted operator setup for G54–G59 and H/D tool registers; external G-code import passes the saved values into the unified interpreter.
+- Added persisted 3-axis / 4-axis UI mode; 3-axis hides A DRO and A jog controls, 4-axis restores them. No controller profile or hardware connection is changed.
 - Replace duplicated preview parsing with the unified semantic engine.
 - Apply transforms before producing display/simulation positions, while retaining source and machine-coordinate metadata.
 - Add comprehensive tests for state persistence, block ordering, unit conversion, plane arcs, offsets, compensation, cycles, errors and regression cases.
