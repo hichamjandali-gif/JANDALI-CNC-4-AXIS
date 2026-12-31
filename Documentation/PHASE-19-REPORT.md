@@ -1,6 +1,6 @@
 # Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** Unified interpreter, persisted WCS/tool setup dialog, and 3-axis/4-axis UI mode are implemented on the independent Phase 19 branch. Final exact-head Windows CI and user desktop acceptance remain pending.  
+**Status:** COMPLETE — formally approved by the user on 2026-12-31. Unified interpreter, persisted WCS/tool setup dialog, and 3-axis/4-axis simulation UI are implemented and Windows CI Run #68 passed on the exact Phase 19 head.  
 **Base:** Gate 0 reconciliation checkpoint on `docs/mach3-architecture-gap-review`.  
 **Branch:** `phase-19-unified-gcode-interpreter`.  
 **Safety:** Pure offline interpretation and visualization only. No controller transport, step pulses, spindle/coolant outputs or physical movement.
@@ -39,7 +39,7 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 - Full-suite baseline before Phase 19: 242 tests.
 - A first CI run exposed a missing shared result contract after parser extraction; that was corrected.
 - A subsequent CI run exposed a definite-assignment issue in the arc branch; that was corrected.
-- A later run exposed two test expectation mismatches (G83 segment count and wording of the M6 diagnostic); both tests were corrected. The latest exact-head CI run is still required before reporting a pass.
+- A later run exposed two test expectation mismatches (G83 segment count and wording of the M6 diagnostic); both tests were corrected. Windows CI Run #68 passed on the exact Phase 19 head; details are recorded below.
 
 ## Operator setup and axis-mode integration
 
@@ -49,17 +49,15 @@ The roadmap previously contained a stale Phase 18 / 166-test handover. It is now
 - Added a persistent 3-axis / 4-axis UI mode. 3-axis hides A DRO and A jog controls; 4-axis restores them. It changes only the simulation UI/active axis list, not board profiles or hardware state.
 - Added validation for finite WCS values, unique tool numbers, and non-negative finite H/D registers, plus tests for JSON round-trip, axis selection, explicit WCS enablement, and end-to-end transfer of WCS/H/D values into the unified interpreter.
 
-## Remaining Phase 19 work / limitations
+## Phase 19 closure and retained limitations
 
-1. Run Windows CI against the new UI/settings implementation and verify the exact final branch head, all tests, publish and JSON validation.
-2. Perform manual Windows desktop acceptance of the setup dialog, persistence after restart, and 3-axis/4-axis visibility at the user's laptop resolution and DPI.
-3. Review G41/G42 geometry and G40 lead-out against more complex contours. Current implementation is deliberately limited to simple G17 linear segments and is not equivalent to a full industrial cutter-compensation planner.
-4. Add more regression cases for offset precedence, G92 partial-axis updates, G98/G99 repeated cycles, invalid R/Z ordering and feed-mode errors.
-5. Update Arabic/English operator guidance and close Phase 19 only after user review. CI does not prove interactive desktop behavior.
+The user formally approved Phase 19 closure on 2026-12-31 after confirming Windows CI Run #68. The phase is complete for its documented simulation scope. Manual Windows desktop acceptance of the setup dialog and 3-axis/4-axis visibility remains a separate user runtime check; CI does not prove interactive desktop behavior.
+
+The following interpreter limitations remain documented and are not represented as full Mach3 parity: G41/G42 compensation is limited to simple G17 linear segments; compensated arcs and complex contour joins are rejected/not certified. G82 dwell timing is not simulated. G93/G95, macros/subprograms, probing, G53, automatic tool changing and continuous rotary kinematics remain unsupported.
 
 ## Verification checkpoint before operator UI additions
 
-Windows CI Run #52947010437 (Run #26), source SHA `db45588209d7c08f3340054ae1171d158045dc36`, completed successfully: 260 passed, 0 failed, 0 skipped; Release build 0 warnings and 0 errors; self-contained win-x64 publish and JSON validation succeeded. This run validates the interpreter-core checkpoint only, not the subsequent setup UI and axis-mode additions. A new exact-head CI run is required. Current implementation head: `18dc7f1f260a65ae2beb52419ee832b56a5fbd36`. Five new machine-setup tests have been added since the 260-test baseline (expected suite size: 265); they are not yet reported as passing. The GitHub Actions connector did not expose a workflow run or status for this head, so no new CI success is claimed.
+Windows CI Run #68 completed successfully on the exact Phase 19 head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: **265 passed, 0 failed, 0 skipped**. Release build completed with **0 warnings and 0 errors**. Restore, self-contained Windows x64 publish, JSON configuration validation and artifact upload all succeeded. Official run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222. The user formally approved Phase 19 closure on 2026-12-31.
 
 ## Explicit non-goals
 
