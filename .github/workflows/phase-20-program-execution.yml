@@ -28,10 +28,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: phase-20-program-execution
-  cancel-in-progress: false
-
 jobs:
   build-test-publish:
     runs-on: windows-latest
