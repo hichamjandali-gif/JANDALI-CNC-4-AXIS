@@ -510,7 +510,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** authorized; implementation begins on a new independent branch.  
+**Status:** implementation in progress on independent branch `phase-19-unified-gcode-interpreter`; automated CI and user acceptance pending. See [Phase 19 report](Documentation/PHASE-19-REPORT.md).  
 **Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
 
 ### Phase 19.1 — Modal interpreter and plane geometry
