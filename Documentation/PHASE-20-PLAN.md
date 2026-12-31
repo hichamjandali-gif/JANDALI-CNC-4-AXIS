@@ -158,4 +158,4 @@ The first implementation slice is now present on \`phase-20-program-execution\`:
 - Added initial Core tests and a dedicated Windows CI workflow.
 - Added UI controls and wired the external-program playback path to the execution engine.
 
-**Not yet complete:** modal-only source blocks are not yet stepped individually in Single Block mode; the active-line UI indicator still needs to be driven directly from the execution snapshot for M0/M1 boundaries; the complete test suite and Windows publish have not yet been verified on the latest head. No release or merge is authorized by this checkpoint.
+**Remaining acceptance work:** inspect Windows CI results on the exact latest head, correct any failures, complete manual desktop validation, and review the PR. Core now exposes executable source-block metadata and Single Block advances modal-only blocks individually; the UI now selects the active source line from the execution snapshot, including M0/M1 boundaries. No release or merge is authorized by this checkpoint.
