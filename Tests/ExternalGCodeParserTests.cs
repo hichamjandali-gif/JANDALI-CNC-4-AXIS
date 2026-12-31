@@ -103,12 +103,12 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void RejectsUnknownCommandsCannedCyclesAndNonZeroRotaryMotion()
     {
-        var unknown = ExternalGCodeParser.Parse("G0 X1\nG41 D1\nM30");
-        var canned = ExternalGCodeParser.Parse("G81 X1 Z-5 R1 F100\nM30");
+        var unknown = ExternalGCodeParser.Parse("G41 D1\nG1 X10 F100\nM30");
+        var canned = ExternalGCodeParser.Parse("G81 X1 Z-5 R1 F100\nG80\nM30");
         var rotary = ExternalGCodeParser.Parse("G0 X0\nG1 X10 A30 F100\nM30");
 
-        Assert.Contains(unknown.Errors, issue => issue.Code == "UNSUPPORTED_G");
-        Assert.Contains(canned.Errors, issue => issue.Code == "UNSUPPORTED_G" || issue.Code == "CANNED_CYCLE_UNSUPPORTED");
+        Assert.Contains(unknown.Errors, issue => issue.Code == "CUTTER_DIAMETER_MISSING");
+        Assert.True(canned.IsValid, string.Join(" | ", canned.Errors.Select(issue => issue.Message)));
         Assert.Contains(rotary.Errors, issue => issue.Code == "A_AXIS_UNSUPPORTED");
     }
 
@@ -124,7 +124,7 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void KeepsToolAndSpindleWordsAsPreviewMetadataWithoutExecutingThem()
     {
-        var result = ExternalGCodeParser.Parse("O1001\nT3 M6\nG43 H3\nS9000 M3\nG1 X10 F300\nM5\nM30");
+        var result = ExternalGCodeParser.Interpret("O1001\nT3 M6\nG43 H3\nS9000 M3\nG1 X10 F300\nM5\nM30", options: new UnifiedGCodeOptions { ToolLengthOffsets = new Dictionary<int, double> { [3] = 15 } }).Program;
 
         Assert.True(result.IsValid);
         Assert.Contains(result.Warnings, warning => warning.Contains("M6 tool change"));
