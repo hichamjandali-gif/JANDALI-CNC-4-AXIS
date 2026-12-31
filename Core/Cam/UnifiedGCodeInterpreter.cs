@@ -253,7 +253,7 @@ public static class UnifiedGCodeInterpreter
                 }
             }
             snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial,local,g92,spindleRpm,spindleOn));
-            lines.Add(new(line,raw,moveIndex));
+            lines.Add(new(line,raw,moveIndex,ms.Contains(0)?0:ms.Contains(1)?1:null));
 
             void Emit(ToolpathMoveKind kind,ToolpathPosition end,double rate,int code=0)
             {
