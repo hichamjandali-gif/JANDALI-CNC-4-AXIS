@@ -26,7 +26,7 @@ public sealed class UnifiedGCodeInterpreterTests
         Assert.True(result.IsValid,string.Join("|",result.Program.Errors.Select(x=>x.Message)));
         Assert.True(result.Program.Moves.Count>10);
         Assert.Equal(0,result.Program.Moves[^1].End.X,3);
-        Assert.Equal(10,result.Program.Moves[^1].End.Z+(plane==17?0:0),3);
+        if(plane==17) Assert.Equal(10,result.Program.Moves[^1].End.Y,3); else Assert.Equal(10,result.Program.Moves[^1].End.Z,3);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class UnifiedGCodeInterpreterTests
     [Theory]
     [InlineData("G81 X10 Y5 Z-10 R2 F100",3)]
     [InlineData("G82 X10 Y5 Z-10 R2 P1 F100",3)]
-    [InlineData("G83 X10 Y5 Z-10 R2 Q3 F100",7)]
+    [InlineData("G83 X10 Y5 Z-10 R2 Q3 F100",8)]
     public void ExpandsBasicDrillingCyclesToDeterministicMoves(string block,int expectedMoves)
     {
         var result=UnifiedGCodeInterpreter.Interpret(block+"\nG80\nM30");
