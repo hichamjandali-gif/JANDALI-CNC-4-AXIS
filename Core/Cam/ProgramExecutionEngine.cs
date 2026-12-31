@@ -219,32 +219,23 @@ public sealed class ProgramExecutionEngine
 
         var sourceBlockEnded = _nextMove >= _program.Moves.Count ||
             _program.Moves[_nextMove].SourceLine != move.SourceLine;
-        var stopOnCompletedBlock = sourceBlockEnded
-            ? _program.Lines.FirstOrDefault(line => line.LineNumber == move.SourceLine &&
-                line.ProgramStopCode.HasValue &&
-                (line.ProgramStopCode == 0 || _options.OptionalStopEnabled))
-            : null;
-        if (stopOnCompletedBlock is not null)
+        if (sourceBlockEnded)
         {
-            _processedStopLines.Add(stopOnCompletedBlock.LineNumber);
-            _state = ProgramExecutionState.Held;
-            _message = stopOnCompletedBlock.ProgramStopCode == 0
-                ? "M0 program stop reached."
-                : "M1 optional stop reached.";
-        }
-        else if (sourceBlockEnded)
-        {
-            var followingStop = _program.Lines.FirstOrDefault(line =>
+            var stopOnCompletedBlock = _program.Lines.FirstOrDefault(line =>
+                line.LineNumber == move.SourceLine && line.ProgramStopCode.HasValue &&
+                (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
+            var followingStop = stopOnCompletedBlock ?? _program.Lines.FirstOrDefault(line =>
                 line.ProgramStopCode.HasValue &&
                 line.LineNumber > move.SourceLine &&
                 !_processedStopLines.Contains(line.LineNumber) &&
                 (_nextMove >= _program.Moves.Count ||
                  line.LineNumber < _program.Moves[_nextMove].SourceLine) &&
                 (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
+
             if (followingStop is not null)
             {
                 _processedStopLines.Add(followingStop.LineNumber);
-                _lastProcessedSourceLine = followingStop.LineNumber;
+                _lastProcessedSourceLine = Math.Max(_lastProcessedSourceLine, followingStop.LineNumber);
                 _activeLine = followingStop.LineNumber;
                 _state = ProgramExecutionState.Held;
                 _message = followingStop.ProgramStopCode == 0
@@ -262,7 +253,7 @@ public sealed class ProgramExecutionEngine
                 _completedLines.Add(move.SourceLine);
                 var pendingTrailingBlock = _program.Lines.Any(line =>
                     line.IsExecutableBlock && line.LineNumber > move.SourceLine &&
-                    (_options.SingleBlock || line.ProgramStopCode == 0 ||
+                    (line.ProgramStopCode == 0 ||
                      (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)));
                 if (pendingTrailingBlock)
                     _state = ProgramExecutionState.Running;
@@ -271,26 +262,6 @@ public sealed class ProgramExecutionEngine
                     _activeLine = null;
                     _state = ProgramExecutionState.Completed;
                 }
-            }
-        }
-        {
-            _completedLines.Add(move.SourceLine);
-            _state = ProgramExecutionState.Held;
-            _message = "Single Block completed one source motion block.";
-        }
-        else if (_nextMove >= _program.Moves.Count)
-        {
-            _completedLines.Add(move.SourceLine);
-            var pendingTrailingBlock = _program.Lines.Any(line =>
-                line.IsExecutableBlock && line.LineNumber > move.SourceLine &&
-                (_options.SingleBlock || line.ProgramStopCode == 0 ||
-                 (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)));
-            if (pendingTrailingBlock)
-                _state = ProgramExecutionState.Running;
-            else
-            {
-                _activeLine = null;
-                _state = ProgramExecutionState.Completed;
             }
         }
         return Snapshot;
