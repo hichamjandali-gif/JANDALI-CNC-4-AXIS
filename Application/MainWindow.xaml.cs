@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _lastVerification;
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
+    private readonly ProgramExecutionEngine _programExecution = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
     private int _simulationFrameIndex;
@@ -72,7 +73,7 @@ public partial class MainWindow : Window
             MinHeight = Math.Min(MinHeight, Math.Max(320, workArea.Height * 0.82));
         }
         InitializeIndustrialViewport();
-        _simulationTimer.Tick += (_, _) => SetSimulationFrame(_simulationFrameIndex + 1);
+        _simulationTimer.Tick += (_, _) => AdvanceProgramExecutionFrame();
         Closed += (_, _) => _simulationTimer.Stop();
 
         var sourcePath = File.Exists(UserSettingsPath) ? UserSettingsPath : BundledSettingsPath;
@@ -935,6 +936,11 @@ public partial class MainWindow : Window
             }
 
             _externalProgram = parsed;
+            _programExecution.Load(parsed, new ProgramExecutionOptions
+            {
+                SingleBlock = SingleBlockCheckBox.IsChecked == true,
+                OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
+            });
             _lastToolpaths = null;
             _lastVerification = null;
             _lastStockRemoval = null;
@@ -1188,29 +1194,85 @@ public partial class MainWindow : Window
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
-        if (_simulationFrameIndex >= simulation.Frames.Count - 1) SetSimulationFrame(0);
+        if (_externalProgram is not null)
+        {
+            var state = _programExecution.Snapshot.State;
+            var result = state == ProgramExecutionState.Held
+                ? _programExecution.Resume()
+                : state == ProgramExecutionState.Idle
+                    ? _programExecution.CycleStart()
+                    : ProgramExecutionCommandResult.RejectedInvalidState;
+            if (result is not (ProgramExecutionCommandResult.Accepted or ProgramExecutionCommandResult.AlreadyInRequestedState))
+            {
+                SetStatus(_arabic ? "لا يمكن بدء التنفيذ من الحالة الحالية. استخدم إعادة الضبط أولاً." :
+                    "Cycle Start is not valid in the current state. Reset first.");
+                return;
+            }
+        }
+        else if (_simulationFrameIndex >= simulation.Frames.Count - 1) SetSimulationFrame(0);
         _simulationTimer.Start();
         SimPlayButton.Content = _arabic ? "يعمل" : "RUNNING";
     }
 
+    private void AdvanceProgramExecutionFrame()
+    {
+        if (_externalProgram is null)
+        {
+            SetSimulationFrame(_simulationFrameIndex + 1);
+            return;
+        }
+        var snapshot = _programExecution.Advance();
+        SetSimulationFrame(snapshot.NextMoveIndex);
+        if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
+            ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
+        {
+            _simulationTimer.Stop();
+            SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+            SetStatus(snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused."));
+        }
+    }
+
+    private void ExecutionOption_Click(object sender, RoutedEventArgs e)
+    {
+        var result = _programExecution.SetOptions(new ProgramExecutionOptions
+        {
+            SingleBlock = SingleBlockCheckBox.IsChecked == true,
+            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
+        });
+        if (result == ProgramExecutionCommandResult.RejectedInvalidState)
+        {
+            SetStatus(_arabic ? "لا يمكن تغيير خيارات التنفيذ أثناء التشغيل." :
+                "Execution options cannot change while the program is running.");
+            return;
+        }
+        SetStatus(_arabic ? "تم تحديث خيارات تنفيذ المحاكاة." : "Simulation execution options updated.");
+    }
+
     private void SimPause_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State == ProgramExecutionState.Running)
+        {
+            _programExecution.FeedHold();
+            _programExecution.Advance();
+        }
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
-        SetStatus(_arabic ? "تم إيقاف المحاكاة مؤقتاً." : "Simulation feed hold: playback paused.");
+        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+        SetStatus(_arabic ? "تم تطبيق Feed Hold في حد تحديث المحاكاة." : "Feed Hold applied at a simulation update boundary.");
     }
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null) _programExecution.Stop();
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
-        SetStatus(_arabic ? "أُوقفت المحاكاة عند الموضع الحالي." : "Simulation stopped at the current preview position.");
+        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+        SetStatus(_arabic ? "أُوقف تنفيذ البرنامج في المحاكاة." : "Simulation program execution stopped.");
     }
 
     private void SimReset_Click(object sender, RoutedEventArgs e)
     {
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        if (_externalProgram is not null) _programExecution.Reset();
+        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetSimulationFrame(0);
     }
 
@@ -1602,10 +1664,12 @@ public partial class MainWindow : Window
         SpindleStartButton.Content = _arabic ? "تشغيل M3 (محاكاة)" : "M3 / START (SIM)";
         SpindleStopButton.Content = _arabic ? "إيقاف M5 (محاكاة)" : "M5 / STOP (SIM)";
         UpdateSpindleFeedUi();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SimPauseButton.Content = _arabic ? "إيقاف مؤقت" : "PAUSE";
         SimStopButton.Content = _arabic ? "إيقاف" : "STOP";
         SimResetButton.Content = _arabic ? "إعادة ضبط" : "RESET";
+        SingleBlockCheckBox.Content = _arabic ? "تنفيذ سطر واحد" : "SINGLE BLOCK";
+        OptionalStopCheckBox.Content = _arabic ? "توقف اختياري M1" : "OPTIONAL STOP M1";
         SimBackButton.Content = _arabic ? "خطوة للخلف" : "STEP −";
         SimForwardButton.Content = _arabic ? "خطوة للأمام" : "STEP +";
         SimVerificationExpander.Header = _arabic ? "تحقق متقدم من حدود المحاور وحامل الأداة" : "ADVANCED TRAVEL / HOLDER VERIFICATION";
