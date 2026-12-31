@@ -124,7 +124,7 @@ public sealed class ExternalGCodeParserTests
     [Fact]
     public void KeepsToolAndSpindleWordsAsPreviewMetadataWithoutExecutingThem()
     {
-        var interpreted = ExternalGCodeParser.Interpret("O1001\\nT3 M6\\nG43 H3\\nS9000 M3\\nG1 X10 F300\\nM5\\nM30", options: new UnifiedGCodeOptions { ToolLengthOffsets = new Dictionary<int, double> { [3] = 15 } });
+        var interpreted = ExternalGCodeParser.Interpret("O1001\nT3 M6\nG43 H3\nS9000 M3\nG1 X10 F300\nM5\nM30", options: new UnifiedGCodeOptions { ToolLengthOffsets = new Dictionary<int, double> { [3] = 15 } });
         var result = interpreted.Program;
 
         Assert.True(result.IsValid);
