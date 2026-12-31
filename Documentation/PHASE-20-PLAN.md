@@ -1,6 +1,6 @@
 # Phase 20 — Program Execution: Implementation Plan
 
-**Status:** Implementation in progress — first execution-engine slice committed; full phase acceptance is still pending.
+**Status:** Implementation and automated Windows CI checkpoint passed; manual desktop acceptance and user phase closure remain pending.
 **Branch:** `phase-20-program-execution`
 **Starting point:** Phase 19 branch head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`.
 **Execution boundary:** simulation-only. This phase must not introduce controller transport, serial/USB/LPT writes, step pulses, spindle/coolant outputs, or physical movement.
@@ -159,3 +159,13 @@ The first implementation slice is now present on \`phase-20-program-execution\`:
 - Added UI controls and wired the external-program playback path to the execution engine.
 
 **Remaining acceptance work:** inspect Windows CI results on the exact latest head, correct any failures, complete manual desktop validation, and review the PR. Core now exposes executable source-block metadata and Single Block advances modal-only blocks individually; the UI now selects the active source line from the execution snapshot, including M0/M1 boundaries. No release or merge is authorized by this checkpoint.
+
+
+## Final automated CI checkpoint — 2026-12-31
+
+- Windows CI Run #49: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036097281
+- Exact tested head: \`cf7368d8bf1ba4afccc706df1976d0cb5db4fab0\`
+- 277 passed, 0 failed, 0 skipped; 0 warnings and 0 errors.
+- Self-contained Windows x64 publish, JSON validation and CI artifact upload passed.
+- Report: [PHASE-20-REPORT.md](PHASE-20-REPORT.md)
+- Manual Windows desktop acceptance and user phase closure remain pending. PR #27 remains draft/unmerged; main is unchanged.
