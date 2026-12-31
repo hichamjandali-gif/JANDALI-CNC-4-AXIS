@@ -8,7 +8,8 @@ public sealed record GCodeModalSnapshot(
     bool Inches, bool Absolute, bool AbsoluteArcCenter, int Plane, int Motion,
     int WorkSystem, int CutterCompensation, bool ToolLengthEnabled, double ToolLength,
     double FeedRate, int FeedMode, int CannedCycle, double? CycleR, double? CycleZ,
-    double? CycleQ, double? CycleP, bool ReturnToInitialPlane);
+    double? CycleQ, double? CycleP, bool ReturnToInitialPlane, GCodeOffset LocalOffset,
+    GCodeOffset G92Offset, double? SpindleRpm, bool SpindleOn);
 
 public sealed record UnifiedGCodeOptions
 {
@@ -251,7 +252,7 @@ public static class UnifiedGCodeInterpreter
                     { moveIndex=moves.Count; if(cutterComp!=40 && kind==ToolpathMoveKind.Cutting && Math.Sqrt(Math.Pow(startMachine.X-machine.X,2)+Math.Pow(startMachine.Y-machine.Y,2))>Epsilon) Emit(ToolpathMoveKind.LeadIn,startMachine,feed,motion); else machine=startMachine; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
                 }
             }
-            snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial));
+            snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial,local,g92,spindleRpm,spindleOn));
             lines.Add(new(line,raw,moveIndex));
 
             void Emit(ToolpathMoveKind kind,ToolpathPosition end,double rate,int code=0)
