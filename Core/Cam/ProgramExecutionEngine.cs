@@ -232,7 +232,47 @@ public sealed class ProgramExecutionEngine
                 ? "M0 program stop reached."
                 : "M1 optional stop reached.";
         }
-        else if (sourceBlockEnded && _options.SingleBlock)
+        else if (sourceBlockEnded)
+        {
+            var followingStop = _program.Lines.FirstOrDefault(line =>
+                line.ProgramStopCode.HasValue &&
+                line.LineNumber > move.SourceLine &&
+                !_processedStopLines.Contains(line.LineNumber) &&
+                (_nextMove >= _program.Moves.Count ||
+                 line.LineNumber < _program.Moves[_nextMove].SourceLine) &&
+                (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
+            if (followingStop is not null)
+            {
+                _processedStopLines.Add(followingStop.LineNumber);
+                _lastProcessedSourceLine = followingStop.LineNumber;
+                _activeLine = followingStop.LineNumber;
+                _state = ProgramExecutionState.Held;
+                _message = followingStop.ProgramStopCode == 0
+                    ? "M0 program stop reached."
+                    : "M1 optional stop reached.";
+            }
+            else if (_options.SingleBlock)
+            {
+                _completedLines.Add(move.SourceLine);
+                _state = ProgramExecutionState.Held;
+                _message = "Single Block completed one source motion block.";
+            }
+            else if (_nextMove >= _program.Moves.Count)
+            {
+                _completedLines.Add(move.SourceLine);
+                var pendingTrailingBlock = _program.Lines.Any(line =>
+                    line.IsExecutableBlock && line.LineNumber > move.SourceLine &&
+                    (_options.SingleBlock || line.ProgramStopCode == 0 ||
+                     (line.ProgramStopCode == 1 && _options.OptionalStopEnabled)));
+                if (pendingTrailingBlock)
+                    _state = ProgramExecutionState.Running;
+                else
+                {
+                    _activeLine = null;
+                    _state = ProgramExecutionState.Completed;
+                }
+            }
+        }
         {
             _completedLines.Add(move.SourceLine);
             _state = ProgramExecutionState.Held;
