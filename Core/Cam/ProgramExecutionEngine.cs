@@ -41,6 +41,8 @@ public sealed class ProgramExecutionEngine
     private ToolpathPosition _position = new(0, 0, 0);
     private string? _message;
     private readonly HashSet<int> _completedLines = new();
+    private readonly HashSet<int> _processedStopLines = new();
+    private int _lastProcessedSourceLine;
 
     public ProgramExecutionSnapshot Snapshot => new(
         _state, _nextMove, _activeLine, _completedMoves, _position,
@@ -63,6 +65,8 @@ public sealed class ProgramExecutionEngine
         _position = program.Moves[0].Start;
         _message = null;
         _completedLines.Clear();
+        _processedStopLines.Clear();
+        _lastProcessedSourceLine = 0;
         return ProgramExecutionCommandResult.Accepted;
     }
 
@@ -132,6 +136,8 @@ public sealed class ProgramExecutionEngine
         _completedMoves = 0;
         _position = _program.Moves[0].Start;
         _completedLines.Clear();
+        _processedStopLines.Clear();
+        _lastProcessedSourceLine = 0;
         _state = ProgramExecutionState.Idle;
         _message = null;
         return ProgramExecutionCommandResult.Accepted;
@@ -155,10 +161,30 @@ public sealed class ProgramExecutionEngine
             return Snapshot;
         }
 
-        var move = _program.Moves[_nextMove];
+        var nextMove = _program.Moves[_nextMove];
+        var stopLine = _program.Lines.FirstOrDefault(line =>
+            line.ProgramStopCode.HasValue &&
+            line.LineNumber > _lastProcessedSourceLine &&
+            line.LineNumber <= nextMove.SourceLine &&
+            !_processedStopLines.Contains(line.LineNumber) &&
+            (line.ProgramStopCode == 0 || _options.OptionalStopEnabled));
+        if (stopLine is not null)
+        {
+            _processedStopLines.Add(stopLine.LineNumber);
+            _lastProcessedSourceLine = stopLine.LineNumber;
+            _activeLine = stopLine.LineNumber;
+            _state = ProgramExecutionState.Held;
+            _message = stopLine.ProgramStopCode == 0
+                ? "M0 program stop reached."
+                : "M1 optional stop reached.";
+            return Snapshot;
+        }
+
+        var move = nextMove;
         if (_activeLine.HasValue && _activeLine.Value != move.SourceLine)
             _completedLines.Add(_activeLine.Value);
         _activeLine = move.SourceLine;
+        _lastProcessedSourceLine = move.SourceLine;
         _position = move.End;
         _nextMove++;
         _completedMoves++;
