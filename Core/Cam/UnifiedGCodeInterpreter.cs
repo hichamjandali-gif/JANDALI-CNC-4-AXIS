@@ -9,7 +9,8 @@ public sealed record GCodeModalSnapshot(
     int WorkSystem, int CutterCompensation, bool ToolLengthEnabled, double ToolLength,
     double FeedRate, int FeedMode, int CannedCycle, double? CycleR, double? CycleZ,
     double? CycleQ, double? CycleP, bool ReturnToInitialPlane, GCodeOffset LocalOffset,
-    GCodeOffset G92Offset, double? SpindleRpm, bool SpindleOn);
+    GCodeOffset G92Offset, double? SpindleRpm, bool SpindleOn,
+    int PathControlMode = 64, int SourceLine = 0);
 
 public sealed record UnifiedGCodeOptions
 {
@@ -55,10 +56,10 @@ public static class UnifiedGCodeInterpreter
         var lines = new List<ExternalGCodeLine>();
         var moves = new List<ExternalGCodeMove>();
         var snapshots = new List<GCodeModalSnapshot>();
-        var programmed = new ToolpathPosition(0, 0, 0);
-        var machine = new ToolpathPosition(0, 0, 0);
+        var programmed = new ToolpathPosition(0, 0, 0, 0);
+        var machine = new ToolpathPosition(0, 0, 0, 0);
         var inches = false; var absolute = true; var arcAbsolute = false;
-        var plane = 17; var motion = 0; var feedMode = 94; var feed = 0d;
+        var plane = 17; var motion = 0; var feedMode = 94; var feed = 0d; var pathControlMode = 64;
         var spindleRpm = (double?)null; var spindleOn = false; var ended = false;
         var workSystem = 54; var local = new GCodeOffset(); var g92 = new GCodeOffset();
         var toolLengthEnabled = false; var toolLength = 0d;
@@ -104,7 +105,7 @@ public static class UnifiedGCodeInterpreter
                 ("arc-center",new[]{90.1d,91.1d}), ("work-offset",Enumerable.Range(54,6).Select(x=>(double)x).ToArray()),
                 ("cutter-comp",new[]{40d,41d,42d}), ("tool-length",new[]{43d,49d}),
                 ("feed-mode",new[]{93d,94d,95d}), ("cycle",new[]{80d,81d,82d,83d}),
-                ("return-plane",new[]{98d,99d})
+                ("return-plane",new[]{98d,99d}), ("path-control",new[]{61d,64d})
             };
             foreach (var group in groups)
                 if (gs.Where(g=>group.Codes.Any(c=>Near(g,c))).Select(g=>group.Codes.First(c=>Near(g,c))).Distinct().Count()>1)
@@ -122,6 +123,7 @@ public static class UnifiedGCodeInterpreter
                 else if (Near(g,90.1)) arcAbsolute=true;
                 else if (Near(g,91.1)) arcAbsolute=false;
                 else if (Near(g,94)) feedMode=94;
+                else if (Near(g,61)||Near(g,64)) pathControlMode=(int)g;
                 else if (Near(g,93)||Near(g,95)) AddError(line,"FEED_MODE_UNSUPPORTED",$"G{g:0.###} feed mode is not yet implemented; use G94.");
                 else if (g>=54 && g<=59 && Near(g,Math.Round(g))) workSystem=(int)g;
                 else if (Near(g,52)) { var delta=OffsetFromWords(words,inches); local=new(words.ContainsKey('X')?delta.X:local.X,words.ContainsKey('Y')?delta.Y:local.Y,words.ContainsKey('Z')?delta.Z:local.Z); }
@@ -147,10 +149,9 @@ public static class UnifiedGCodeInterpreter
                 else if (Near(g,81)||Near(g,82)||Near(g,83)) cycle=(int)g;
                 else if (Near(g,98)) returnInitial=true;
                 else if (Near(g,99)) returnInitial=false;
-                else if (Near(g,61)||Near(g,64)) warnings.Add($"G{g:0.###} path-control mode is retained as metadata; exact controller blending is not simulated.");
                 else AddError(line,"UNSUPPORTED_G",$"G{g:0.###} is not supported by this interpreter.");
             }
-            if (words.TryGetValue('A',out var rotary) && Math.Abs(rotary)>Epsilon) AddError(line,"A_AXIS_UNSUPPORTED","Non-zero A-axis motion is not supported by this Phase 19 XYZ interpreter.");
+            
             if (words.TryGetValue('F',out var f))
             { if(f<=0) AddError(line,"INVALID_FEED","F must be positive."); else feed=f*(inches?25.4:1); }
             if (words.TryGetValue('S',out var s))
@@ -175,17 +176,18 @@ public static class UnifiedGCodeInterpreter
             var targetProgram=new ToolpathPosition(
                 words.TryGetValue('X',out var x)?(absolute?x*scale:programmed.X+x*scale):programmed.X,
                 words.TryGetValue('Y',out var y)?(absolute?y*scale:programmed.Y+y*scale):programmed.Y,
-                words.TryGetValue('Z',out var z)?(absolute?z*scale:programmed.Z+z*scale):programmed.Z);
+                words.TryGetValue('Z',out var z)?(absolute?z*scale:programmed.Z+z*scale):programmed.Z,
+                words.TryGetValue('A',out var a)?(absolute?a:(programmed.A??0)+a):(programmed.A??0));
             if(workSystem!=54 && !options.WorkOffsets.ContainsKey(workSystem)) AddError(line,"WORK_OFFSET_MISSING",$"G{workSystem} requires an explicitly configured work offset.");
             var coordinateOnly=gs.Any(g=>Near(g,52)||Near(g,92)||Near(g,92.1));
             var offset=GetWork();
             ToolpathPosition ToMachine(ToolpathPosition pnt)=>new(
                 pnt.X+offset.X+local.X+g92.X,
                 pnt.Y+offset.Y+local.Y+g92.Y,
-                pnt.Z+offset.Z+local.Z+g92.Z+(toolLengthEnabled?toolLength:0));
+                pnt.Z+offset.Z+local.Z+g92.Z+(toolLengthEnabled?toolLength:0), pnt.A);
             var targetMachine=ToMachine(targetProgram);
             var moveIndex=(int?)null;
-            var hasAxis=words.ContainsKey('X')||words.ContainsKey('Y')||words.ContainsKey('Z');
+            var hasAxis=words.ContainsKey('X')||words.ContainsKey('Y')||words.ContainsKey('Z')||words.ContainsKey('A');
             if(cutterCancelPending && hasAxis)
             {
                 if(feed<=0) AddError(line,"COMP_LEADOUT_FEED","G40 cancellation requires a positive feed for the compensation lead-out.");
@@ -252,7 +254,7 @@ public static class UnifiedGCodeInterpreter
                     { moveIndex=moves.Count; if(cutterComp!=40 && kind==ToolpathMoveKind.Cutting && Math.Sqrt(Math.Pow(startMachine.X-machine.X,2)+Math.Pow(startMachine.Y-machine.Y,2))>Epsilon) Emit(ToolpathMoveKind.LeadIn,startMachine,feed,motion); else machine=startMachine; Emit(kind,targetMachine,feed,motion); machine=targetMachine; programmed=targetProgram; }
                 }
             }
-            snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial,local,g92,spindleRpm,spindleOn));
+            snapshots.Add(new(inches,absolute,arcAbsolute,plane,motion,workSystem,cutterComp,toolLengthEnabled,toolLength,feed,feedMode,cycle,cycleR,cycleZ,cycleQ,cycleP,returnInitial,local,g92,spindleRpm,spindleOn,pathControlMode,line));
             lines.Add(new(line,raw,moveIndex,ms.Contains(0)?0:ms.Contains(1)?1:null,true));
 
             void Emit(ToolpathMoveKind kind,ToolpathPosition end,double rate,int code=0)
@@ -330,7 +332,7 @@ public static class UnifiedGCodeInterpreter
     }
     private static double Sweep(double su,double sv,double eu,double ev,double cu,double cv,bool cw)
     {var a=Math.Atan2(sv-cv,su-cu);var b=Math.Atan2(ev-cv,eu-cu);var d=b-a;if(cw&&d>=0)d-=2*Math.PI;if(!cw&&d<=0)d+=2*Math.PI;if(Math.Abs(su-eu)<1e-7&&Math.Abs(sv-ev)<1e-7)d=cw?-2*Math.PI:2*Math.PI;return d;}
-    private static bool Finite(ToolpathPosition p)=>double.IsFinite(p.X)&&double.IsFinite(p.Y)&&double.IsFinite(p.Z);
+    private static bool Finite(ToolpathPosition p)=>double.IsFinite(p.X)&&double.IsFinite(p.Y)&&double.IsFinite(p.Z)&&(!p.A.HasValue||double.IsFinite(p.A.Value));
     private static bool Near(double a,double b)=>Math.Abs(a-b)<Epsilon;
     private static bool Balanced(string s){var d=0;foreach(var c in s){if(c==';'&&d==0)break;if(c=='(')d++;if(c==')'&&--d<0)return false;}return d==0;}
     private static string StripComments(string s){var b=new System.Text.StringBuilder();var d=0;foreach(var c in s){if(c==';'&&d==0)break;if(c=='('){d++;continue;}if(c==')'&&d>0){d--;continue;}if(d==0)b.Append(c);}return b.ToString();}
