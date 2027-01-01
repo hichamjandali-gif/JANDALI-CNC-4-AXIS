@@ -101,7 +101,15 @@ public sealed class ManualMotionEngine
             };
             if (!Finite(target))
                 return ManualMotionCommandResult.RejectedInvalidRequest;
-            if (!_coordinator.IsAxisEnabled(axis) || !_coordinator.IsPositionWithinConfiguredTravel(target))
+            var machineAxis = axis switch
+            {
+                MotionAxis.X => MachineAxis.X,
+                MotionAxis.Y => MachineAxis.Y,
+                MotionAxis.Z => MachineAxis.Z,
+                MotionAxis.A => MachineAxis.A,
+                _ => (MachineAxis)(-1)
+            };
+            if (!_coordinator.IsAxisEnabled(machineAxis) || !_coordinator.IsPositionWithinConfiguredTravel(target))
                 return ManualMotionCommandResult.RejectedUnsafe;
 
             var lineText = $"G1 {axis}{targetValue(axis, target)} F{feedRate}";
