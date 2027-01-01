@@ -443,7 +443,8 @@ public partial class MainWindow : Window
 
     private void MdiStop_Click(object sender, RoutedEventArgs e)
     {
-        var result = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi
+        var wasMdi = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi;
+        var result = wasMdi
             ? _mdiSession?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle
             : _manualMotionEngine?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
         _manualMotionTimer.Stop();
@@ -451,9 +452,7 @@ public partial class MainWindow : Window
         var stoppedPosition = _manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0);
         UpdateMachineStateFromMachinePosition(stoppedPosition);
         UpdateDroFromPosition(stoppedPosition);
-        MdiStatusText.Text = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.None &&
-            result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Stopped
-            ? (_mdiSession?.LastMessage ?? result.ToString()) : result.ToString();
+        MdiStatusText.Text = wasMdi ? (_mdiSession?.LastMessage ?? result.ToString()) : result.ToString();
     }
 
     private void StopManualMotionOnFocusLoss()
