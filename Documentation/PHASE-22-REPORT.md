@@ -1,6 +1,6 @@
 # Phase 22 — Machine Configuration & Simulation I/O Report
 
-Status: IMPLEMENTED — Windows CI passed on the implementation source; manual Windows acceptance is still required.
+Status: IMPLEMENTED — latest branch-head Windows CI passed; manual Windows acceptance is still required.
 Branch: `phase-22-machine-config-io`
 Base: `docs/mach3-architecture-gap-review`
 Parent integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`
@@ -79,11 +79,10 @@ Added:
 - `Tests/MachineConfigurationSettingsTests.cs`: machineConfiguration schema, persistence round-trip and validated backup preservation.
 - `.github/workflows/phase-22-windows-ci.yml`: Windows restore, Release build with warnings as errors, complete test suite, self-contained win-x64 publish, Settings.json safety validation, portable ZIP, SHA-256 manifest and artifact upload.
 
-Earlier CI attempts exposed compile errors in enum qualification, executor test imports and statement syntax. Those issues were corrected. Windows CI Run #35 succeeded on source commit `ec896b04bffb4ff6ca6c9098e3807bca88a6173d`: 316 passed, 0 failed, 0 skipped. Release build reported 0 warnings and 0 errors. Self-contained win-x64 publish, Settings.json safety validation, portable ZIP packaging and artifact upload all succeeded. Run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53189825142. Artifact ID `18421661976`, size 144,504,175 bytes, digest `sha256:05baeaca20b0c69d74c4287f3e65084b871340c69c674483510b83ddb31169f8`. Documentation-only follow-up commits may trigger another workflow; manual Windows acceptance remains outstanding.
+Earlier CI attempts exposed compile errors in enum qualification, executor test imports and statement syntax. Those issues were corrected. Windows CI Run #39 succeeded on the latest branch head `1da86a6ab61322a18e91dd70bf657bc875963e72`: 316 passed, 0 failed, 0 skipped. Release build reported 0 warnings and 0 errors. Self-contained win-x64 publish, Settings.json safety validation, portable ZIP packaging and artifact upload all succeeded. Run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53190028127. Artifact ID `18421028098`, size 144,504,207 bytes, digest `sha256:1426ce3fc469be8fe6a24804ce2ba0efd72b2d72c29312594f007cce384831c9`. Manual Windows acceptance remains outstanding.
 
 ## Remaining acceptance gates
 
-- Confirm the latest branch-head Windows CI succeeds with zero failed tests, zero build warnings and zero build errors, and that publish, JSON validation and artifact upload all pass.
 - Manual Windows visual/runtime acceptance of the new screen and interlock behavior remains outstanding.
 - User approval is required before merge into the development integration branch. `main` remains unchanged.
 
