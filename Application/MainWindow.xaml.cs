@@ -1568,17 +1568,18 @@ public partial class MainWindow : Window
     private void SimReset_Click(object sender, RoutedEventArgs e)
     {
         _simulationTimer.Stop();
+        if (_externalProgram is not null &&
+            _programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
+            (_machineSimulation?.Stop() ?? _programExecution.Stop());
+        var reset = _machineSimulation?.Reset() ?? _programExecution.Reset();
+        if (reset != ProgramExecutionCommandResult.Accepted)
+        {
+            SetStatus(_arabic ? "تعذر RESET: ما زال مفتاح حد افتراضي مفعلاً أو الحالة غير صالحة." :
+                "RESET rejected: a virtual limit remains active or the execution state is invalid.");
+            return;
+        }
         if (_externalProgram is not null)
         {
-            if (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
-                (_machineSimulation?.Stop() ?? _programExecution.Stop());
-            var reset = _machineSimulation?.Reset() ?? _programExecution.Reset();
-            if (reset != ProgramExecutionCommandResult.Accepted)
-            {
-                SetStatus(_arabic ? "تعذر RESET: ما زال مفتاح حد افتراضي مفعلاً أو الحالة غير صالحة." :
-                    "RESET rejected: a virtual limit remains active or the execution state is invalid.");
-                return;
-            }
             if (_externalBaseSimulation is not null)
             {
                 _activeSimulation = _externalBaseSimulation;
