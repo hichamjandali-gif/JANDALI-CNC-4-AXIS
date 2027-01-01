@@ -885,7 +885,7 @@ public partial class MainWindow : Window
         _machineSimulation?.RefreshSafety();
         var monitorOnly = _simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true;
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
-            _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly) { Owner = this };
+            _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly, _machineSimulation) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
         _settings.MachineConfiguration = dialog.UpdatedConfiguration;
         _machineSimulation = new global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator(_settings.MachineConfiguration,
