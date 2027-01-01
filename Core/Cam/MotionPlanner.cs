@@ -119,7 +119,7 @@ public static class MotionPlanner
         }
 
         var blocks = new List<PlannedMotionBlock>(count);
-        var totalSamples = 0;
+        long totalSamples = 0;
         double elapsed = 0;
         for (var i = 0; i < count; i++)
         {
