@@ -1253,41 +1253,63 @@ public partial class MainWindow : Window
 
     private void AdvanceProgramExecutionFrame()
     {
-        if (_externalProgram is null)
+        if (_externalProgram is null || _activeSimulation is null)
         {
             SetSimulationFrame(_simulationFrameIndex + 1);
             return;
         }
-        var snapshot = _programExecution.Advance();
-        SetSimulationFrame(snapshot.NextMoveIndex);
-        if (snapshot.ActiveSourceLine is int activeLine)
+
+        var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
+        SetSimulationFrame(nextFrame);
+        var frame = _activeSimulation.Frames[nextFrame];
+        UpdateExternalLineVisuals(frame.SegmentIndex);
+
+        if (_feedHoldDecelerating && nextFrame >= _feedHoldStopFrame)
         {
-            var activeSource = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == activeLine);
-            if (activeSource is not null)
+            _feedHoldDecelerating = false;
+            var completedMove = _programExecution.Advance();
+            var held = completedMove.State == ProgramExecutionState.Running
+                ? ApplyEngineFeedHold() : completedMove;
+            _simulationTimer.Stop();
+            SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
+            SetStatus(_arabic
+                ? "اكتمل التباطؤ المخطط وتوقفت المحاكاة مؤقتاً."
+                : "Planned deceleration completed; simulation is held.");
+            UpdateExternalLineVisuals(held.ActiveSourceLine ?? frame.SegmentIndex);
+            return;
+        }
+
+        if (_externalMoveEndFrames.Contains(nextFrame))
+        {
+            var snapshot = _programExecution.Advance();
+            if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
+                ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
-                _syncingExternalLine = true;
-                ExternalGCodeLines.SelectedItem = activeSource;
-                ExternalGCodeLines.ScrollIntoView(activeSource);
-                _syncingExternalLine = false;
+                _simulationTimer.Stop();
+                SimPlayButton.Content = snapshot.State == ProgramExecutionState.Held
+                    ? (_arabic ? "استئناف" : "RESUME")
+                    : (_arabic ? "بدء الدورة" : "CYCLE START");
+                var statusMessage = snapshot.State switch
+                {
+                    ProgramExecutionState.Held when _arabic => "تم الإيقاف عند حد سطر أو توقف M0/M1.",
+                    ProgramExecutionState.Completed when _arabic => "اكتمل تنفيذ البرنامج في المحاكاة.",
+                    ProgramExecutionState.Stopped when _arabic => "تم إيقاف البرنامج في المحاكاة.",
+                    ProgramExecutionState.Held => "Execution held at a source-block or M0/M1 boundary.",
+                    ProgramExecutionState.Completed => "Simulation program completed.",
+                    ProgramExecutionState.Stopped => "Simulation program stopped.",
+                    _ => snapshot.Message ?? "Simulation execution paused."
+                };
+                SetStatus(statusMessage);
             }
         }
-        UpdateExternalLineVisuals(snapshot.ActiveSourceLine);
-        if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
-            ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
-        {
-            _simulationTimer.Stop();
-            SimPlayButton.Content = snapshot.State == ProgramExecutionState.Held
-                ? (_arabic ? "استئناف" : "RESUME")
-                : (_arabic ? "بدء الدورة" : "CYCLE START");
-            var statusMessage = snapshot.State switch
-            {
-                ProgramExecutionState.Held when _arabic => "تم إيقاف التنفيذ مؤقتاً عند حد السطر أو التوقف البرمجي.",
-                ProgramExecutionState.Completed when _arabic => "اكتمل تنفيذ البرنامج في المحاكاة.",
-                ProgramExecutionState.Stopped when _arabic => "تم إيقاف البرنامج في المحاكاة.",
-                _ => snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused.")
-            };
-            SetStatus(statusMessage);
-        }
+    }
+
+    private ProgramExecutionSnapshot ApplyEngineFeedHold()
+    {
+        var request = _programExecution.FeedHold();
+        return request == ProgramExecutionCommandResult.Accepted
+            ? _programExecution.Advance()
+            : _programExecution.Snapshot;
     }
 
     private void UpdateExternalLineVisuals(int? activeSourceLine)
@@ -1336,14 +1358,70 @@ public partial class MainWindow : Window
 
     private void SimPause_Click(object sender, RoutedEventArgs e)
     {
-        if (_externalProgram is not null && _programExecution.Snapshot.State == ProgramExecutionState.Running)
+        if (_externalProgram is not null && _externalMotionPlan is not null &&
+            _activeSimulation is not null && _programExecution.Snapshot.State == ProgramExecutionState.Running)
         {
-            _programExecution.FeedHold();
-            _programExecution.Advance();
+            if (_simulationFrameIndex < 0 || _simulationFrameIndex >= _externalFrameSamples.Count)
+            {
+                SetStatus(_arabic ? "تعذر تحديد عينة الحركة الحالية." : "Could not identify the current planned motion sample.");
+                return;
+            }
+            var moveIndex = _externalFrameMoveIndexes[_simulationFrameIndex];
+            var block = _externalMotionPlan.Blocks[moveIndex];
+            var current = _externalFrameSamples[_simulationFrameIndex];
+            var deceleration = MotionPlanner.CreateFeedHoldDeceleration(current.Position, block.End,
+                block.SourceLine, current.VelocityMmPerSecond, CreateMotionPlannerOptions());
+            if (!deceleration.IsValid)
+            {
+                SetStatus(_arabic
+                    ? "تعذر إنشاء تباطؤ آمن داخل المقطع الحالي. لم يتم تنفيذ إيقاف مفاجئ؛ استخدم STOP إذا أردت إنهاء المحاكاة فوراً."
+                    : "A controlled stop cannot fit inside the current canonical segment. No abrupt feed-hold was applied; use STOP to terminate the simulation immediately.");
+                return;
+            }
+            if (deceleration.Blocks.Count == 0 || deceleration.Blocks[0].Samples.Count <= 1)
+            {
+                var completed = _programExecution.Advance();
+                if (completed.State == ProgramExecutionState.Running) ApplyEngineFeedHold();
+                _simulationTimer.Stop();
+                SetStatus(_arabic ? "تم تطبيق Feed Hold دون حركة تباطؤ إضافية." : "Feed Hold applied at zero velocity.");
+                return;
+            }
+
+            var existing = _activeSimulation;
+            var frames = existing.Frames.Take(_simulationFrameIndex + 1).ToList();
+            while (_externalFrameMoveIndexes.Count > frames.Count) _externalFrameMoveIndexes.RemoveAt(_externalFrameMoveIndexes.Count - 1);
+            while (_externalFrameSamples.Count > frames.Count) _externalFrameSamples.RemoveAt(_externalFrameSamples.Count - 1);
+            _externalMoveEndFrames.RemoveWhere(index => index > _simulationFrameIndex);
+            var feedDistance = frames[^1].FeedDistance;
+            var rapidDistance = frames[^1].RapidDistance;
+            var previousDistance = 0d;
+            foreach (var sample in deceleration.Blocks[0].Samples.Skip(1))
+            {
+                var delta = Math.Max(0, sample.PathDistanceMm - previousDistance);
+                if (_externalProgram.Moves[moveIndex].Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
+                else feedDistance += delta;
+                previousDistance = sample.PathDistanceMm;
+                frames.Add(new SimulationFrame(block.SourceLine, block.SourceLine, _externalProgram.Moves.Count,
+                    sample.Position, current.TimeSeconds + sample.TimeSeconds, feedDistance, rapidDistance));
+                _externalFrameMoveIndexes.Add(moveIndex);
+                _externalFrameSamples.Add(sample);
+            }
+            _feedHoldStopFrame = frames.Count - 1;
+            _feedHoldDecelerating = true;
+            _externalMoveEndFrames.Add(_feedHoldStopFrame);
+            _activeSimulation = new ToolpathSimulationResult(frames, existing.Verification,
+                feedDistance, rapidDistance, existing.FeedTimeSeconds, existing.RapidTimeSeconds,
+                current.TimeSeconds + deceleration.TotalDurationSeconds, existing.RotaryTravelDegrees,
+                existing.VerifiedToolpathFingerprint, existing.VerifiedProjectFingerprint);
+            SimProgressSlider.Maximum = frames.Count - 1;
+            SetStatus(_arabic ? "Feed Hold: يجري تنفيذ تباطؤ مخطط حتى سرعة صفر." :
+                "Feed Hold: executing a planned deceleration to zero velocity.");
+            return;
         }
+
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
-        SetStatus(_arabic ? "تم تطبيق Feed Hold في حد تحديث المحاكاة." : "Feed Hold applied at a simulation update boundary.");
+        SetStatus(_arabic ? "تم إيقاف المحاكاة مؤقتاً." : "Simulation playback paused.");
     }
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
