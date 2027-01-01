@@ -1,6 +1,6 @@
 # Phase 22 — Machine Configuration & Simulation I/O Report
 
-Status: IN PROGRESS — Core simulation models implemented through 22.5; UI, persistence, execution integration and final verification remain.
+Status: IMPLEMENTED — exact-head Windows CI verification is pending; manual Windows acceptance is still required.
 Branch: `phase-22-machine-config-io`
 Base: `docs/mach3-architecture-gap-review`
 Parent integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`
@@ -10,51 +10,83 @@ Parent integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`
 Reviewed the Phase 16 fail-closed `HardwarePermissionGate`, read-only `ControllerDiscovery`, Phase 20 simulation execution engine, Phase 21 planner work and current `Application/Settings/Settings.json` schema.
 
 Findings:
-- `HardwarePermissionGate` is an authorization policy model and explicitly does not transmit commands.
+- `HardwarePermissionGate` is an authorization policy model and does not transmit commands.
 - `ControllerDiscovery` performs best-effort read-only COM/USB inventory; it does not open a port or identify a controller protocol.
-- Settings currently have top-level schemaVersion 1 and separate `machine`, `machineSetup`, `motionPlanner` and `safety` sections. Phase 22 must add a separate versioned `machineConfiguration` section without silently rewriting existing user settings.
-- Existing board profiles and controller discovery are not valid sources for physical pin assignments. Phase 22 uses only explicit virtual pin IDs.
+- Settings use root schemaVersion 1 and separate `machine`, `machineSetup`, `motionPlanner` and `safety` sections. Phase 22 adds a separate `machineConfiguration` object while retaining root schema version 1 for backward compatibility.
+- Board profiles and controller discovery are not valid sources for physical pin assignments. Phase 22 uses explicit virtual pin IDs only.
 
-## Implemented Core slices
+## 22.1 — Machine configuration model
 
-### 22.1 — Machine configuration model
-Added `Core/Machine/MachineConfiguration.cs` with versioned machine identity, units, 3/4-axis mode, explicit X/Y/Z/A enablement and optional travel bounds, homing parameters, virtual pin assignment metadata, spindle and coolant simulation settings. Validation checks schema version, required XYZ axes, A-axis mode consistency, finite/ranged travel and homing values, unique pin ownership, role/direction compatibility, axis association, debounce range and spindle bounds.
+Added `Core/Machine/MachineConfiguration.cs`:
+- Versioned machine identity, units and 3-axis / 4-axis mode.
+- Explicit X/Y/Z/A enablement and optional travel bounds.
+- Per-axis homing seek/latch velocities, pull-off and direction.
+- Virtual pin metadata: port, pin, direction, role, axis, active level, inversion and debounce.
+- Spindle and coolant simulation settings.
+- Fail-closed validation for schema, enum values, required XYZ, A-axis mode, finite travel/homing values, pin ownership, role/direction, axis association, debounce and spindle bounds.
 
-### 22.2 — Virtual Pins/Ports registry
-Added an in-memory `VirtualIoRegistry`:
-- Configures only validated virtual assignments.
-- Separates input injection/read from output write/read.
-- Rejects unconfigured pins and direction mismatches.
-- Applies active-level and inversion semantics.
-- Records explicitly labelled SIMULATOR / SIMULATION event history.
-- Contains no serial, USB, LPT, GPIO, native driver, vendor SDK or controller transport implementation.
+## 22.2 — Virtual Pins/Ports registry
 
-### 22.3 — Limit-switch simulation
-Added `MachineLimitMonitor` for configured per-axis minimum/maximum virtual inputs. It reports active limits and contradictory simultaneous min/max states with a motion-inhibited result. This is a simulation state report, not a physical safety circuit or motor stop.
+Added in-memory `VirtualIoRegistry`:
+- Input injection/read and output write/read are separate.
+- Unconfigured pins and direction mismatches are rejected.
+- Active-high/low and inversion semantics are applied.
+- Every change is recorded with SIMULATOR / SIMULATION source labels.
+- No physical transport, device or vendor driver is implemented.
 
-### 22.4 — Homing simulation
-Added an input-driven deterministic homing state machine with FastSeek, Backoff, SlowLatch, PullOff, Completed, Aborted and Faulted states. It requires a configured virtual Home input and only assigns a simulated zero reference after the complete trigger/release sequence. It does not generate motion or pulses.
+## 22.3 — Limit-switch simulation
 
-### 22.5 — Spindle and coolant simulation
-Added simulated spindle Off/Clockwise/CounterClockwise state, RPM bounds, explicit simulated at-speed delay and optional virtual spindle-enable output. Added Flood/Mist coolant state with configuration gating and optional virtual output updates. These models never access physical outputs.
+Added `MachineLimitMonitor` for per-axis minimum/maximum virtual inputs. It reports active limits and contradictory simultaneous min/max states. The coordinator latches a motion-inhibit fault; releasing the input alone does not clear the fault.
 
-## Tests added
+## 22.4 — Homing simulation
 
-`Tests/MachineConfigurationTests.cs` now covers default model validation, 3/4-axis consistency, duplicate/direction-invalid pins, numeric/travel validation, virtual input/output separation, invalid configuration rejection, contradictory limits, full homing sequence, homing failure/abort, spindle direction/RPM/at-speed behavior, coolant gating and input inversion semantics.
+Added deterministic FastSeek → Backoff → SlowLatch → PullOff → Completed states. A configured virtual Home input is required; no silent success occurs. Abort and failure latch an interlock. Active homing prevents Cycle Start, Resume, jog and simulated playback. A simulated zero reference is recorded only after the complete input sequence.
 
-## Verification status
+The machine configuration screen exposes simulated homing controls and the state sequence; virtual Home/Limit inputs can be toggled in the monitor.
 
-- Branch implementation commits include:
-  - Machine model and virtual registry: `b67b917815e4e129a15ff7ddfce77c07ea98c7ba`
-  - Initial tests: `beaf67d9dc49440c413407ad276a08f6ce4d1610`
-  - Simulated limits/homing: `1c07fc530c256ea5b72dd284d3d22bcd109114c5`
-  - Expanded tests: `6b99ef304299b65de18d5f1ed1333411dc892d3f`
-  - Spindle/coolant simulation: `db4b47ee936aef7938a2fa880c9b7369a2751d94`
-  - Final test assertion update in this checkpoint: `3644639420e9c1b6234a1565818a076a72e9e7f6`
-- The earlier Phase 19/20/21 workflow runs started after the first implementation test commit and reported successful restore/build/test stages; those runs do not validate the later 22.3–22.5 additions or the current branch head.
-- Current implementation branch head at this report update: `bb9bcace63e58aee1c49040fafba9c11eb01ac92`.\n- **No final passing CI result is claimed for the current branch head.**
-- Settings.json persistence, bilingual UI, execution integration, final exact-head Windows CI and manual Windows acceptance remain outstanding.
+## 22.5 — Spindle and coolant simulation
+
+Added spindle Off/Clockwise/CounterClockwise, RPM validation, simulated at-speed delay and optional virtual enable output. M3/M4/M5 update only this virtual model. Flood/Mist can be independently combined; M7/M8/M9 update virtual coolant state only. No relay, PWM, VFD or physical output exists.
+
+## 22.6 — UI and settings persistence
+
+Added `Application/MachineConfigurationWindow/MachineConfigurationWindow.cs` and a main-window entry:
+- Arabic RTL and English LTR only.
+- Axis enablement, optional travel bounds and homing parameters.
+- Virtual port/pin map with signal role, axis, direction, active-high/low, inversion, debounce and live state.
+- Explicit SIMULATION state labels and a live monitor.
+- Spindle enable/RPM/at-speed delay and Flood/Mist settings.
+- Monitor-only mode while execution is active or an interlock is latched.
+
+Added `machineConfiguration` to `Application/Settings/Settings.json` and `ApplicationSettings`. `SettingsValidator` now validates the machine configuration. Existing `SettingsStore.SaveToFile` performs validated atomic writes and preserves the previous settings file as a unique backup; persistence/backup round-trip tests were added.
+
+## 22.7 — Execution and motion simulation integration
+
+Added `MachineSimulationCoordinator`:
+- Gates Phase 20 Cycle Start/Resume/Advance and the main UI's simulation playback and jog paths.
+- Refreshes virtual limit inputs before each simulation frame; active or contradictory limits stop the executor and latch motion inhibition.
+- Homing failure/abort latches the same interlock. The fault is cleared only by explicit Reset after all limit inputs are released.
+- M3/M4/M5 and M7/M8/M9 source-line events are retained by the unified G-code interpreter and routed to virtual spindle/coolant models.
+- STOP remains a separate non-resumable program termination operation; it does not act as Feed Hold or Reset and does not clear a latched machine fault.
+- Reset does not bypass an active limit input.
+
+The Phase 21 planner remains a software motion planner. The coordinator gates the simulation playback path before its visual frames advance; it does not add a physical controller connection.
+
+## 22.8 — Tests and CI
+
+Added:
+- `Tests/MachineConfigurationTests.cs`: configuration, pin direction/uniqueness, polarity, limits, homing sequence, homing interlock, reset, spindle/coolant M-code routing, STOP separation and no-physical-transport surface checks.
+- `Tests/MachineConfigurationSettingsTests.cs`: machineConfiguration schema, persistence round-trip and validated backup preservation.
+- `.github/workflows/phase-22-windows-ci.yml`: Windows restore, Release build with warnings as errors, complete test suite, self-contained win-x64 publish, Settings.json safety validation, portable ZIP, SHA-256 manifest and artifact upload.
+
+Earlier CI attempts exposed compile errors in enum qualification, executor test imports and statement syntax. Those issues were corrected. The latest exact-head CI is still being checked; no passing test count or clean-build claim is made until the final run reports success.
+
+## Remaining acceptance gates
+
+- Confirm the latest branch-head Windows CI succeeds with zero failed tests, zero build warnings and zero build errors, and that publish, JSON validation and artifact upload all pass.
+- Manual Windows visual/runtime acceptance of the new screen and interlock behavior remains outstanding.
+- User approval is required before merge into the development integration branch. `main` remains unchanged.
 
 ## Safety boundary
 
-This implementation is simulation-only. It does not open a device, load a vendor driver, send controller commands, generate pulses, switch a physical relay, drive a VFD, or operate a physical spindle/coolant output. Simulated E-STOP must never be treated as the independent physical emergency-stop circuit. No physical machine test or safety certification is claimed.
+Simulation only. No USB/Serial/COM/LPT/GPIO/native driver/vendor SDK/controller transport, physical pulses, relays, PWM, VFD, spindle or coolant hardware output. Simulated E-STOP is not the independent physical E-STOP. No physical machine test or safety certification is claimed.
