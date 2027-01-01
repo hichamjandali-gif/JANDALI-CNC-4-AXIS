@@ -267,6 +267,11 @@ public sealed class MachineConfigurationWindow : Window
 
     private void RefreshMonitorStates()
     {
+        var machineState = _coordinator?.RefreshSafety();
+        if (machineState?.MotionInhibited == true)
+            _status.Text = T("SIMULATION FAULT LATCHED — release input, then press RESET.", "عطل محاكاة مثبت — حرر المدخل ثم اضغط RESET.");
+        else
+            _status.Text = T("SIMULATION MONITOR — no physical hardware.", "مراقبة المحاكاة — لا يوجد عتاد فعلي.");
         foreach (var row in _pins)
         {
             try
