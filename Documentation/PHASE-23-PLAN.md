@@ -163,3 +163,16 @@ Manual motion work must create a canonical, validated `ExternalGCodeProgram` and
 - User's manual Windows visual/runtime acceptance is outstanding.
 - PR #30 is open and unmerged; no merge/release approval is implied.
 - No physical controller or CNC machine has been connected or tested. No physical E-STOP certification is claimed.
+
+
+## Final UI safety review and exact-head verification — 2027-01-01
+
+The final operator-interface review corrected hold-to-Jog handling for every X/Y/Z/A direction. Each direction now has press, release and lost-capture handling; the button captures the mouse during a hold so release outside the button is observed. A failed mouse capture does not start motion. Focus loss and manual STOP clear the MPG Deadman state, and manual stop paths refresh the machine-state model and DRO.
+
+Final exact source head: `f268cfd5d7864f711f69ea34242694186f81976c`.
+
+- Windows CI Run #119: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53210656522
+- **353 passed, 0 failed, 0 skipped; 0 warnings; 0 errors.**
+- Publish, settings safety validation, portable ZIP, SHA-256 and artifact upload succeeded.
+- Artifact ID `18430610550`; size `144543906` bytes; digest `sha256:c2b70bd4aaf4a752db409c0f6fba71bbee90a4bc558a17847e34f4075a56227b`.
+- Manual Windows visual/runtime acceptance remains outstanding; no physical CNC test or safety certification is claimed.

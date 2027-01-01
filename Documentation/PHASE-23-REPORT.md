@@ -144,3 +144,25 @@ Implemented `Core/Machine/MdiSession.cs` and extended the authoritative interpre
 - Protected `main` was verified at baseline `8ead156342a643c2c46b16ea6f7d390903a7b76b`; do not merge without explicit user approval.
 - No physical controller, USB/COM/Serial/LPT/GPIO, vendor SDK, native driver, encoder hardware, step/direction pulses, relays, PWM, VFD, physical spindle/coolant output or physical motion was tested or enabled.
 - Physical E-STOP remains an independent hardware circuit. No physical safety certification is claimed.
+
+
+---
+
+## Final operator-interface safety review — 2027-01-01
+
+A final source review after the first successful Phase 23 CI run found two operator-interface details worth correcting before handing over the build:
+
+1. Hold-to-Jog press/release/capture handlers are now wired to **all eight direction buttons** (X±, Y±, Z±, A±), not just the initial Y controls.
+2. Hold-to-Jog explicitly captures the mouse while pressed. This ensures a release outside the button is still received and requests a stop at the next planned rest boundary. Failed capture means no motion starts.
+3. Application focus loss and explicit manual STOP clear the simulated MPG Deadman permission. The permission is not persisted.
+4. Manual STOP and Deadman/focus-loss paths synchronize both the machine-state model and DRO with the last simulated position. STOP status distinguishes MDI from Jog/MPG.
+
+### Final exact-head CI after this review
+- Exact branch head: `f268cfd5d7864f711f69ea34242694186f81976c`.
+- Windows CI Run #119: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53210656522
+- **353 passed, 0 failed, 0 skipped; 0 build warnings; 0 build errors.**
+- Self-contained Windows x64 publish, Settings.json safety validation, portable ZIP packaging, SHA-256 and artifact upload all succeeded.
+- Artifact ID: `18430610550`; size: `144543906` bytes; digest: `sha256:c2b70bd4aaf4a752db409c0f6fba71bbee90a4bc558a17847e34f4075a56227b`; expires 2027-01-31.
+- Artifact URL: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53210656522/artifacts/18430610550
+
+Manual Windows interaction testing remains outstanding. The automated build and tests do not prove physical mouse behavior, screen layout on the user's display, or physical CNC safety.

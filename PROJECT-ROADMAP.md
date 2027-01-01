@@ -633,3 +633,19 @@ This section supersedes earlier "current phase" summaries above.
 - Manual visual/runtime acceptance on the user's Windows computer is still outstanding. CI does not replace that test.
 - Phase 23 has not been merged or released. No merge is authorized by the CI result.
 - Simulation only: no controller transport, encoder hardware, motor pulses, spindle/coolant hardware outputs, physical machine motion or physical E-STOP test. No physical safety certification is claimed.
+
+
+---
+
+## Latest Phase 23 checkpoint after final operator-interface review — 2027-01-01
+
+- Branch: `phase-23-mdi-jog-mpg`
+- Exact source head: `f268cfd5d7864f711f69ea34242694186f81976c`
+- PR #30 remains open and unmerged, based on `phase-22-machine-config-io`.
+- Protected `main` remains `8ead156342a643c2c46b16ea6f7d390903a7b76b`.
+- Final UI review wired hold-to-Jog press/release/lost-capture handling to all eight X/Y/Z/A direction buttons. Mouse capture ensures release outside the button is observed. Focus loss and manual STOP clear the MPG Deadman state and synchronize the DRO/machine-state model.
+- Exact-head Windows CI Run #119: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53210656522
+- Results: **353 passed, 0 failed, 0 skipped; 0 build warnings; 0 build errors.**
+- Windows x64 self-contained publish, Settings.json validation, ZIP packaging, SHA-256 and artifact upload succeeded.
+- Artifact ID `18430610550`; size `144543906` bytes; digest `sha256:c2b70bd4aaf4a752db409c0f6fba71bbee90a4bc558a17847e34f4075a56227b`; expires 2027-01-31.
+- Manual Windows acceptance remains outstanding. Simulation only; no physical controller or CNC machine was tested.
