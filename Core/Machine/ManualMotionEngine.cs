@@ -1,0 +1,201 @@
+using JandaliCnc4Axis.Core.Cam;
+
+namespace JandaliCnc4Axis.Core.Machine;
+
+public enum ManualMotionCommandResult
+{
+    Accepted,
+    Busy,
+    RejectedInvalidRequest,
+    RejectedUnsafe,
+    RejectedPlanner,
+    Completed,
+    Stopped,
+    Idle
+}
+
+public sealed record ManualMotionSnapshot(
+    bool Active,
+    SimulationMotionOwner Owner,
+    ToolpathPosition Position,
+    int NextSampleIndex,
+    int SampleCount,
+    string? Message);
+
+/// <summary>
+/// Deterministic incremental Jog and simulated MPG executor. Every move is planned by
+/// Phase 21 MotionPlanner and must claim the Phase 22/23 simulation ownership gate.
+/// This class has no physical I/O or continuous hardware input.
+/// </summary>
+public sealed class ManualMotionEngine
+{
+    private readonly MachineSimulationCoordinator _coordinator;
+    private readonly MotionPlannerOptions _plannerOptions;
+    private readonly object _sync = new();
+    private ToolpathPosition _position;
+    private IReadOnlyList<MotionPlanSample> _samples = Array.Empty<MotionPlanSample>();
+    private SimulationMotionOwner _owner = SimulationMotionOwner.None;
+    private int _nextSampleIndex;
+    private bool _active;
+    private string? _message;
+
+    public ManualMotionEngine(MachineSimulationCoordinator coordinator,
+        MotionPlannerOptions plannerOptions, ToolpathPosition initialPosition)
+    {
+        _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
+        _plannerOptions = plannerOptions ?? throw new ArgumentNullException(nameof(plannerOptions));
+        if (!Finite(initialPosition))
+            throw new ArgumentException("Initial machine position must be finite.", nameof(initialPosition));
+        _position = initialPosition;
+    }
+
+    public ManualMotionSnapshot Snapshot
+    {
+        get
+        {
+            lock (_sync)
+                return new ManualMotionSnapshot(_active, _owner, _position,
+                    _nextSampleIndex, _samples.Count, _message);
+        }
+    }
+
+    public ManualMotionCommandResult StartJogIncrement(MotionAxis axis, double distance, double feedRate) =>
+        StartIncremental(SimulationMotionOwner.Jog, axis, distance, feedRate);
+
+    public ManualMotionCommandResult StartMpgDetents(MotionAxis axis, int detents,
+        double increment, double feedRate, bool deadmanEnabled)
+    {
+        if (!deadmanEnabled || detents == 0 || Math.Abs((long)detents) > 1000 ||
+            !double.IsFinite(increment) || increment <= 0 ||
+            !SupportedIncrement(axis, increment))
+            return ManualMotionCommandResult.RejectedInvalidRequest;
+
+        var distance = detents * increment;
+        if (!double.IsFinite(distance) || distance == 0)
+            return ManualMotionCommandResult.RejectedInvalidRequest;
+        return StartIncremental(SimulationMotionOwner.Mpg, axis, distance, feedRate);
+    }
+
+    public ManualMotionCommandResult StartIncremental(SimulationMotionOwner owner,
+        MotionAxis axis, double distance, double feedRate)
+    {
+        if (owner is not (SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg) ||
+            !Enum.IsDefined(axis) || !double.IsFinite(distance) || distance == 0 ||
+            !double.IsFinite(feedRate) || feedRate <= 0)
+            return ManualMotionCommandResult.RejectedInvalidRequest;
+
+        lock (_sync)
+        {
+            if (_active)
+                return ManualMotionCommandResult.Busy;
+            if (!_coordinator.MotionPermitted)
+                return ManualMotionCommandResult.RejectedUnsafe;
+
+            var target = axis switch
+            {
+                MotionAxis.X => _position with { X = _position.X + distance },
+                MotionAxis.Y => _position with { Y = _position.Y + distance },
+                MotionAxis.Z => _position with { Z = _position.Z + distance },
+                MotionAxis.A => _position with { A = (_position.A ?? 0) + distance },
+                _ => _position
+            };
+            if (!Finite(target))
+                return ManualMotionCommandResult.RejectedInvalidRequest;
+
+            var lineText = $"G1 {axis}{targetValue(axis, target)} F{feedRate}";
+            var program = new ExternalGCodeProgram(
+                $"Simulated {owner} move",
+                new[] { new ExternalGCodeLine(1, lineText, 0, null, true) },
+                new[] { new ExternalGCodeMove(1, ToolpathMoveKind.Cutting,
+                    _position, target, feedRate, null, false, 1) },
+                Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
+            var plan = MotionPlanner.Plan(program, _plannerOptions);
+            if (!plan.IsValid || plan.Blocks.Count != 1)
+            {
+                _message = string.Join("; ", plan.Issues.Select(issue => issue.Message));
+                return ManualMotionCommandResult.RejectedPlanner;
+            }
+
+            var ownership = _coordinator.TryAcquireManualMotion(owner);
+            if (ownership != MotionOwnershipResult.Acquired)
+            {
+                _message = ownership.ToString();
+                return ownership == MotionOwnershipResult.Busy
+                    ? ManualMotionCommandResult.Busy
+                    : ManualMotionCommandResult.RejectedUnsafe;
+            }
+
+            _owner = owner;
+            _samples = plan.Blocks.SelectMany(block => block.Samples).ToArray();
+            _nextSampleIndex = _samples.Count > 1 ? 1 : 0;
+            _active = true;
+            _message = "SIMULATION: planned manual move accepted.";
+            return ManualMotionCommandResult.Accepted;
+        }
+    }
+
+    /// <summary>Advance one planned sample. Ownership is released only after the endpoint is reached.</summary>
+    public ManualMotionCommandResult Advance()
+    {
+        lock (_sync)
+        {
+            if (!_active)
+                return ManualMotionCommandResult.Idle;
+
+            if (_nextSampleIndex < _samples.Count)
+            {
+                _position = _samples[_nextSampleIndex].Position;
+                _nextSampleIndex++;
+            }
+
+            if (_nextSampleIndex >= _samples.Count)
+            {
+                _active = false;
+                _coordinator.ReleaseManualMotion(_owner);
+                _owner = SimulationMotionOwner.None;
+                _message = "SIMULATED manual move completed.";
+                return ManualMotionCommandResult.Completed;
+            }
+
+            return ManualMotionCommandResult.Accepted;
+        }
+    }
+
+    /// <summary>Immediate non-resumable STOP for the current simulated manual action.</summary>
+    public ManualMotionCommandResult Stop()
+    {
+        lock (_sync)
+        {
+            if (!_active)
+                return ManualMotionCommandResult.Idle;
+            _coordinator.ReleaseManualMotion(_owner);
+            _active = false;
+            _owner = SimulationMotionOwner.None;
+            _samples = Array.Empty<MotionPlanSample>();
+            _nextSampleIndex = 0;
+            _message = "STOP: simulated manual action terminated; it cannot be resumed.";
+            return ManualMotionCommandResult.Stopped;
+        }
+    }
+
+    private static bool SupportedIncrement(MotionAxis axis, double increment)
+    {
+        var supported = axis == MotionAxis.A
+            ? new[] { 0.1, 1d, 10d }
+            : new[] { 0.001, 0.01, 0.1, 1d, 10d };
+        return supported.Any(value => Math.Abs(value - increment) <= 1e-9);
+    }
+
+    private static bool Finite(ToolpathPosition position) =>
+        double.IsFinite(position.X) && double.IsFinite(position.Y) &&
+        double.IsFinite(position.Z) && (!position.A.HasValue || double.IsFinite(position.A.Value));
+
+    private static string targetValue(MotionAxis axis, ToolpathPosition target) => axis switch
+    {
+        MotionAxis.X => target.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        MotionAxis.Y => target.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        MotionAxis.Z => target.Z.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        MotionAxis.A => (target.A ?? 0).ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        _ => "0"
+    };
+}
