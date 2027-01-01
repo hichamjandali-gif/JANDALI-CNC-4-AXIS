@@ -22,6 +22,7 @@ public sealed class MachineSimulationCoordinator
     private readonly VirtualIoRegistry _io;
     private readonly ProgramExecutionEngine _execution;
     private readonly MachineLimitMonitor _limits = new();
+    private readonly MotionOwnershipArbiter _ownership = new();
     private SimulatedHomingEngine _homing = new();
     private readonly SimulatedSpindle _spindle = new();
     private readonly SimulatedCoolant _coolant = new();
@@ -47,7 +48,26 @@ public sealed class MachineSimulationCoordinator
     private bool IsHomingActive => _homing.Snapshot.State is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or SimulatedHomingState.SlowLatch or SimulatedHomingState.PullOff;
 
     public VirtualIoRegistry Io => _io;
-    public bool MotionPermitted => !_motionInhibited && !IsHomingActive;
+    public MotionOwnershipSnapshot Ownership => _ownership.Snapshot;
+    public bool MotionPermitted => !_motionInhibited && !IsHomingActive &&
+        _ownership.Snapshot.Owner != SimulationMotionOwner.Faulted;
+
+    /// <summary>Acquire the shared simulation pipeline for MDI, Jog or MPG; no request is queued.</summary>
+    public MotionOwnershipResult TryAcquireManualMotion(SimulationMotionOwner owner)
+    {
+        RefreshLimits();
+        if (_motionInhibited || IsHomingActive || owner is not
+            (SimulationMotionOwner.Mdi or SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg))
+            return _motionInhibited ? MotionOwnershipResult.Faulted : MotionOwnershipResult.InvalidOwner;
+        return _ownership.TryAcquire(owner);
+    }
+
+    public MotionOwnershipResult ReleaseManualMotion(SimulationMotionOwner owner)
+    {
+        if (owner is not (SimulationMotionOwner.Mdi or SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg))
+            return MotionOwnershipResult.InvalidOwner;
+        return _ownership.Release(owner);
+    }
 
     public MachineSimulationSnapshot Snapshot => new(_motionInhibited, _faultCode, _lastLimits,
         _homing.Snapshot, _spindle.Snapshot, _coolant.Snapshot, _execution.Snapshot);
@@ -71,8 +91,15 @@ public sealed class MachineSimulationCoordinator
             return false;
         var settings = _configuration.Axes.SingleOrDefault(a => a.Axis == axis && a.Enabled);
         if (settings is null) return false;
+        var ownership = _ownership.TryAcquire(SimulationMotionOwner.Homing);
+        if (ownership is not (MotionOwnershipResult.Acquired or MotionOwnershipResult.AlreadyOwned))
+            return false;
         var started = _homing.Start(settings, _io);
-        if (!started) LatchFault("HOMING_START_FAILED");
+        if (!started)
+        {
+            _ownership.Release(SimulationMotionOwner.Homing);
+            LatchFault("HOMING_START_FAILED");
+        }
         return started;
     }
 
@@ -94,15 +121,23 @@ public sealed class MachineSimulationCoordinator
         var result = _homing.Advance();
         if (result.State is SimulatedHomingState.Faulted or SimulatedHomingState.Aborted)
             LatchFault(result.State == SimulatedHomingState.Faulted ? "HOMING_FAILED" : "HOMING_ABORTED");
+        else if (result.State == SimulatedHomingState.Completed)
+            _ownership.Release(SimulationMotionOwner.Homing);
         return result;
     }
 
     public ProgramExecutionCommandResult CycleStart()
     {
         RefreshLimits();
-        return _motionInhibited || IsHomingActive
-            ? ProgramExecutionCommandResult.RejectedInvalidState
-            : _execution.CycleStart();
+        if (_motionInhibited || IsHomingActive)
+            return ProgramExecutionCommandResult.RejectedInvalidState;
+        var ownership = _ownership.TryAcquire(SimulationMotionOwner.Program);
+        if (ownership is not (MotionOwnershipResult.Acquired or MotionOwnershipResult.AlreadyOwned))
+            return ProgramExecutionCommandResult.RejectedInvalidState;
+        var result = _execution.CycleStart();
+        if (result is not (ProgramExecutionCommandResult.Accepted or ProgramExecutionCommandResult.AlreadyInRequestedState))
+            _ownership.Release(SimulationMotionOwner.Program);
+        return result;
     }
 
     public ProgramExecutionCommandResult Resume()
@@ -118,13 +153,21 @@ public sealed class MachineSimulationCoordinator
         RefreshLimits();
         if (_motionInhibited || IsHomingActive) return _execution.Snapshot;
         var snapshot = _execution.Advance();
+        if (snapshot.State is ProgramExecutionState.Completed or ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
+            _ownership.Release(SimulationMotionOwner.Program);
         return snapshot;
     }
 
     public ProgramExecutionCommandResult FeedHold() => _execution.FeedHold();
 
     /// <summary>STOP terminates the program independently; it does not clear a machine fault.</summary>
-    public ProgramExecutionCommandResult Stop() => _execution.Stop();
+    public ProgramExecutionCommandResult Stop()
+    {
+        var result = _execution.Stop();
+        if (result is ProgramExecutionCommandResult.Accepted or ProgramExecutionCommandResult.AlreadyInRequestedState)
+            _ownership.StopActive();
+        return result;
+    }
 
     /// <summary>
     /// Explicit Reset is the only operation that clears a latched simulation interlock.
@@ -133,13 +176,21 @@ public sealed class MachineSimulationCoordinator
     public ProgramExecutionCommandResult Reset()
     {
         RefreshLimits();
-        if (_lastLimits.Any(x => x.MinimumActive || x.MaximumActive || x.Contradictory))
+        if (_lastLimits.Any(x => x.MinimumActive || x.MaximumActive || x.Contradictory) || IsHomingActive)
+            return ProgramExecutionCommandResult.RejectedInvalidState;
+        var currentOwner = _ownership.Snapshot.Owner;
+        if (currentOwner is SimulationMotionOwner.Mdi or SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg or SimulationMotionOwner.Homing)
             return ProgramExecutionCommandResult.RejectedInvalidState;
         var result = _execution.Reset();
         if (result == ProgramExecutionCommandResult.RejectedInvalidProgram)
             result = ProgramExecutionCommandResult.Accepted;
         if (result == ProgramExecutionCommandResult.Accepted)
         {
+            if (currentOwner == SimulationMotionOwner.Faulted &&
+                _ownership.TryResetFault(true) != MotionOwnershipResult.Released)
+                return ProgramExecutionCommandResult.RejectedInvalidState;
+            if (currentOwner == SimulationMotionOwner.Program)
+                _ownership.Release(SimulationMotionOwner.Program);
             _motionInhibited = false;
             _faultCode = null;
             _homing = new SimulatedHomingEngine();
@@ -193,6 +244,7 @@ public sealed class MachineSimulationCoordinator
         if (_motionInhibited) return;
         _motionInhibited = true;
         _faultCode = code;
+        _ownership.LatchFault(code);
         if (_execution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
             _execution.Stop();
         if (_homing.Snapshot.State is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or
