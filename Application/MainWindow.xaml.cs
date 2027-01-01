@@ -1299,6 +1299,13 @@ public partial class MainWindow : Window
 
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
+        _machineSimulation?.RefreshSafety();
+        if (_machineSimulation?.Snapshot.MotionInhibited == true)
+        {
+            SetStatus(_arabic ? "Cycle Start محظور: عالج عطل الحد الافتراضي ثم اضغط RESET." :
+                "Cycle Start blocked: release the virtual limit fault, then press RESET.");
+            return;
+        }
         if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
         if (_externalProgram is not null)
         {
