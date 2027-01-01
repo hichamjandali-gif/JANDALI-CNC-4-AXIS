@@ -52,6 +52,10 @@ public partial class MainWindow : Window
     private readonly List<int> _externalFrameMoveIndexes = new();
     private readonly List<MotionPlanSample> _externalFrameSamples = new();
     private readonly HashSet<int> _externalMoveEndFrames = new();
+    private ToolpathSimulationResult? _externalBaseSimulation;
+    private readonly List<int> _externalBaseFrameMoveIndexes = new();
+    private readonly List<MotionPlanSample> _externalBaseFrameSamples = new();
+    private readonly HashSet<int> _externalBaseMoveEndFrames = new();
     private bool _feedHoldDecelerating;
     private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
@@ -1023,6 +1027,13 @@ public partial class MainWindow : Window
             _activeSimulation = new ToolpathSimulationResult(frames,
                 new ToolpathVerificationReport(findings), feedDistance, rapidDistance,
                 feedTime, rapidTime, motionPlan.TotalDurationSeconds, 0);
+            _externalBaseSimulation = _activeSimulation;
+            _externalBaseFrameMoveIndexes.Clear();
+            _externalBaseFrameMoveIndexes.AddRange(_externalFrameMoveIndexes);
+            _externalBaseFrameSamples.Clear();
+            _externalBaseFrameSamples.AddRange(_externalFrameSamples);
+            _externalBaseMoveEndFrames.Clear();
+            foreach (var endFrame in _externalMoveEndFrames) _externalBaseMoveEndFrames.Add(endFrame);
             _simulationTimer.Stop();
             _simulationFrameIndex = 0;
             SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
@@ -1487,6 +1498,19 @@ public partial class MainWindow : Window
             if (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
                 _programExecution.Stop();
             _programExecution.Reset();
+            if (_externalBaseSimulation is not null)
+            {
+                _activeSimulation = _externalBaseSimulation;
+                _externalFrameMoveIndexes.Clear();
+                _externalFrameMoveIndexes.AddRange(_externalBaseFrameMoveIndexes);
+                _externalFrameSamples.Clear();
+                _externalFrameSamples.AddRange(_externalBaseFrameSamples);
+                _externalMoveEndFrames.Clear();
+                foreach (var endFrame in _externalBaseMoveEndFrames) _externalMoveEndFrames.Add(endFrame);
+                _feedHoldDecelerating = false;
+                _feedHoldStopFrame = -1;
+                SimProgressSlider.Maximum = Math.Max(0, _activeSimulation.Frames.Count - 1);
+            }
         }
         SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetSimulationFrame(0);
