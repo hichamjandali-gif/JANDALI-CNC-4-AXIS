@@ -564,10 +564,10 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 ## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics (implementation in progress)
 
 - Branch: `phase-21-motion-planner-4-axis`; PR #28 remains draft/open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
-- Verified implementation source SHA: `dad065a3a0335e1a7672d5cb8a1fb4fccf3b2630`.
+- Verified exact-head source SHA: `1fb414a3a0255b7cd964512e4a60fc6cfe3a1f4a`.
 - Plan and engineering report: [PHASE-21-PLAN.md](Documentation/PHASE-21-PLAN.md) and [PHASE-21-REPORT.md](Documentation/PHASE-21-REPORT.md).
 - Implemented on the feature branch: independent A-only angular planning; explicit-radius simultaneous XYZ+A mapping; 3-axis/A-disabled rejection; G61/G64 modal capture and junction planning; mandatory M0/M1/Single Block zero-speed boundaries; trapezoidal and jerk-limited S-curve profiles; planner-sampled external G-code playback; planned simulation Feed Hold deceleration and tail replan; bilingual persisted X/Y/Z/A limit and curve settings.
-- Windows CI Run #101 passed on the verified source SHA: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124252572 — 292 passed, 0 failed, 0 skipped, 0 warnings, 0 errors; self-contained win-x64 publish, JSON validation and artifact upload succeeded.
+- Windows CI Run #106 passed on the exact branch head: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124448757 — 292 passed, 0 failed, 0 skipped, 0 warnings, 0 errors; self-contained win-x64 publish, JSON validation and artifact upload succeeded.
 - Safety: simulation only; no controller I/O, pulses, drive/spindle/coolant output, physical E-STOP or physical motion. Missing axis limits or required rotary radius fail closed.
 - Manual Windows desktop acceptance remains outstanding. Full rotary stock-surface kinematics and generated-CAM playback integration remain future work. Do not merge this PR or main until user acceptance and phase review are complete.
 
