@@ -449,6 +449,7 @@ public partial class MainWindow : Window
             : _manualMotionEngine?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
         _manualMotionTimer.Stop();
         _continuousJogHeld = false;
+        MpgDeadmanCheckBox.IsChecked = false;
         var stoppedPosition = _manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0);
         UpdateMachineStateFromMachinePosition(stoppedPosition);
         UpdateDroFromPosition(stoppedPosition);
@@ -457,17 +458,23 @@ public partial class MainWindow : Window
 
     private void StopManualMotionOnFocusLoss()
     {
-        if (_manualMotionEngine?.Snapshot.Active != true) return;
-        var owner = _manualMotionEngine.Snapshot.Owner;
-        if (owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi)
-            _mdiSession?.Stop();
-        else
-            _manualMotionEngine.Stop();
+        if (_manualMotionEngine?.Snapshot.Active == true)
+        {
+            var owner = _manualMotionEngine.Snapshot.Owner;
+            if (owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi)
+                _mdiSession?.Stop();
+            else
+                _manualMotionEngine.Stop();
+        }
         _continuousJogHeld = false;
         _manualMotionTimer.Stop();
+        // Deadman is a momentary session permission, never a remembered preference.
         MpgDeadmanCheckBox.IsChecked = false;
-        UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
-        UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        if (_manualMotionEngine is not null)
+        {
+            UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
+            UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        }
     }
 
     private void SynchronizeManualPositionAfterProgram()
