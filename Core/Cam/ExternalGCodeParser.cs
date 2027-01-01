@@ -13,7 +13,7 @@ public sealed record ExternalGCodeProgram(
     IReadOnlyList<string> Warnings,
     bool UsesInches)
 {
-    public bool IsValid => Errors.Count == 0 && Moves.Count > 0;
+    public bool IsValid => Errors.Count == 0 && (Moves.Count > 0 || Lines.Any(line => line.IsExecutableBlock));
 }
 
 /// <summary>
