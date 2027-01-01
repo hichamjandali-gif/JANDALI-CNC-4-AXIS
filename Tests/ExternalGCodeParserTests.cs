@@ -101,7 +101,7 @@ public sealed class ExternalGCodeParserTests
     }
 
     [Fact]
-    public void RejectsUnknownCommandsCannedCyclesAndNonZeroRotaryMotion()
+    public void RejectsUnknownCommandsAndCoversCannedCyclesAndRotaryParsing()
     {
         var unknown = ExternalGCodeParser.Parse("G41 D1\nG1 X10 F100\nM30");
         var canned = ExternalGCodeParser.Parse("G81 X1 Z-5 R1 F100\nG80\nM30");
@@ -109,7 +109,8 @@ public sealed class ExternalGCodeParserTests
 
         Assert.Contains(unknown.Errors, issue => issue.Code == "CUTTER_DIAMETER_MISSING");
         Assert.True(canned.IsValid, string.Join(" | ", canned.Errors.Select(issue => issue.Message)));
-        Assert.Contains(rotary.Errors, issue => issue.Code == "A_AXIS_UNSUPPORTED");
+        Assert.True(rotary.IsValid, string.Join(" | ", rotary.Errors.Select(issue => issue.Message)));
+        Assert.Equal(30, rotary.Moves[^1].End.A, 3);
     }
 
     [Fact]
