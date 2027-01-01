@@ -44,6 +44,8 @@ public sealed class MachineSimulationCoordinator
         RefreshLimits();
     }
 
+    public VirtualIoRegistry Io => _io;
+
     public MachineSimulationSnapshot Snapshot => new(_motionInhibited, _faultCode, _lastLimits,
         _homing.Snapshot, _spindle.Snapshot, _coolant.Snapshot, _execution.Snapshot);
 
