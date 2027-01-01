@@ -65,6 +65,20 @@ public sealed class ManualMotionEngine
         }
     }
 
+    /// <summary>Synchronize the manual DRO origin after another exclusive simulation owner completes.</summary>
+    public bool SynchronizePosition(ToolpathPosition position)
+    {
+        if (!Finite(position)) return false;
+        lock (_sync)
+        {
+            if (_active || _owner != SimulationMotionOwner.None ||
+                !_coordinator.IsPositionWithinConfiguredTravel(position))
+                return false;
+            _position = position;
+            return true;
+        }
+    }
+
     public ManualMotionCommandResult StartJogIncrement(MotionAxis axis, double distance, double feedRate) =>
         StartIncremental(SimulationMotionOwner.Jog, axis, distance, feedRate);
 
