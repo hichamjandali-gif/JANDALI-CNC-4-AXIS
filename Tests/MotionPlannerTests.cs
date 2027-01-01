@@ -99,6 +99,23 @@ public sealed class MotionPlannerTests
     }
 
     [Fact]
+    public void AngularAndLinearPathUnitsCannotBlendAcrossTheirBoundary()
+    {
+        var program = new ExternalGCodeProgram("mixed-units",
+            new[] { new ExternalGCodeLine(1, "G1 A90 F300", 0), new ExternalGCodeLine(2, "G1 X10 F300", 1) },
+            new[]
+            {
+                new ExternalGCodeMove(1, ToolpathMoveKind.Cutting, new ToolpathPosition(0,0,0,0), new ToolpathPosition(0,0,0,90), 300, null, false, 1),
+                new ExternalGCodeMove(2, ToolpathMoveKind.Cutting, new ToolpathPosition(0,0,0,90), new ToolpathPosition(10,0,0,90), 300, null, false, 2)
+            },
+            Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
+        var plan = MotionPlanner.Plan(program, Limits());
+        Assert.True(plan.IsValid);
+        Assert.Equal(0, plan.Blocks[0].ExitVelocity, 8);
+        Assert.Equal(0, plan.Blocks[1].EntryVelocity, 8);
+    }
+
+    [Fact]
     public void G61ForcesZeroJunctionSpeedWhileG64AllowsSafeCornerBlend()
     {
         var exact = UnifiedGCodeInterpreter.Interpret("G61\nG1 X10 F600\nG1 Y10");
