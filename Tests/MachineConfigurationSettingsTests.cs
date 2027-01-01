@@ -19,7 +19,7 @@ public sealed class MachineConfigurationSettingsTests
         MotionPlanner = new MotionPlannerSettings(),
         MachineConfiguration = new MachineConfiguration
         {
-            AxisMode = MachineAxisMode.FourAxis,
+            AxisMode = JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis,
             Axes = new[]
             {
                 new AxisMachineConfiguration { Axis = MachineAxis.X },
@@ -70,7 +70,7 @@ public sealed class MachineConfigurationSettingsTests
         var settings = ValidSettings();
         settings.MachineConfiguration = settings.MachineConfiguration with
         {
-            AxisMode = (MachineAxisMode)99
+            AxisMode = (JandaliCnc4Axis.Core.Machine.MachineAxisMode)99
         };
         var validation = SettingsValidator.Validate(settings);
         Assert.False(validation.IsValid);
