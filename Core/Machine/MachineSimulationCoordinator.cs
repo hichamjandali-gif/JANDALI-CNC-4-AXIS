@@ -177,6 +177,8 @@ public sealed class MachineSimulationCoordinator
         _faultCode = code;
         if (_execution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
             _execution.Stop();
-        _homing.Abort("Simulation interlock fault: " + code);
+        if (_homing.Snapshot.State is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or
+            SimulatedHomingState.SlowLatch or SimulatedHomingState.PullOff)
+            _homing.Abort("Simulation interlock fault: " + code);
     }
 }
