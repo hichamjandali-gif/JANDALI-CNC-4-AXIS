@@ -561,14 +561,15 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Engine remains controller-neutral and has no physical controller I/O, USB/Serial/LPT writes, pulses, spindle/coolant outputs, physical motion or physical E-STOP.
 - **Manual Windows desktop acceptance and formal user closure remain pending.** This merge is development integration only, not a public release or hardware approval.
 
-## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics (planning only)
+## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics (implementation in progress)
 
-- Branch: `phase-21-motion-planner-4-axis`, based on Phase 20 merge commit `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b`.
-- Plan: [Documentation/PHASE-21-PLAN.md](Documentation/PHASE-21-PLAN.md).
-- No Phase 21 runtime code has been written.
-- Scope proposal: explicit axis velocity/acceleration/jerk limits; look-ahead and junction planning; trapezoidal and true jerk-limited S-curve profiles; coordinated XYZ+A planning with explicit rotary radius and wrap policy; deterministic time sampling shared by simulation, DRO and viewport; planned simulation Feed Hold deceleration.
-- Safety: simulation only; no controller I/O, pulses, drive/spindle/coolant output, physical E-STOP or physical motion. Missing machine limits or rotary geometry must fail closed rather than be inferred.
-- Next gate: review the plan and units/kinematics contract before implementation.
+- Branch: `phase-21-motion-planner-4-axis`; PR #28 remains draft/open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
+- Current source checkpoint: `a4c246e4358919496ea3396fa01ea76c34a99023`.
+- Plan and engineering report: [PHASE-21-PLAN.md](Documentation/PHASE-21-PLAN.md) and [PHASE-21-REPORT.md](Documentation/PHASE-21-REPORT.md).
+- Implemented on the feature branch: independent A-only angular planning; explicit-radius simultaneous XYZ+A mapping; 3-axis/A-disabled rejection; G61/G64 modal capture and junction planning; mandatory M0/M1/Single Block zero-speed boundaries; trapezoidal and jerk-limited S-curve profiles; planner-sampled external G-code playback; planned simulation Feed Hold deceleration and tail replan; bilingual persisted X/Y/Z/A limit and curve settings.
+- Current exact-head Windows CI Run #49 is pending/in progress: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53123193222. No final test count or warning count is claimed yet.
+- Safety: simulation only; no controller I/O, pulses, drive/spindle/coolant output, physical E-STOP or physical motion. Missing axis limits or required rotary radius fail closed.
+- Manual Windows desktop acceptance remains outstanding. Do not merge this PR or main until exact-head CI and phase review are complete.
 
 ## Phase 20 / Phase 21 management checkpoint — 2026-12-31
 
