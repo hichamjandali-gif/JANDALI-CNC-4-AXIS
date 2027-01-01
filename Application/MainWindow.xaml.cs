@@ -1440,10 +1440,11 @@ public partial class MainWindow : Window
                 if (_externalProgram.Moves[moveIndex].Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
                 else feedDistance += delta;
                 previousDistance = sample.PathDistanceMm;
+                var globalSample = sample with { TimeSeconds = current.TimeSeconds + sample.TimeSeconds };
                 frames.Add(new SimulationFrame(block.SourceLine, block.SourceLine, _externalProgram.Moves.Count,
-                    sample.Position, current.TimeSeconds + sample.TimeSeconds, feedDistance, rapidDistance));
+                    globalSample.Position, globalSample.TimeSeconds, feedDistance, rapidDistance));
                 _externalFrameMoveIndexes.Add(moveIndex);
-                _externalFrameSamples.Add(sample);
+                _externalFrameSamples.Add(globalSample);
             }
             _feedHoldStopFrame = frames.Count - 1;
             _feedHoldDecelerating = true;
@@ -1462,11 +1463,15 @@ public partial class MainWindow : Window
                         if (tailMove.Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
                         else feedDistance += delta;
                         previousTailDistance = sample.PathDistanceMm;
+                        var globalSample = sample with
+                        {
+                            TimeSeconds = current.TimeSeconds + tailDuration + sample.TimeSeconds
+                        };
                         frames.Add(new SimulationFrame(tailBlock.SourceLine, tailBlock.SourceLine,
-                            _externalProgram.Moves.Count, sample.Position,
-                            current.TimeSeconds + tailDuration + sample.TimeSeconds, feedDistance, rapidDistance));
+                            _externalProgram.Moves.Count, globalSample.Position,
+                            globalSample.TimeSeconds, feedDistance, rapidDistance));
                         _externalFrameMoveIndexes.Add(tailStartIndex + tailBlock.CanonicalMoveIndex);
-                        _externalFrameSamples.Add(sample);
+                        _externalFrameSamples.Add(globalSample);
                     }
                     _externalMoveEndFrames.Add(frames.Count - 1);
                 }
