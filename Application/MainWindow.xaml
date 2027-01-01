@@ -66,8 +66,9 @@
        <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
        <ComboBox x:Name="RotaryJogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
       </StackPanel>
+      <CheckBox x:Name="ContinuousJogCheckBox" Content="Hold to Jog (planned segments)" Foreground="{StaticResource MutedBrush}" FontSize="9" Margin="2,4"/>
       <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="1">
-       <TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
+       <TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" PreviewMouseLeftButtonDown="JogButton_PreviewMouseDown" PreviewMouseLeftButtonUp="JogButton_PreviewMouseUp" LostMouseCapture="JogButton_LostMouseCapture" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
        <Button Content="X −" Tag="X,-1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9"/><Button Content="X +" Tag="X,1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/>
        <TextBlock/><Button Content="Y −" Tag="Y,-1" Click="JogButton_Click" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
       </UniformGrid>
@@ -172,6 +173,39 @@
      <Slider x:Name="SpindleOverrideSlider" Minimum="10" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="False" ValueChanged="SpindleOverride_Changed"/>
      <TextBlock Text="Simulation controls only — no hardware output." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" FontSize="10"/>
     </StackPanel></Border></TabItem>
+     <TabItem x:Name="MdiTab" Header="MDI / MANUAL">
+      <Grid Margin="12" Background="#0D1421">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <TextBlock x:Name="MdiHeading" Text="MANUAL DATA INPUT — SIMULATION ONLY" Foreground="{StaticResource CyanBrush}" FontSize="17" FontWeight="Bold" Margin="4"/>
+       <Grid Grid.Row="1" Margin="4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBox x:Name="MdiCommandBox" Height="36" FontFamily="Consolas" FontSize="16" FlowDirection="LeftToRight" VerticalContentAlignment="Center" KeyDown="MdiCommandBox_KeyDown" ToolTip="One G-code block only, e.g. G1 X10 F300"/>
+        <Button x:Name="MdiSubmitButton" Grid.Column="1" Content="EXECUTE BLOCK" Click="MdiSubmit_Click" Style="{StaticResource PrimaryButton}" Margin="6,0" Padding="12,4"/>
+        <Button x:Name="MdiStopButton" Grid.Column="2" Content="STOP" Click="MdiStop_Click" Style="{StaticResource DangerButton}" Padding="12,4"/>
+       </Grid>
+       <ListBox x:Name="MdiHistoryList" Grid.Row="2" Margin="4" Background="#0B1220" Foreground="#E2E8F0" BorderBrush="#334155" FontFamily="Consolas" FontSize="12" FlowDirection="LeftToRight"/>
+       <StackPanel Grid.Row="3" Margin="4">
+        <TextBlock x:Name="MdiModalStateText" Text="G21 | G90 | G17 | G54" Foreground="{StaticResource MutedBrush}" Margin="2"/>
+        <TextBlock x:Name="MdiStatusText" Text="MDI ready — simulation only. Hardware motion is disabled." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" Margin="2"/>
+        <Border BorderBrush="#475569" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,6,0,0">
+         <StackPanel>
+          <TextBlock x:Name="MpgHeading" Text="SIMULATED MPG HANDWHEEL" Foreground="{StaticResource CyanBrush}" FontWeight="Bold"/>
+          <WrapPanel Margin="0,5">
+           <TextBlock x:Name="MpgAxisLabel" Text="Axis" Foreground="White" VerticalAlignment="Center"/>
+           <ComboBox x:Name="MpgAxisCombo" Width="65" SelectedIndex="0" Margin="4,0"><ComboBoxItem Content="X"/><ComboBoxItem Content="Y"/><ComboBoxItem Content="Z"/><ComboBoxItem Content="A"/></ComboBox>
+           <TextBlock x:Name="MpgStepLabel" Text="Increment" Foreground="White" VerticalAlignment="Center"/>
+           <ComboBox x:Name="MpgStepCombo" Width="80" SelectedIndex="1" Margin="4,0"><ComboBoxItem Content="0.01"/><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+           <TextBlock x:Name="MpgDetentsLabel" Text="Detents" Foreground="White" VerticalAlignment="Center"/>
+           <TextBox x:Name="MpgDetentsBox" Width="60" Text="10" Margin="4,0"/>
+           <CheckBox x:Name="MpgDeadmanCheckBox" Content="Deadman enabled" Foreground="White" Margin="8,0" VerticalAlignment="Center"/>
+           <Button x:Name="MpgApplyButton" Content="APPLY MPG" Click="MpgApply_Click" Style="{StaticResource PrimaryButton}"/>
+          </WrapPanel>
+          <TextBlock x:Name="MpgNoteText" Text="Virtual detents only — no encoder or hardware input is connected." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" FontSize="10"/>
+         </StackPanel>
+        </Border>
+       </StackPanel>
+      </Grid>
+     </TabItem>
      <TabItem x:Name="WizardsTab" Header="WIZARDS / CAD-CAM">
       <drawing:DrawingWorkspaceControl x:Name="EmbeddedCadWorkspace"/>
      </TabItem>
