@@ -47,6 +47,7 @@ public sealed class MachineSimulationCoordinator
     private bool IsHomingActive => _homing.Snapshot.State is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or SimulatedHomingState.SlowLatch or SimulatedHomingState.PullOff;
 
     public VirtualIoRegistry Io => _io;
+    public bool MotionPermitted => !_motionInhibited && !IsHomingActive;
 
     public MachineSimulationSnapshot Snapshot => new(_motionInhibited, _faultCode, _lastLimits,
         _homing.Snapshot, _spindle.Snapshot, _coolant.Snapshot, _execution.Snapshot);
