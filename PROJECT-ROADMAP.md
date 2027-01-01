@@ -585,7 +585,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 22 — Machine Configuration & Simulation I/O
 
-**Status: IMPLEMENTED — exact-head Windows CI and manual Windows acceptance pending.** PR #29 remains open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
+**Status: IMPLEMENTED — Windows CI passed; manual Windows acceptance pending.** PR #29 remains open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
 
 - Branch: `phase-22-machine-config-io`.
 - Plan: [Documentation/PHASE-22-PLAN.md](Documentation/PHASE-22-PLAN.md).
