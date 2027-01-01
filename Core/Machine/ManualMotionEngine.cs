@@ -62,6 +62,94 @@ public sealed class ManualMotionEngine
     public ManualMotionCommandResult StartJogIncrement(MotionAxis axis, double distance, double feedRate) =>
         StartIncremental(SimulationMotionOwner.Jog, axis, distance, feedRate);
 
+    /// <summary>Execute a validated one-command MDI result through the same planner and interlocks as Jog.</summary>
+    public ManualMotionCommandResult StartMdiProgram(UnifiedGCodeResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (!result.IsValid || result.Program.Moves.Count == 0)
+            return ManualMotionCommandResult.RejectedInvalidRequest;
+
+        lock (_sync)
+        {
+            if (_active)
+                return ManualMotionCommandResult.Busy;
+            if (!_coordinator.MotionPermitted)
+                return ManualMotionCommandResult.RejectedUnsafe;
+
+            var first = result.Program.Moves[0].Start;
+            if (!Near(first, _position))
+            {
+                _message = "MDI start position does not match the current simulated machine position.";
+                return ManualMotionCommandResult.RejectedInvalidRequest;
+            }
+
+            foreach (var move in result.Program.Moves)
+            {
+                if (!WithinConfiguredAxes(move.Start) || !WithinConfiguredAxes(move.End))
+                    return ManualMotionCommandResult.RejectedUnsafe;
+            }
+
+            var plan = MotionPlanner.Plan(result, _plannerOptions);
+            if (!plan.IsValid || plan.Blocks.Count != result.Program.Moves.Count)
+            {
+                _message = string.Join("; ", plan.Issues.Select(issue => issue.Message));
+                return ManualMotionCommandResult.RejectedPlanner;
+            }
+
+            var ownership = _coordinator.TryAcquireManualMotion(SimulationMotionOwner.Mdi);
+            if (ownership != MotionOwnershipResult.Acquired)
+            {
+                _message = ownership.ToString();
+                return ownership is MotionOwnershipResult.Busy or MotionOwnershipResult.AlreadyOwned
+                    ? ManualMotionCommandResult.Busy : ManualMotionCommandResult.RejectedUnsafe;
+            }
+
+            _owner = SimulationMotionOwner.Mdi;
+            _samples = plan.Blocks.SelectMany(block => block.Samples).ToArray();
+            _nextSampleIndex = _samples.Count > 1 ? 1 : 0;
+            _active = true;
+            _message = "SIMULATION: MDI command planned and accepted.";
+            return ManualMotionCommandResult.Accepted;
+        }
+    }
+
+    private bool WithinConfiguredAxes(ToolpathPosition position)
+    {
+        foreach (var axis in new[] { MotionAxis.X, MotionAxis.Y, MotionAxis.Z, MotionAxis.A })
+        {
+            var value = axis switch
+            {
+                MotionAxis.X => position.X,
+                MotionAxis.Y => position.Y,
+                MotionAxis.Z => position.Z,
+                MotionAxis.A => position.A ?? 0,
+                _ => 0
+            };
+            var machineAxis = axis switch
+            {
+                MotionAxis.X => MachineAxis.X,
+                MotionAxis.Y => MachineAxis.Y,
+                MotionAxis.Z => MachineAxis.Z,
+                MotionAxis.A => MachineAxis.A,
+                _ => (MachineAxis)(-1)
+            };
+            if (axis == MotionAxis.A && !position.A.HasValue)
+                continue;
+            if (!_coordinator.IsAxisEnabled(machineAxis) ||
+                !_coordinator.IsPositionWithinConfiguredTravel(position))
+                return false;
+            if (!double.IsFinite(value))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool Near(ToolpathPosition left, ToolpathPosition right) =>
+        Math.Abs(left.X - right.X) <= 1e-6 &&
+        Math.Abs(left.Y - right.Y) <= 1e-6 &&
+        Math.Abs(left.Z - right.Z) <= 1e-6 &&
+        Math.Abs((left.A ?? 0) - (right.A ?? 0)) <= 1e-6;
+
     public ManualMotionCommandResult StartMpgDetents(MotionAxis axis, int detents,
         double increment, double feedRate, bool deadmanEnabled)
     {
