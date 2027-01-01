@@ -1,0 +1,49 @@
+<Window x:Class="JandaliCnc4Axis.Application.MotionPlannerSettingsWindow.MotionPlannerSettingsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Motion Planner Settings" Height="650" Width="760" MinHeight="540" MinWidth="620"
+ WindowStartupLocation="CenterOwner" ResizeMode="CanResize" Background="#111827" Foreground="#E5E7EB">
+ <Grid Margin="14">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <TextBlock x:Name="Heading" Text="MOTION PLANNER — measured machine limits" FontSize="20" FontWeight="Bold" Margin="4,0,4,12"/>
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+   <StackPanel>
+    <WrapPanel Margin="0,0,0,10">
+     <CheckBox x:Name="FourAxisCheck" Content="Enable four-axis planning" Margin="5" IsChecked="False"/>
+     <CheckBox x:Name="AAxisCheck" Content="Enable A axis" Margin="5" IsChecked="False"/>
+     <TextBlock x:Name="CurveLabel" Text="Curve" VerticalAlignment="Center" Margin="12,0,4,0"/>
+     <ComboBox x:Name="CurveCombo" Width="150" SelectedIndex="0">
+      <ComboBoxItem Content="Trapezoidal"/>
+      <ComboBoxItem Content="S-Curve (7 phase)"/>
+     </ComboBox>
+    </WrapPanel>
+    <WrapPanel Margin="0,0,0,12">
+     <TextBlock x:Name="RadiusLabel" Text="Rotary radius (mm)" VerticalAlignment="Center" Margin="4"/>
+     <TextBox x:Name="RadiusBox" Width="110" Margin="4"/>
+     <TextBlock x:Name="JunctionLabel" Text="Junction deviation (mm)" VerticalAlignment="Center" Margin="12,4,4,4"/>
+     <TextBox x:Name="JunctionBox" Width="90" Margin="4"/>
+     <TextBlock x:Name="SampleLabel" Text="Sample period (s)" VerticalAlignment="Center" Margin="12,4,4,4"/>
+     <TextBox x:Name="SampleBox" Width="80" Margin="4"/>
+    </WrapPanel>
+    <TextBlock x:Name="UnitsHint" Text="X/Y/Z: mm/s, mm/s², mm/s³. A: deg/s, deg/s², deg/s³. Enter measured values; zero values intentionally block planning." TextWrapping="Wrap" Foreground="#FBBF24" Margin="4,0,4,8"/>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <TextBlock Grid.Column="1" Text="Max velocity" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock Grid.Column="2" Text="Max acceleration" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock Grid.Column="3" Text="Max jerk" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock Grid.Column="4" Text="Minimum" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock Grid.Column="5" Text="Maximum" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock Grid.Row="1" Text="X" VerticalAlignment="Center"/><TextBox x:Name="XVelocity" Grid.Row="1" Grid.Column="1" Margin="2"/><TextBox x:Name="XAcceleration" Grid.Row="1" Grid.Column="2" Margin="2"/><TextBox x:Name="XJerk" Grid.Row="1" Grid.Column="3" Margin="2"/><TextBox x:Name="XMinimum" Grid.Row="1" Grid.Column="4" Margin="2"/><TextBox x:Name="XMaximum" Grid.Row="1" Grid.Column="5" Margin="2"/>
+     <TextBlock Grid.Row="2" Text="Y" VerticalAlignment="Center"/><TextBox x:Name="YVelocity" Grid.Row="2" Grid.Column="1" Margin="2"/><TextBox x:Name="YAcceleration" Grid.Row="2" Grid.Column="2" Margin="2"/><TextBox x:Name="YJerk" Grid.Row="2" Grid.Column="3" Margin="2"/><TextBox x:Name="YMinimum" Grid.Row="2" Grid.Column="4" Margin="2"/><TextBox x:Name="YMaximum" Grid.Row="2" Grid.Column="5" Margin="2"/>
+     <TextBlock Grid.Row="3" Text="Z" VerticalAlignment="Center"/><TextBox x:Name="ZVelocity" Grid.Row="3" Grid.Column="1" Margin="2"/><TextBox x:Name="ZAcceleration" Grid.Row="3" Grid.Column="2" Margin="2"/><TextBox x:Name="ZJerk" Grid.Row="3" Grid.Column="3" Margin="2"/><TextBox x:Name="ZMinimum" Grid.Row="3" Grid.Column="4" Margin="2"/><TextBox x:Name="ZMaximum" Grid.Row="3" Grid.Column="5" Margin="2"/>
+     <TextBlock Grid.Row="4" Text="A" VerticalAlignment="Center"/><TextBox x:Name="AVelocity" Grid.Row="4" Grid.Column="1" Margin="2"/><TextBox x:Name="AAcceleration" Grid.Row="4" Grid.Column="2" Margin="2"/><TextBox x:Name="AJerk" Grid.Row="4" Grid.Column="3" Margin="2"/><TextBox x:Name="AMinimum" Grid.Row="4" Grid.Column="4" Margin="2"/><TextBox x:Name="AMaximum" Grid.Row="4" Grid.Column="5" Margin="2"/>
+    </Grid>
+   </StackPanel>
+  </ScrollViewer>
+  <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+   <Button x:Name="CancelButton" Content="Cancel" MinWidth="100" Margin="4" Padding="12,6" IsCancel="True"/>
+   <Button x:Name="ApplyButton" Content="Apply" MinWidth="100" Margin="4" Padding="12,6" IsDefault="True" Click="ApplyButton_Click"/>
+  </StackPanel>
+ </Grid>
+</Window>
