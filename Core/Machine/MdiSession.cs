@@ -72,8 +72,9 @@ public sealed class MdiSession
             return Reject(MdiCommandStatus.RejectedSyntax, text, "Enter exactly one non-empty G-code block (maximum 256 characters).");
         if (!ValidateAllowlist(text, out var allowMessage))
             return Reject(MdiCommandStatus.RejectedUnsupported, text, allowMessage);
-        if (_motion.Snapshot.Active)
-            return Reject(MdiCommandStatus.Busy, text, "Another manual motion block is still active; wait until it reaches rest.");
+        if (_motion.Snapshot.Active ||
+            _coordinator.Ownership.Owner != SimulationMotionOwner.None)
+            return Reject(MdiCommandStatus.Busy, text, "Another motion owner is active; wait until the shared motion pipeline is idle.");
         if (!_coordinator.MotionPermitted)
             return Reject(MdiCommandStatus.RejectedUnsafe, text, "Machine simulation interlock is active.");
 
