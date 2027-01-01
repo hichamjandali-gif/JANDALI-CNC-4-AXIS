@@ -101,6 +101,8 @@ public sealed class ManualMotionEngine
             };
             if (!Finite(target))
                 return ManualMotionCommandResult.RejectedInvalidRequest;
+            if (!_coordinator.IsAxisEnabled(axis) || !_coordinator.IsPositionWithinConfiguredTravel(target))
+                return ManualMotionCommandResult.RejectedUnsafe;
 
             var lineText = $"G1 {axis}{targetValue(axis, target)} F{feedRate}";
             var program = new ExternalGCodeProgram(
@@ -141,6 +143,16 @@ public sealed class ManualMotionEngine
         {
             if (!_active)
                 return ManualMotionCommandResult.Idle;
+            _coordinator.RefreshSafety();
+            if (!_coordinator.MotionPermitted)
+            {
+                _active = false;
+                _owner = SimulationMotionOwner.None;
+                _samples = Array.Empty<MotionPlanSample>();
+                _nextSampleIndex = 0;
+                _message = "Simulation interlock inhibited manual motion.";
+                return ManualMotionCommandResult.RejectedUnsafe;
+            }
 
             if (_nextSampleIndex < _samples.Count)
             {
