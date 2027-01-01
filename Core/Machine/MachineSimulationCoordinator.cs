@@ -44,6 +44,8 @@ public sealed class MachineSimulationCoordinator
         RefreshLimits();
     }
 
+    private bool IsHomingActive => _homing.Snapshot.State is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or SimulatedHomingState.SlowLatch or SimulatedHomingState.PullOff;
+
     public VirtualIoRegistry Io => _io;
 
     public MachineSimulationSnapshot Snapshot => new(_motionInhibited, _faultCode, _lastLimits,
@@ -63,7 +65,9 @@ public sealed class MachineSimulationCoordinator
 
     public bool StartHoming(MachineAxis axis)
     {
-        if (_motionInhibited) return false;
+        RefreshLimits();
+        if (_motionInhibited || _execution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
+            return false;
         var settings = _configuration.Axes.SingleOrDefault(a => a.Axis == axis && a.Enabled);
         if (settings is null) return false;
         var started = _homing.Start(settings, _io);
@@ -95,7 +99,7 @@ public sealed class MachineSimulationCoordinator
     public ProgramExecutionCommandResult CycleStart()
     {
         RefreshLimits();
-        return _motionInhibited
+        return _motionInhibited || IsHomingActive
             ? ProgramExecutionCommandResult.RejectedInvalidState
             : _execution.CycleStart();
     }
@@ -103,7 +107,7 @@ public sealed class MachineSimulationCoordinator
     public ProgramExecutionCommandResult Resume()
     {
         RefreshLimits();
-        return _motionInhibited
+        return _motionInhibited || IsHomingActive
             ? ProgramExecutionCommandResult.RejectedInvalidState
             : _execution.Resume();
     }
@@ -111,7 +115,7 @@ public sealed class MachineSimulationCoordinator
     public ProgramExecutionSnapshot AdvanceExecution()
     {
         RefreshLimits();
-        if (_motionInhibited) return _execution.Snapshot;
+        if (_motionInhibited || IsHomingActive) return _execution.Snapshot;
         var snapshot = _execution.Advance();
         return snapshot;
     }
