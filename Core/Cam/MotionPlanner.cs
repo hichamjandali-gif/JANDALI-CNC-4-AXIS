@@ -35,7 +35,7 @@ public sealed record PlannedMotionBlock(int SourceLine, int CanonicalMoveIndex,
 public sealed record MotionPlan(IReadOnlyList<PlannedMotionBlock> Blocks,
     IReadOnlyList<MotionPlannerIssue> Issues, double TotalDurationSeconds)
 {
-    public bool IsValid => Issues.Count == 0 && Blocks.Count > 0;
+    public bool IsValid => Issues.Count == 0 && (Blocks.Count > 0 || TotalDurationSeconds == 0);
 }
 
 /// <summary>Deterministic offline path planner. All rotary conversion is explicit and dimensionally checked.</summary>
