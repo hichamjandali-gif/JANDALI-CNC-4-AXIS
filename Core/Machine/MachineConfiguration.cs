@@ -124,11 +124,15 @@ public static class MachineConfigurationValidator
             }
         }
 
-        if (!ValidNonNegativeFinite(configuration.Spindle.MinimumRpm) ||
+        if (configuration.Spindle is null)
+            errors.Add("Spindle simulation configuration is required.");
+        else if (!ValidNonNegativeFinite(configuration.Spindle.MinimumRpm) ||
             !ValidNonNegativeFinite(configuration.Spindle.MaximumRpm) ||
             configuration.Spindle.MaximumRpm < configuration.Spindle.MinimumRpm ||
             configuration.Spindle.AtSpeedDelayMilliseconds < 0)
             errors.Add("Spindle simulation RPM bounds or at-speed delay are invalid.");
+        if (configuration.Coolant is null)
+            errors.Add("Coolant simulation configuration is required.");
 
         return new MachineConfigurationValidation(errors.Count == 0, new ReadOnlyCollection<string>(errors));
     }
@@ -182,7 +186,8 @@ public sealed class VirtualIoRegistry
     {
         var key = Key(portId, pinNumber);
         var assignment = Require(key, VirtualPinDirection.Input);
-        var electricalHigh = active
+        var logicalActive = assignment.Inverted ? !active : active;
+        var electricalHigh = logicalActive
             ? assignment.ActiveLevel == VirtualActiveLevel.High
             : assignment.ActiveLevel == VirtualActiveLevel.Low;
         _levels[key] = electricalHigh;
