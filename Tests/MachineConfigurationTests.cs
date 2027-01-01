@@ -166,4 +166,68 @@ public sealed class MachineConfigurationTests
         Assert.Equal(SimulatedHomingState.Aborted, homing.Abort().State);
     }
 
+
+    [Fact]
+    public void SpindleSimulationHonorsDirectionRpmAndAtSpeedDelay()
+    {
+        var io = new VirtualIoRegistry();
+        io.Configure(new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 7, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.SpindleEnable }
+            }
+        });
+        var spindle = new SimulatedSpindle();
+        spindle.Configure(new SpindleSimulationConfiguration
+        {
+            Enabled = true, MinimumRpm = 100, MaximumRpm = 5000, AtSpeedDelayMilliseconds = 500
+        }, io);
+        Assert.True(spindle.Command(SimulatedSpindleDirection.Clockwise, 1200));
+        Assert.False(spindle.Snapshot.AtSpeed);
+        Assert.False(io.ReadOutput("V1", 7));
+        Assert.False(spindle.AdvanceTime(TimeSpan.FromMilliseconds(400)).AtSpeed);
+        Assert.True(spindle.AdvanceTime(TimeSpan.FromMilliseconds(100)).AtSpeed);
+        Assert.True(spindle.Command(SimulatedSpindleDirection.CounterClockwise, 800));
+        Assert.True(spindle.Command(SimulatedSpindleDirection.Off, 0));
+        Assert.Equal(0, spindle.Snapshot.CommandedRpm);
+    }
+
+    [Fact]
+    public void CoolantSimulationRejectsDisabledModesAndUpdatesOnlyVirtualOutputs()
+    {
+        var io = new VirtualIoRegistry();
+        io.Configure(new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 8, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.CoolantFlood },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 9, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.CoolantMist }
+            }
+        });
+        var coolant = new SimulatedCoolant();
+        coolant.Configure(new CoolantSimulationConfiguration { FloodEnabled = true, MistEnabled = false }, io);
+        Assert.False(coolant.Set(false, true));
+        Assert.True(coolant.Set(true, false));
+        Assert.True(io.ReadOutput("V1", 8));
+        Assert.False(io.ReadOutput("V1", 9));
+        coolant.Off();
+        Assert.False(io.ReadOutput("V1", 8));
+    }
+
+    [Fact]
+    public void InputInversionIsAppliedToSimulatedActiveState()
+    {
+        var io = new VirtualIoRegistry();
+        io.Configure(new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 10, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X, Inverted = true }
+            }
+        });
+        io.SetSimulatedInput("V1", 10, true);
+        Assert.False(io.ReadInput("V1", 10));
+    }
+
 }
