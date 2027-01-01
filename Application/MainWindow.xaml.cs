@@ -1569,7 +1569,7 @@ public partial class MainWindow : Window
     {
         _simulationTimer.Stop();
         if (_externalProgram is not null &&
-            _programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
+            (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending))
             (_machineSimulation?.Stop() ?? _programExecution.Stop());
         var reset = _machineSimulation?.Reset() ?? _programExecution.Reset();
         if (reset != ProgramExecutionCommandResult.Accepted)
