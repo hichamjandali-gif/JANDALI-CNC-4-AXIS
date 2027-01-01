@@ -9,6 +9,7 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Models;
+using JandaliCnc4Axis.Core.Machine;
 using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Projects;
 using JandaliCnc4Axis.Core.Settings;
@@ -59,6 +60,8 @@ public partial class MainWindow : Window
     private bool _feedHoldDecelerating;
     private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
+    private MachineSimulationCoordinator? _machineSimulation;
+    private readonly HashSet<int> _processedMachineMCodeLines = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
     private int _simulationFrameIndex;
@@ -93,6 +96,8 @@ public partial class MainWindow : Window
         _settings = settingsResult.Settings ?? CreateSafeSimulationSettings();
         _arabic = _settings.Ui.Language == "ar";
         _machineState = CreateSimulationState(_settings);
+        _settings.MachineConfiguration ??= new MachineConfiguration();
+        _machineSimulation = new MachineSimulationCoordinator(_settings.MachineConfiguration, new VirtualIoRegistry(), _programExecution);
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
         ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
@@ -846,13 +851,36 @@ public partial class MainWindow : Window
     private UnifiedGCodeOptions CreateInterpreterOptions() =>
         MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup);
 
+    private void ApplyMachineMCodeEvents(int? sourceLine)
+    {
+        if (!sourceLine.HasValue || _externalProgram is null ||
+            !_processedMachineMCodeLines.Add(sourceLine.Value)) return;
+        var line = _externalProgram.Lines.FirstOrDefault(item => item.LineNumber == sourceLine.Value);
+        if (line?.MCodes is null || _machineSimulation is null) return;
+        foreach (var mCode in line.MCodes)
+        {
+            var accepted = mCode switch
+            {
+                3 or 4 or 5 => _machineSimulation.ApplySpindleMCode(mCode, line.SpindleRpm ?? 0),
+                7 or 8 or 9 => _machineSimulation.ApplyCoolantMCode(mCode),
+                _ => true
+            };
+            if (!accepted && mCode is 3 or 4 or 7 or 8)
+                SetStatus(_arabic
+                    ? $"تم رفض M{mCode}: تحقق من تفعيل المغزل/التبريد وإعدادات السرعة الافتراضية."
+                    : $"M{mCode} rejected by simulation configuration; check spindle/coolant enable and RPM settings.");
+        }
+    }
+
     private void MachineConfiguration_Click(object sender, RoutedEventArgs e)
     {
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
-            _settings.MachineConfiguration, _arabic) { Owner = this };
+            _settings.MachineConfiguration, _arabic, _machineSimulation?.Io) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
         _settings.MachineConfiguration = dialog.UpdatedConfiguration;
+        _machineSimulation = new MachineSimulationCoordinator(_settings.MachineConfiguration,
+            _machineSimulation?.Io ?? new VirtualIoRegistry(), _programExecution);
         _settings.MachineSetup.AxisMode = _settings.MachineConfiguration.AxisMode == global::JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis
             ? "FourAxis" : "ThreeAxis";
         _settings.Machine.ActiveAxes = _settings.MachineConfiguration.Axes
@@ -1001,6 +1029,7 @@ public partial class MainWindow : Window
                 SingleBlock = SingleBlockCheckBox.IsChecked == true,
                 OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
             });
+            _processedMachineMCodeLines.Clear();
             _lastToolpaths = null;
             _lastVerification = null;
             _lastStockRemoval = null;
@@ -1267,9 +1296,9 @@ public partial class MainWindow : Window
         {
             var state = _programExecution.Snapshot.State;
             var result = state == ProgramExecutionState.Held
-                ? _programExecution.Resume()
+                ? (_machineSimulation?.Resume() ?? _programExecution.Resume())
                 : state == ProgramExecutionState.Idle
-                    ? _programExecution.CycleStart()
+                    ? (_machineSimulation?.CycleStart() ?? _programExecution.CycleStart())
                     : ProgramExecutionCommandResult.RejectedInvalidState;
             if (result is not (ProgramExecutionCommandResult.Accepted or ProgramExecutionCommandResult.AlreadyInRequestedState))
             {
@@ -1291,6 +1320,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_machineSimulation?.Snapshot.MotionInhibited == true)
+        {
+            _simulationTimer.Stop();
+            SetStatus(_arabic ? "حُظرت الحركة بسبب عطل حد افتراضي. استخدم RESET بعد إزالة سبب العطل." :
+                "Motion inhibited by a virtual limit fault. Use RESET after the fault input is released.");
+            return;
+        }
+
         var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
         SetSimulationFrame(nextFrame);
         var frame = _activeSimulation.Frames[nextFrame];
@@ -1299,7 +1336,8 @@ public partial class MainWindow : Window
         if (_feedHoldDecelerating && nextFrame >= _feedHoldStopFrame)
         {
             _feedHoldDecelerating = false;
-            var completedMove = _programExecution.Advance();
+            var completedMove = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
+            ApplyMachineMCodeEvents(completedMove.ActiveSourceLine);
             var held = completedMove.State == ProgramExecutionState.Running
                 ? ApplyEngineFeedHold() : completedMove;
             _simulationTimer.Stop();
@@ -1313,7 +1351,8 @@ public partial class MainWindow : Window
 
         if (_externalMoveEndFrames.Contains(nextFrame))
         {
-            var snapshot = _programExecution.Advance();
+            var snapshot = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
+            ApplyMachineMCodeEvents(snapshot.ActiveSourceLine);
             if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
                 ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
@@ -1338,9 +1377,9 @@ public partial class MainWindow : Window
 
     private ProgramExecutionSnapshot ApplyEngineFeedHold()
     {
-        var request = _programExecution.FeedHold();
+        var request = _machineSimulation?.FeedHold() ?? _programExecution.FeedHold();
         return request == ProgramExecutionCommandResult.Accepted
-            ? _programExecution.Advance()
+            ? (_machineSimulation?.AdvanceExecution() ?? _programExecution.Advance())
             : _programExecution.Snapshot;
     }
 
@@ -1510,7 +1549,7 @@ public partial class MainWindow : Window
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
     {
-        if (_externalProgram is not null) _programExecution.Stop();
+        if (_externalProgram is not null) (_machineSimulation?.Stop() ?? _programExecution.Stop());
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetStatus(_arabic ? "أُوقف تنفيذ البرنامج في المحاكاة." : "Simulation program execution stopped.");
@@ -1522,8 +1561,14 @@ public partial class MainWindow : Window
         if (_externalProgram is not null)
         {
             if (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
-                _programExecution.Stop();
-            _programExecution.Reset();
+                (_machineSimulation?.Stop() ?? _programExecution.Stop());
+            var reset = _machineSimulation?.Reset() ?? _programExecution.Reset();
+            if (reset != ProgramExecutionCommandResult.Accepted)
+            {
+                SetStatus(_arabic ? "تعذر RESET: ما زال مفتاح حد افتراضي مفعلاً أو الحالة غير صالحة." :
+                    "RESET rejected: a virtual limit remains active or the execution state is invalid.");
+                return;
+            }
             if (_externalBaseSimulation is not null)
             {
                 _activeSimulation = _externalBaseSimulation;
@@ -1714,7 +1759,7 @@ public partial class MainWindow : Window
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
-        _programExecution.Stop();
+        (_machineSimulation?.Stop() ?? _programExecution.Stop());
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         _machineState = _machineState.SetEmergencyStop(true);
