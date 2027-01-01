@@ -872,7 +872,7 @@ public partial class MainWindow : Window
                 7 or 8 or 9 => _machineSimulation.ApplyCoolantMCode(mCode),
                 _ => true
             };
-            if (!accepted && mCode is 3 or 4 or 7 or 8)
+            if (!accepted && (mCode is 3 or 4 or 7 or 8))
                 SetStatus(_arabic
                     ? $"تم رفض M{mCode}: تحقق من تفعيل المغزل/التبريد وإعدادات السرعة الافتراضية."
                     : $"M{mCode} rejected by simulation configuration; check spindle/coolant enable and RPM settings.");
@@ -882,6 +882,7 @@ public partial class MainWindow : Window
     private void MachineConfiguration_Click(object sender, RoutedEventArgs e)
     {
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
+        _machineSimulation?.RefreshSafety();
         var monitorOnly = _simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true;
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
             _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly) { Owner = this };
