@@ -100,4 +100,70 @@ public sealed class MachineConfigurationTests
         var invalid = new MachineConfiguration { SchemaVersion = 999 };
         Assert.Throws<ArgumentException>(() => io.Configure(invalid));
     }
+
+    [Fact]
+    public void LimitMonitorReportsContradictoryVirtualLimits()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.MinimumLimit, Axis = MachineAxis.X },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 2, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.MaximumLimit, Axis = MachineAxis.X }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        io.Configure(config);
+        io.SetSimulatedInput("V1", 1, true);
+        io.SetSimulatedInput("V1", 2, true);
+        var state = Assert.Single(new MachineLimitMonitor().Evaluate(config, io));
+        Assert.True(state.Contradictory);
+        Assert.True(state.MotionInhibited);
+        Assert.Equal("CONTRADICTORY_LIMITS", state.FaultCode);
+    }
+
+    [Fact]
+    public void HomingCompletesOnlyAfterFastSeekBackoffLatchAndPullOff()
+    {
+        var io = new VirtualIoRegistry();
+        io.Configure(new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 4, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X }
+            }
+        });
+        var homing = new SimulatedHomingEngine();
+        Assert.True(homing.Start(new AxisMachineConfiguration { Axis = MachineAxis.X }, io));
+        io.SetSimulatedInput("V1", 4, true);
+        Assert.Equal(SimulatedHomingState.Backoff, homing.Advance().State);
+        io.SetSimulatedInput("V1", 4, false);
+        Assert.Equal(SimulatedHomingState.SlowLatch, homing.Advance().State);
+        io.SetSimulatedInput("V1", 4, true);
+        Assert.Equal(SimulatedHomingState.PullOff, homing.Advance().State);
+        io.SetSimulatedInput("V1", 4, false);
+        var completed = homing.Advance();
+        Assert.Equal(SimulatedHomingState.Completed, completed.State);
+        Assert.Equal(0, completed.ReferencePosition);
+    }
+
+    [Fact]
+    public void HomingFailsClosedWithoutHomeInputAndCanBeAborted()
+    {
+        var io = new VirtualIoRegistry();
+        io.Configure(new MachineConfiguration());
+        var homing = new SimulatedHomingEngine();
+        Assert.False(homing.Start(new AxisMachineConfiguration { Axis = MachineAxis.X }, io));
+        Assert.Equal(SimulatedHomingState.Faulted, homing.Snapshot.State);
+        io.Configure(new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 4, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X }
+            }
+        });
+        Assert.True(homing.Start(new AxisMachineConfiguration { Axis = MachineAxis.X }, io));
+        Assert.Equal(SimulatedHomingState.Aborted, homing.Abort().State);
+    }
+
 }
