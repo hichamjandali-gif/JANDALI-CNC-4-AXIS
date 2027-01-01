@@ -82,6 +82,7 @@ public sealed class MachineConfigurationWindow : Window
         var save = new Button { Content = T("Validate & Save", "تحقق واحفظ"), MinWidth = 130, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4) };
         save.Click += Save_Click;
         var cancel = new Button { Content = T("Cancel", "إلغاء"), MinWidth = 90, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsCancel = true };
+        cancel.Click += (_, _) => { try { _monitor.Configure(_initial); } catch { } };
         footer.Children.Add(_status); footer.Children.Add(save); footer.Children.Add(cancel);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
 
@@ -120,6 +121,7 @@ public sealed class MachineConfigurationWindow : Window
         }
         panel.Children.Add(grid);
         panel.Children.Add(new TextBlock { Text = T("Travel min/max are optional; leave both blank for no configured machine travel bound. A-axis values are degrees.", "حدود الحركة اختيارية؛ اترك الحدين فارغين إذا لم تحدد مدى. قيم المحور A بالدرجات."), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gold, Margin = new Thickness(3, 12, 3, 3) });
+        panel.Children.Add(new TextBlock { Text = T("SIMULATED HOMING: Fast seek → switch detect → back-off → slow latch → pull-off → simulated zero. Configure Home and Limit inputs in the Virtual Pins tab.", "العودة للصفر الافتراضية: بحث سريع ← اكتشاف المفتاح ← ابتعاد ← التقاط بطيء ← ابتعاد نهائي ← صفر افتراضي. اضبط مداخل Home وLimit في تبويب الأرجل الافتراضية."), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSkyBlue, Margin = new Thickness(3, 10, 3, 3) });
         return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
