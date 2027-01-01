@@ -1485,7 +1485,11 @@ public partial class MainWindow : Window
             var marker = new Point3D((p.X - _externalPreviewCenterX) * _externalPreviewScale,
                 (p.Z - _externalPreviewCenterZ) * _externalPreviewScale,
                 (p.Y - _externalPreviewCenterY) * _externalPreviewScale);
-            _toolPositionVisual.Transform = new TranslateTransform3D(marker.X, marker.Y, marker.Z);
+            var markerTransform = new Transform3DGroup();
+            markerTransform.Children.Add(new RotateTransform3D(
+                new AxisAngleRotation3D(new Vector3D(1, 0, 0), p.A ?? 0)));
+            markerTransform.Children.Add(new TranslateTransform3D(marker.X, marker.Y, marker.Z));
+            _toolPositionVisual.Transform = markerTransform;
         }
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         if (_externalProgram is not null)
@@ -1503,8 +1507,8 @@ public partial class MainWindow : Window
             var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm * SpindleOverrideSlider.Value / 100:0} rpm" : "S —";
             if (externalMove is not null) { _simulatedSpindleOn = externalMove.SpindleOn; UpdateSpindleFeedUi(); }
             SimCoordinateText.Text = _arabic
-                ? $"سطر {frame.SegmentIndex} | X {p.X:0.###}  Y {p.Y:0.###}  Z {p.Z:0.###} | {feedText} | {spindleText} | {_simulationFrameIndex + 1}/{simulation.Frames.Count}"
-                : $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+                ? $"سطر {frame.SegmentIndex} | X {p.X:0.###}  Y {p.Y:0.###}  Z {p.Z:0.###}  A {(p.A ?? 0):0.###}° | {feedText} | {spindleText} | {_simulationFrameIndex + 1}/{simulation.Frames.Count}"
+                : $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A ?? 0):0.###}°   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         }
         else
             SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
