@@ -71,6 +71,19 @@ public sealed class MachineSimulationCoordinator
         return started;
     }
 
+    public SimulatedHomingSnapshot AbortHoming()
+    {
+        var state = _homing.Snapshot.State;
+        if (state is SimulatedHomingState.FastSeek or SimulatedHomingState.Backoff or
+            SimulatedHomingState.SlowLatch or SimulatedHomingState.PullOff)
+        {
+            var result = _homing.Abort();
+            LatchFault("HOMING_ABORTED");
+            return result;
+        }
+        return _homing.Snapshot;
+    }
+
     public SimulatedHomingSnapshot AdvanceHoming()
     {
         var result = _homing.Advance();
