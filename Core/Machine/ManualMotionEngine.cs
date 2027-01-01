@@ -122,7 +122,7 @@ public sealed class ManualMotionEngine
             if (ownership != MotionOwnershipResult.Acquired)
             {
                 _message = ownership.ToString();
-                return ownership == MotionOwnershipResult.Busy
+                return ownership is MotionOwnershipResult.Busy or MotionOwnershipResult.AlreadyOwned
                     ? ManualMotionCommandResult.Busy
                     : ManualMotionCommandResult.RejectedUnsafe;
             }
@@ -143,8 +143,8 @@ public sealed class ManualMotionEngine
         {
             if (!_active || _owner != SimulationMotionOwner.Mpg)
                 return ManualMotionCommandResult.Idle;
+            return Stop();
         }
-        return Stop();
     }
 
     /// <summary>Window or control focus loss immediately terminates the current simulated manual request.</summary>
