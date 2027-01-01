@@ -15,7 +15,7 @@ public sealed class ApplicationSettings
     public MotionPlannerSettings MotionPlanner { get; set; } = new();
     public MachineConfiguration MachineConfiguration { get; set; } = new()
     {
-        AxisMode = MachineAxisMode.FourAxis,
+        AxisMode = global::JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis,
         Axes = new[]
         {
             new AxisMachineConfiguration { Axis = MachineAxis.X },
