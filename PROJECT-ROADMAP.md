@@ -1,8 +1,8 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-31 (Phase 20 integrated by PR #27; exact-head Windows CI passed 277/277; Phase 21 planning branch created)  
+**Last updated:** 2027-01-01 (Phase 23 MDI/Jog/MPG implementation and exact-head Windows CI passed 353/353)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 20 implementation integrated into the development base; manual desktop acceptance and formal closure remain pending. Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics is planned on `phase-21-motion-planner-4-axis`.  
+**Current phase:** Phase 23 — transactional MDI, planner-routed incremental/continuous Jog, simulated MPG and operator UI implemented on `phase-23-mdi-jog-mpg`; exact-head Windows CI passed. Manual Windows acceptance remains pending.  
 **Current preview release:** [v1.1.0-preview.1](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/releases/tag/v1.1.0-preview.1)  
 **Current preview branch:** `feature/v1.1-visual-board-selector` (PR #23 open/unmerged).  
 **Protected baseline:** `main` — do not modify or merge without explicit user approval.  
@@ -598,3 +598,38 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Safety boundary: no USB/Serial/COM/LPT/GPIO/native driver/vendor SDK/controller transport, physical pulses, relays, PWM, VFD, spindle or coolant hardware output. Simulated E-STOP is not the independent physical E-STOP. No physical machine test or safety certification.
 - Exit gate: Windows CI Run #39 passed all automated gates on the latest branch head. Manual Windows UI/runtime acceptance remains outstanding. Merge requires explicit user approval.
 
+
+
+---
+
+## 2027-01-01 authoritative engineering checkpoint — Phase 23
+
+This section supersedes earlier "current phase" summaries above.
+
+- **Active development branch:** `phase-23-mdi-jog-mpg`
+- **Phase 23 PR:** [#30](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/30), base `phase-22-machine-config-io`, open and unmerged.
+- **Phase 22 PR:** #29 remains open/unmerged. Phase 23 is based on the Phase 22 feature branch so its implementation remains available for review; do not merge either PR without explicit approval.
+- **Protected main:** verified at `8ead156342a643c2c46b16ea6f7d390903a7b76b`. Keep it unchanged absent separate approval.
+- **Phase 23 report:** [Documentation/PHASE-23-REPORT.md](Documentation/PHASE-23-REPORT.md).
+- **Phase 23 plan:** [Documentation/PHASE-23-PLAN.md](Documentation/PHASE-23-PLAN.md).
+
+### Implemented Phase 23 capabilities
+- Thread-safe exclusive motion ownership across Program, MDI, Jog, MPG and Homing.
+- Transactional MDI single-block session with modal persistence, current machine/work coordinates, configured WCS offsets and conservative G-code allowlist. Failed parsing/planning or an active motion owner does not mutate modal state.
+- Incremental Jog and hold-to-Jog, routed through the Phase 21 planner and Phase 22 machine configuration/interlocks. Continuous Jog advances in short planned segments and stops at a planned rest boundary on release.
+- Simulated MPG detents with explicit axis/increment selection, bounded detent count, required Deadman flag and focus-loss/deadman stop behavior. No encoder or hardware input.
+- Arabic RTL / English LTR MDI and MPG operator panel, command history and manual STOP.
+- MPG axis/increment/detent and continuous-Jog preferences persisted through validated SettingsStore. Deadman is intentionally not persisted.
+- Settings validation, MDI transactional tests, continuous Jog tests and MPG preference round-trip tests.
+
+### Exact-head verification
+- Tested source head: `a55f3d318441b75ec02d8e045e41636d83dc6669`.
+- Windows CI Run #101: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53207080874
+- **353 passed, 0 failed, 0 skipped; 0 build warnings; 0 build errors.**
+- Windows x64 self-contained publish, Settings.json validation, ZIP packaging, SHA-256 generation and artifact upload all passed.
+- Artifact ID `18429135348`, size `144543271` bytes, digest `sha256:ac1084474f87b553d8478785d4f9a0000e74d160fc9457cd951aeea7f7fbd046`, expires 2027-01-31.
+
+### Remaining gates
+- Manual visual/runtime acceptance on the user's Windows computer is still outstanding. CI does not replace that test.
+- Phase 23 has not been merged or released. No merge is authorized by the CI result.
+- Simulation only: no controller transport, encoder hardware, motor pulses, spindle/coolant hardware outputs, physical machine motion or physical E-STOP test. No physical safety certification is claimed.
