@@ -79,11 +79,17 @@ public static class MachineConfigurationValidator
         if (configuration.SchemaVersion != 1) errors.Add("Unsupported machine configuration schema version.");
         if (string.IsNullOrWhiteSpace(configuration.MachineId)) errors.Add("MachineId is required.");
         if (string.IsNullOrWhiteSpace(configuration.DisplayName)) errors.Add("DisplayName is required.");
+        if (!Enum.IsDefined(configuration.Units)) errors.Add("Machine units value is invalid.");
+        if (!Enum.IsDefined(configuration.AxisMode)) errors.Add("Machine axis mode value is invalid.");
         if (configuration.Axes is null) errors.Add("Axes collection is required.");
+        else if (configuration.Axes.Any(axis => axis is null))
+            errors.Add("Axes collection cannot contain null entries.");
         else
         {
             if (configuration.Axes.Select(a => a.Axis).Distinct().Count() != configuration.Axes.Count)
                 errors.Add("Axis identifiers must be unique.");
+            if (configuration.Axes.Any(a => !Enum.IsDefined(a.Axis)))
+                errors.Add("Axis collection contains an unknown axis value.");
             foreach (var axis in configuration.Axes)
             {
                 if (!ValidOptionalRange(axis.TravelMinimum, axis.TravelMaximum))
@@ -104,8 +110,13 @@ public static class MachineConfigurationValidator
         }
 
         if (configuration.Pins is null) errors.Add("Pins collection is required.");
+        else if (configuration.Pins.Any(pin => pin is null))
+            errors.Add("Pins collection cannot contain null entries.");
         else
         {
+            if (configuration.Pins.Any(p => !Enum.IsDefined(p.Direction) || !Enum.IsDefined(p.Role) ||
+                !Enum.IsDefined(p.ActiveLevel) || (p.Axis.HasValue && !Enum.IsDefined(p.Axis.Value))))
+                errors.Add("Virtual pin contains an unknown direction, role, active level or axis value.");
             if (configuration.Pins.Any(p => string.IsNullOrWhiteSpace(p.PortId) || p.PinNumber < 0))
                 errors.Add("Every virtual pin requires a port identifier and a non-negative pin number.");
             if (configuration.Pins.Any(p => p.DebounceMilliseconds < 0 || p.DebounceMilliseconds > 10000))
@@ -135,7 +146,8 @@ public static class MachineConfigurationValidator
         else if (!ValidNonNegativeFinite(configuration.Spindle.MinimumRpm) ||
             !ValidNonNegativeFinite(configuration.Spindle.MaximumRpm) ||
             configuration.Spindle.MaximumRpm < configuration.Spindle.MinimumRpm ||
-            configuration.Spindle.AtSpeedDelayMilliseconds < 0)
+            configuration.Spindle.AtSpeedDelayMilliseconds < 0 ||
+            configuration.Spindle.AtSpeedDelayMilliseconds > 600000)
             errors.Add("Spindle simulation RPM bounds or at-speed delay are invalid.");
         if (configuration.Coolant is null)
             errors.Add("Coolant simulation configuration is required.");
