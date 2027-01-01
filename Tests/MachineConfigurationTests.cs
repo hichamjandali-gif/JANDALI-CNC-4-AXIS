@@ -37,7 +37,7 @@ public sealed class MachineConfigurationTests
         {
             Pins = new[]
             {
-                new VirtualPinAssignment { PortId = "V1", PinNumber = 0, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.Home },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 0, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.Home, Axis = MachineAxis.X },
                 new VirtualPinAssignment { PortId = "v1", PinNumber = 0, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home }
             }
         };
@@ -70,7 +70,7 @@ public sealed class MachineConfigurationTests
         {
             Pins = new[]
             {
-                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, ActiveLevel = VirtualActiveLevel.Low },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X, ActiveLevel = VirtualActiveLevel.Low },
                 new VirtualPinAssignment { PortId = "V1", PinNumber = 2, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.SpindleEnable }
             }
         };
