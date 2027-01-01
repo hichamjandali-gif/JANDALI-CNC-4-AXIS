@@ -282,6 +282,12 @@ public partial class MainWindow : Window
             direction is not (-1 or 1))
             return;
 
+        if (_machineSimulation?.Snapshot.MotionInhibited == true)
+        {
+            SetStatus(_arabic ? "الحركة محظورة حتى إزالة العطل وتنفيذ RESET صريح." :
+                "Motion is inhibited until the fault is released and an explicit RESET is performed.");
+            return;
+        }
         var step = axis == AxisId.A ? RotaryJogStep : JogStep;
         if (!_machineState.TryJog(axis, step * direction, out var next))
         {
@@ -851,13 +857,14 @@ public partial class MainWindow : Window
     private UnifiedGCodeOptions CreateInterpreterOptions() =>
         MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup);
 
-    private void ApplyMachineMCodeEvents(int? sourceLine)
+    private void ApplyMachineMCodeEvents(ProgramExecutionSnapshot snapshot)
     {
-        if (!sourceLine.HasValue || _externalProgram is null ||
-            !_processedMachineMCodeLines.Add(sourceLine.Value)) return;
-        var line = _externalProgram.Lines.FirstOrDefault(item => item.LineNumber == sourceLine.Value);
-        if (line?.MCodes is null || _machineSimulation is null) return;
-        foreach (var mCode in line.MCodes)
+        if (_externalProgram is null || _machineSimulation is null) return;
+        var dueLines = _externalProgram.Lines.Where(line => line.MCodes is { Count: > 0 } &&
+            (snapshot.CompletedSourceLines.Contains(line.LineNumber) || line.LineNumber == snapshot.ActiveSourceLine) &&
+            _processedMachineMCodeLines.Add(line.LineNumber)).ToArray();
+        foreach (var line in dueLines)
+        foreach (var mCode in line.MCodes!)
         {
             var accepted = mCode switch
             {
@@ -874,6 +881,12 @@ public partial class MainWindow : Window
 
     private void MachineConfiguration_Click(object sender, RoutedEventArgs e)
     {
+        if (_simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true)
+        {
+            SetStatus(_arabic ? "أوقف التنفيذ وأزل عطل المحاكاة قبل تعديل إعدادات الماكينة." :
+                "Stop execution and clear the simulation interlock before editing machine configuration.");
+            return;
+        }
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
             _settings.MachineConfiguration, _arabic, _machineSimulation?.Io) { Owner = this };
@@ -1314,6 +1327,7 @@ public partial class MainWindow : Window
 
     private void AdvanceProgramExecutionFrame()
     {
+        _machineSimulation?.AdvanceSpindle(TimeSpan.FromMilliseconds(120));
         if (_externalProgram is null || _activeSimulation is null)
         {
             SetSimulationFrame(_simulationFrameIndex + 1);
@@ -1337,7 +1351,7 @@ public partial class MainWindow : Window
         {
             _feedHoldDecelerating = false;
             var completedMove = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
-            ApplyMachineMCodeEvents(completedMove.ActiveSourceLine);
+            ApplyMachineMCodeEvents(completedMove);
             var held = completedMove.State == ProgramExecutionState.Running
                 ? ApplyEngineFeedHold() : completedMove;
             _simulationTimer.Stop();
@@ -1352,7 +1366,7 @@ public partial class MainWindow : Window
         if (_externalMoveEndFrames.Contains(nextFrame))
         {
             var snapshot = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
-            ApplyMachineMCodeEvents(snapshot.ActiveSourceLine);
+            ApplyMachineMCodeEvents(snapshot);
             if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
                 ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
