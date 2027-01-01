@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
     private MotionPlan? _externalMotionPlan;
+    private IReadOnlyDictionary<int, MotionPathControlMode> _externalPathControlBySourceLine = new Dictionary<int, MotionPathControlMode>();
     private readonly List<int> _externalFrameMoveIndexes = new();
     private readonly List<MotionPlanSample> _externalFrameSamples = new();
     private readonly HashSet<int> _externalMoveEndFrames = new();
@@ -966,6 +967,9 @@ public partial class MainWindow : Window
 
             _externalProgram = parsed;
             _externalMotionPlan = motionPlan;
+            _externalPathControlBySourceLine = interpreted.ModalStates.Where(x => x.SourceLine > 0)
+                .GroupBy(x => x.SourceLine).ToDictionary(x => x.Key, x => x.Last().PathControlMode == 61
+                    ? MotionPathControlMode.ExactStop : MotionPathControlMode.Continuous);
             _externalFrameMoveIndexes.Clear();
             _externalFrameSamples.Clear();
             _externalMoveEndFrames.Clear();
@@ -1414,10 +1418,47 @@ public partial class MainWindow : Window
             }
             _feedHoldStopFrame = frames.Count - 1;
             _feedHoldDecelerating = true;
-            _externalMoveEndFrames.Add(_feedHoldStopFrame);
+
+            var tailStartIndex = moveIndex + 1;
+            var tailDuration = deceleration.TotalDurationSeconds;
+            if (tailStartIndex < _externalProgram.Moves.Count)
+            {
+                var tailProgram = new ExternalGCodeProgram(_externalProgram.SourceName, _externalProgram.Lines,
+                    _externalProgram.Moves.Skip(tailStartIndex).ToArray(), _externalProgram.Errors,
+                    _externalProgram.Warnings, _externalProgram.UsesInches);
+                var tailPlan = MotionPlanner.Plan(tailProgram, CreateMotionPlannerOptions());
+                if (!tailPlan.IsValid)
+                {
+                    _feedHoldDecelerating = false;
+                    SetStatus(_arabic
+                        ? "تم إلغاء Feed Hold لأن إعادة تخطيط المسار المتبقي فشلت. لم يتم تغيير حالة التنفيذ."
+                        : "Feed Hold was cancelled because replanning the remaining path failed. Execution state was not changed.");
+                    return;
+                }
+                foreach (var tailBlock in tailPlan.Blocks)
+                {
+                    var tailMove = _externalProgram.Moves[tailStartIndex + tailBlock.CanonicalMoveIndex];
+                    var previousTailDistance = 0d;
+                    for (var sampleIndex = 0; sampleIndex < tailBlock.Samples.Count; sampleIndex++)
+                    {
+                        if (sampleIndex == 0) continue;
+                        var sample = tailBlock.Samples[sampleIndex];
+                        var delta = Math.Max(0, sample.PathDistanceMm - previousTailDistance);
+                        if (tailMove.Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
+                        else feedDistance += delta;
+                        previousTailDistance = sample.PathDistanceMm;
+                        frames.Add(new SimulationFrame(tailBlock.SourceLine, tailBlock.SourceLine,
+                            _externalProgram.Moves.Count, sample.Position,
+                            current.TimeSeconds + tailDuration + sample.TimeSeconds, feedDistance, rapidDistance));
+                        _externalFrameMoveIndexes.Add(tailStartIndex + tailBlock.CanonicalMoveIndex);
+                        _externalFrameSamples.Add(sample);
+                    }
+                    _externalMoveEndFrames.Add(frames.Count - 1);
+                }
+            }
             _activeSimulation = new ToolpathSimulationResult(frames, existing.Verification,
                 feedDistance, rapidDistance, existing.FeedTimeSeconds, existing.RapidTimeSeconds,
-                current.TimeSeconds + deceleration.TotalDurationSeconds, existing.RotaryTravelDegrees,
+                frames[^1].ElapsedSeconds, existing.RotaryTravelDegrees,
                 existing.VerifiedToolpathFingerprint, existing.VerifiedProjectFingerprint);
             SimProgressSlider.Maximum = frames.Count - 1;
             SetStatus(_arabic ? "Feed Hold: يجري تنفيذ تباطؤ مخطط حتى سرعة صفر." :
@@ -1736,7 +1777,8 @@ public partial class MainWindow : Window
             JunctionDeviationMm = settings.JunctionDeviationMm,
             SamplePeriodSeconds = settings.SamplePeriodSeconds,
             SingleBlock = SingleBlockCheckBox.IsChecked == true,
-            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
+            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true,
+            PathControlBySourceLine = _externalPathControlBySourceLine
         };
     }
 
