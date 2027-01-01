@@ -49,6 +49,12 @@ public sealed class MachineSimulationCoordinator
     public MachineSimulationSnapshot Snapshot => new(_motionInhibited, _faultCode, _lastLimits,
         _homing.Snapshot, _spindle.Snapshot, _coolant.Snapshot, _execution.Snapshot);
 
+    public MachineSimulationSnapshot RefreshSafety()
+    {
+        RefreshLimits();
+        return Snapshot;
+    }
+
     public void SetVirtualInput(string portId, int pinNumber, bool active)
     {
         _io.SetSimulatedInput(portId, pinNumber, active);
