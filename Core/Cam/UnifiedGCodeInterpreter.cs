@@ -20,6 +20,10 @@ public sealed record UnifiedGCodeOptions
     public IReadOnlyDictionary<int, double> ToolDiameterOffsets { get; init; } = new Dictionary<int, double>();
     public double MaximumArcStepDegrees { get; init; } = 5;
     public double GeometryTolerance { get; init; } = 0.02;
+    public GCodeModalSnapshot? InitialModalState { get; init; }
+    public ToolpathPosition? InitialMachinePosition { get; init; }
+    public ToolpathPosition? InitialWorkPosition { get; init; }
+    public bool AllowModalOnlyProgram { get; init; }
 }
 
 public sealed record UnifiedGCodeResult(
@@ -56,16 +60,24 @@ public static class UnifiedGCodeInterpreter
         var lines = new List<ExternalGCodeLine>();
         var moves = new List<ExternalGCodeMove>();
         var snapshots = new List<GCodeModalSnapshot>();
-        var programmed = new ToolpathPosition(0, 0, 0);
-        var machine = new ToolpathPosition(0, 0, 0);
-        var inches = false; var absolute = true; var arcAbsolute = false;
-        var plane = 17; var motion = 0; var feedMode = 94; var feed = 0d; var pathControlMode = 64;
-        var spindleRpm = (double?)null; var spindleOn = false; var ended = false;
-        var workSystem = 54; var local = new GCodeOffset(); var g92 = new GCodeOffset();
-        var toolLengthEnabled = false; var toolLength = 0d;
-        var cutterComp = 40; var cutterRadius = 0d; var cutterCancelPending = false;
-        var cycle = 0; double? cycleR = null, cycleZ = null, cycleQ = null, cycleP = null;
-        var returnInitial = true;
+        var initial = options.InitialModalState;
+        var programmed = options.InitialWorkPosition ?? new ToolpathPosition(0, 0, 0);
+        var machine = options.InitialMachinePosition ?? new ToolpathPosition(0, 0, 0);
+        var inches = initial?.Inches ?? false; var absolute = initial?.Absolute ?? true;
+        var arcAbsolute = initial?.AbsoluteArcCenter ?? false;
+        var plane = initial?.Plane ?? 17; var motion = initial?.Motion ?? 0;
+        var feedMode = initial?.FeedMode ?? 94; var feed = initial?.FeedRate ?? 0;
+        var pathControlMode = initial?.PathControlMode ?? 64;
+        var spindleRpm = initial?.SpindleRpm; var spindleOn = initial?.SpindleOn ?? false; var ended = false;
+        var workSystem = initial?.WorkSystem ?? 54;
+        var local = initial?.LocalOffset ?? new GCodeOffset();
+        var g92 = initial?.G92Offset ?? new GCodeOffset();
+        var toolLengthEnabled = initial?.ToolLengthEnabled ?? false;
+        var toolLength = initial?.ToolLength ?? 0;
+        var cutterComp = initial?.CutterCompensation ?? 40; var cutterRadius = 0d; var cutterCancelPending = false;
+        var cycle = initial?.CannedCycle ?? 0;
+        double? cycleR = initial?.CycleR, cycleZ = initial?.CycleZ, cycleQ = initial?.CycleQ, cycleP = initial?.CycleP;
+        var returnInitial = initial?.ReturnToInitialPlane ?? true;
         var sourceLines = (code ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         if (string.IsNullOrWhiteSpace(code))
             AddError(1, "EMPTY", "G-code file is empty.");
@@ -268,7 +280,8 @@ public static class UnifiedGCodeInterpreter
         }
 
         if(cutterCancelPending) AddError(sourceLines.Length,"COMP_LEADOUT_REQUIRED","G40 was selected but no explicit motion block completed the compensation lead-out.\n");
-        if(moves.Count==0&&errors.Count==0) AddError(1,"NO_MOTION","No supported motion was found.");
+        if(moves.Count==0&&errors.Count==0&&!options.AllowModalOnlyProgram)
+            AddError(1,"NO_MOTION","No supported motion was found.");
         if(!ended) warnings.Add("No M2/M30 program-end code was found; end-of-file was used for offline preview.");
         var finalWork=new ToolpathPosition(machine.X-GetWork().X-local.X-g92.X,
             machine.Y-GetWork().Y-local.Y-g92.Y,
