@@ -103,7 +103,7 @@ public partial class MainWindow : Window
         _machineSimulation = new global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator(_settings.MachineConfiguration, new global::JandaliCnc4Axis.Core.Machine.VirtualIoRegistry(), _programExecution);
         RebuildManualMotionServices();
         _manualMotionTimer.Tick += (_, _) => AdvanceManualMotion();
-        Deactivated += (_, _) => RequestContinuousJogStop();
+        Deactivated += (_, _) => StopManualMotionOnFocusLoss();
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
         ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
@@ -402,10 +402,35 @@ public partial class MainWindow : Window
 
     private void MdiStop_Click(object sender, RoutedEventArgs e)
     {
-        var result = _mdiSession?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
+        var result = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi
+            ? _mdiSession?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle
+            : _manualMotionEngine?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
         _manualMotionTimer.Stop();
+        _continuousJogHeld = false;
         UpdateDroFromPosition(_manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0));
         MdiStatusText.Text = _mdiSession?.LastMessage ?? result.ToString();
+    }
+
+    private void StopManualMotionOnFocusLoss()
+    {
+        if (_manualMotionEngine?.Snapshot.Active != true) return;
+        var owner = _manualMotionEngine.Snapshot.Owner;
+        if (owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi)
+            _mdiSession?.Stop();
+        else
+            _manualMotionEngine.Stop();
+        _continuousJogHeld = false;
+        _manualMotionTimer.Stop();
+        UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+    }
+
+    private void SynchronizeManualPositionAfterProgram()
+    {
+        if (_machineSimulation?.Ownership.Owner != global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.None)
+            return;
+        var position = _programExecution.Snapshot.Position;
+        _manualMotionEngine?.SynchronizePosition(position);
+        _mdiSession?.SynchronizePosition(position);
     }
 
     private void MpgApply_Click(object sender, RoutedEventArgs e)
@@ -1508,6 +1533,7 @@ public partial class MainWindow : Window
             _feedHoldDecelerating = false;
             var completedMove = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
             ApplyMachineMCodeEvents(completedMove);
+            SynchronizeManualPositionAfterProgram();
             var held = completedMove.State == ProgramExecutionState.Running
                 ? ApplyEngineFeedHold() : completedMove;
             _simulationTimer.Stop();
@@ -1523,6 +1549,7 @@ public partial class MainWindow : Window
         {
             var snapshot = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
             ApplyMachineMCodeEvents(snapshot);
+            SynchronizeManualPositionAfterProgram();
             if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
                 ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
@@ -2195,6 +2222,10 @@ public partial class MainWindow : Window
         MpgNoteText.Text = _arabic ? "نقرات افتراضية فقط — لا يوجد مشفر أو جهاز عتادي متصل." :
             "Virtual detents only — no encoder or hardware input is connected.";
         ContinuousJogCheckBox.Content = _arabic ? "التحريك بالضغط المستمر (مقاطع مخططة)" : "Hold to Jog (planned segments)";
+        MdiStatusText.Text = _arabic ? "جاهز — محاكاة فقط. الحركة العتادية معطلة." :
+            "MDI ready — simulation only. Hardware motion is disabled.";
+        MdiModalStateText.Text = _arabic ? "الحالة النمطية: G21 | G90 | G17 | G54" :
+            "Modal state: G21 | G90 | G17 | G54";
         WizardsTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
         XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
             _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";
