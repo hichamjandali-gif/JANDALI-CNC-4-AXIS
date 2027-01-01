@@ -176,7 +176,7 @@ public sealed class VirtualIoRegistry
         {
             var key = Key(assignment.PortId, assignment.PinNumber);
             _assignments.Add(key, assignment);
-            _levels.Add(key, assignment.ActiveLevel == VirtualActiveLevel.Low);
+            _levels.Add(key, (assignment.ActiveLevel == VirtualActiveLevel.High) == assignment.Inverted);
         }
     }
 
