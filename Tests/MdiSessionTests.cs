@@ -104,6 +104,20 @@ public sealed class MdiSessionTests
     }
 
     [Fact]
+    public void StopReconcilesRelativeWorkPositionBeforeNextMdiBlock()
+    {
+        var (mdi, _, _) = Create();
+        Assert.Equal(MdiCommandStatus.CompletedModalOnly, mdi.Submit("G91").Status);
+        Assert.Equal(MdiCommandStatus.Accepted, mdi.Submit("G1 X10 F300").Status);
+        Assert.Equal(ManualMotionCommandResult.Accepted, mdi.Advance());
+        Assert.Equal(ManualMotionCommandResult.Stopped, mdi.Stop());
+        var stoppedAt = mdi.MachinePosition.X;
+        Assert.Equal(MdiCommandStatus.Accepted, mdi.Submit("X1").Status);
+        Complete(mdi);
+        Assert.Equal(stoppedAt + 1, mdi.MachinePosition.X, 8);
+    }
+
+    [Fact]
     public void PlannerFailureDoesNotCommitModalStateOrAcquireMdiOwnership()
     {
         var (mdi, motion, _) = Create(new MotionPlannerOptions());
