@@ -209,7 +209,7 @@ public static class MotionPlanner
 
     private static bool HasMandatoryStopBetween(ExternalGCodeProgram program, int current, int next,
         MotionPlannerOptions options) =>
-        program.Lines.Any(line => line.LineNumber > current && line.LineNumber <= next &&
+        program.Lines.Any(line => line.LineNumber >= current && line.LineNumber < next &&
             (line.ProgramStopCode == 0 || (line.ProgramStopCode == 1 && options.OptionalStopEnabled) ||
              options.MandatoryStopSourceLines.Contains(line.LineNumber)));
 
