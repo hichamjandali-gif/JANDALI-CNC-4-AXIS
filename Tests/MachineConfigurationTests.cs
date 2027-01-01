@@ -364,4 +364,53 @@ public sealed class MachineConfigurationTests
         Assert.DoesNotContain(typeof(MachineSimulationCoordinator).GetMethods(), method => method.Name.Contains("Connect", StringComparison.OrdinalIgnoreCase) || method.Name.Contains("OpenPort", StringComparison.OrdinalIgnoreCase));
     }
 
+
+    [Fact]
+    public void ActiveHomingBlocksCycleStartUntilSequenceCompletes()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 4, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        var engine = new ProgramExecutionEngine();
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.Load(ExternalGCodeParser.Parse("G1 X1 F100")));
+        var coordinator = new MachineSimulationCoordinator(config, io, engine);
+        Assert.True(coordinator.StartHoming(MachineAxis.X));
+        Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState, coordinator.CycleStart());
+        coordinator.SetVirtualInput("V1", 4, true);
+        Assert.Equal(SimulatedHomingState.Backoff, coordinator.AdvanceHoming().State);
+        coordinator.SetVirtualInput("V1", 4, false);
+        Assert.Equal(SimulatedHomingState.SlowLatch, coordinator.AdvanceHoming().State);
+        coordinator.SetVirtualInput("V1", 4, true);
+        Assert.Equal(SimulatedHomingState.PullOff, coordinator.AdvanceHoming().State);
+        coordinator.SetVirtualInput("V1", 4, false);
+        Assert.Equal(SimulatedHomingState.Completed, coordinator.AdvanceHoming().State);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.CycleStart());
+    }
+
+    [Fact]
+    public void HomingAbortLatchesInterlockUntilReset()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 4, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        var engine = new ProgramExecutionEngine();
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.Load(ExternalGCodeParser.Parse("G1 X1 F100")));
+        var coordinator = new MachineSimulationCoordinator(config, io, engine);
+        Assert.True(coordinator.StartHoming(MachineAxis.X));
+        Assert.Equal(SimulatedHomingState.Aborted, coordinator.AbortHoming().State);
+        Assert.True(coordinator.Snapshot.MotionInhibited);
+        Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState, coordinator.CycleStart());
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Reset());
+    }
+
 }
