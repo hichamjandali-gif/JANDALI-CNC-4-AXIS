@@ -60,6 +60,10 @@ public partial class MainWindow : Window
     private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
     private global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator? _machineSimulation;
+    private global::JandaliCnc4Axis.Core.Machine.ManualMotionEngine? _manualMotionEngine;
+    private global::JandaliCnc4Axis.Core.Machine.MdiSession? _mdiSession;
+    private readonly DispatcherTimer _manualMotionTimer = new() { Interval = TimeSpan.FromMilliseconds(10) };
+    private bool _continuousJogHeld;
     private readonly HashSet<int> _processedMachineMCodeLines = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
@@ -97,9 +101,13 @@ public partial class MainWindow : Window
         _machineState = CreateSimulationState(_settings);
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
         _machineSimulation = new global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator(_settings.MachineConfiguration, new global::JandaliCnc4Axis.Core.Machine.VirtualIoRegistry(), _programExecution);
+        RebuildManualMotionServices();
+        _manualMotionTimer.Tick += (_, _) => AdvanceManualMotion();
+        Deactivated += (_, _) => StopManualMotionOnFocusLoss();
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
         ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
+        ConfigureMpgPreferences();
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
@@ -271,36 +279,314 @@ public partial class MainWindow : Window
 
     private void JogButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || button.Tag is not string tag)
-            return;
+        if (ContinuousJogCheckBox.IsChecked == true) return;
+        if (!TryReadJogRequest(sender, out var axis, out var direction)) return;
+        var step = axis == MotionAxis.A ? RotaryJogStep : JogStep;
+        StartManualJog(axis, step * direction);
+    }
 
+    private bool TryReadJogRequest(object? sender, out MotionAxis axis, out int direction)
+    {
+        axis = MotionAxis.X;
+        direction = 0;
+        if (sender is not Button button || button.Tag is not string tag) return false;
         var parts = tag.Split(',');
         if (parts.Length != 2 ||
-            !Enum.TryParse<AxisId>(parts[0], ignoreCase: true, out var axis) ||
-            !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var direction) ||
+            !Enum.TryParse(parts[0], true, out axis) ||
+            !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out direction) ||
             direction is not (-1 or 1))
+            return false;
+        return true;
+    }
+
+    private void StartManualJog(MotionAxis axis, double distance)
+    {
+        _machineSimulation?.RefreshSafety();
+        if (_machineSimulation?.MotionPermitted == false || _manualMotionEngine is null)
+        {
+            SetStatus(_arabic ? "الحركة محظورة بسبب قفل أمان المحاكاة." : "Motion blocked by the simulation safety interlock.");
             return;
+        }
+        var result = _manualMotionEngine.StartJogIncrement(axis, distance, 300);
+        if (result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Accepted)
+        {
+            _manualMotionTimer.Start();
+            SetStatus(_arabic ? "تحريك تدريجي مخطط — محاكاة فقط." : "Planner-controlled incremental Jog — simulation only.");
+        }
+        else
+            SetStatus(_manualMotionEngine.Snapshot.Message ??
+                (_arabic ? $"تم رفض التحريك: {result}" : $"Jog rejected: {result}"));
+    }
+
+    private void JogButton_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ContinuousJogCheckBox.IsChecked != true ||
+            sender is not Button button ||
+            !TryReadJogRequest(button, out var axis, out var direction) ||
+            _manualMotionEngine is null)
+            return;
+
+        // Capture the pointer so release is observed even if it happens outside the button.
+        if (!button.CaptureMouse())
+        {
+            SetStatus(_arabic ? "تعذر التقاط زر التحريك؛ لم تبدأ الحركة." :
+                "Could not capture the Jog control; motion was not started.");
+            e.Handled = true;
+            return;
+        }
 
         _machineSimulation?.RefreshSafety();
-        if (_machineSimulation?.MotionPermitted == false)
+        var result = _manualMotionEngine.StartJogContinuous(axis, direction, 300, 0.1);
+        if (result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Accepted)
         {
-            SetStatus(_arabic ? "الحركة محظورة حتى إزالة العطل وتنفيذ RESET صريح." :
-                "Motion is inhibited until the fault is released and an explicit RESET is performed.");
-            return;
+            _continuousJogHeld = true;
+            _manualMotionTimer.Start();
+            SetStatus(_arabic ? "تحريك مستمر مقسّم إلى مقاطع مخططة؛ ارفع إصبعك للإيقاف." :
+                "Hold-to-Jog is running in planned segments; release to stop at the next rest boundary.");
         }
-        var step = axis == AxisId.A ? RotaryJogStep : JogStep;
-        if (!_machineState.TryJog(axis, step * direction, out var next))
+        else
         {
-            var message = _machineState.IsEmergencyStopActive
-                ? (_arabic ? "إيقاف الطوارئ الافتراضي مفعل. أعد الضبط أولاً." : "Simulated E-STOP is active. Reset it first.")
-                : (_arabic ? "تم منع الحركة: المحور أو حد المحاكاة." : "Jog blocked: axis unavailable or simulation soft limit reached.");
-            SetStatus(message);
-            return;
+            button.ReleaseMouseCapture();
+            SetStatus(_manualMotionEngine.Snapshot.Message ?? result.ToString());
         }
+        e.Handled = true;
+    }
 
-        _machineState = next;
-        UpdateDro();
-        SetStatus(_arabic ? "تم تحديث إحداثيات المحاكاة فقط." : "Simulation coordinates updated only.");
+    private void JogButton_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_continuousJogHeld) return;
+        RequestContinuousJogStop();
+        if (sender is Button button && button.IsMouseCaptured)
+            button.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void JogButton_LostMouseCapture(object sender, MouseEventArgs e) =>
+        RequestContinuousJogStop();
+
+    private void RequestContinuousJogStop()
+    {
+        if (!_continuousJogHeld) return;
+        _continuousJogHeld = false;
+        _manualMotionEngine?.RequestContinuousJogStop();
+    }
+
+    private void UpdateMachineStateFromMachinePosition(ToolpathPosition position)
+    {
+        var usesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        var axes = new List<AxisState>();
+        foreach (var axis in _machineState.Axes.Values)
+        {
+            var value = axis.Axis switch
+            {
+                AxisId.X => position.X,
+                AxisId.Y => position.Y,
+                AxisId.Z => position.Z,
+                AxisId.A => position.A ?? axis.Position,
+                _ => axis.Position
+            };
+            if (usesInches && axis.Axis is AxisId.X or AxisId.Y or AxisId.Z)
+                value = LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch);
+            if (!double.IsFinite(value) || value < axis.Minimum || value > axis.Maximum)
+                return;
+            axes.Add(new AxisState(axis.Axis, value, axis.Minimum, axis.Maximum, axis.IsEnabled));
+        }
+        _machineState = new MachineState(axes, isSimulation: true,
+            isEmergencyStopActive: _machineState.IsEmergencyStopActive);
+    }
+
+    private void AdvanceManualMotion()
+    {
+        if (_manualMotionEngine is null || !_manualMotionEngine.Snapshot.Active)
+        {
+            _manualMotionTimer.Stop();
+            return;
+        }
+        var owner = _manualMotionEngine.Snapshot.Owner;
+        var result = owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi
+            ? _mdiSession?.Advance() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle
+            : _manualMotionEngine.Advance();
+        UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
+        UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        if (!_manualMotionEngine.Snapshot.Active)
+        {
+            _manualMotionTimer.Stop();
+            if (owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi)
+                MdiStatusText.Text = _mdiSession?.LastMessage ?? result.ToString();
+            if (_continuousJogHeld) _continuousJogHeld = false;
+        }
+    }
+
+    private void MdiSubmit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mdiSession is null) return;
+        var result = _mdiSession.Submit(MdiCommandBox.Text);
+        MdiHistoryList.Items.Insert(0, $"{result.Command}    [{result.Status}]  {result.Message}");
+        while (MdiHistoryList.Items.Count > 100) MdiHistoryList.Items.RemoveAt(MdiHistoryList.Items.Count - 1);
+        MdiStatusText.Text = result.Message;
+        UpdateMdiModalDisplay();
+        if (result.Status is global::JandaliCnc4Axis.Core.Machine.MdiCommandStatus.Accepted)
+        {
+            MdiCommandBox.Clear();
+            _manualMotionTimer.Start();
+        }
+        else if (result.Status == global::JandaliCnc4Axis.Core.Machine.MdiCommandStatus.CompletedModalOnly)
+            MdiCommandBox.Clear();
+    }
+
+    private void MdiCommandBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        MdiSubmit_Click(sender, new RoutedEventArgs());
+        e.Handled = true;
+    }
+
+    private void MdiStop_Click(object sender, RoutedEventArgs e)
+    {
+        var wasMdi = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi;
+        var result = wasMdi
+            ? _mdiSession?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle
+            : _manualMotionEngine?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
+        _manualMotionTimer.Stop();
+        _continuousJogHeld = false;
+        MpgDeadmanCheckBox.IsChecked = false;
+        var stoppedPosition = _manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0);
+        UpdateMachineStateFromMachinePosition(stoppedPosition);
+        UpdateDroFromPosition(stoppedPosition);
+        MdiStatusText.Text = wasMdi ? (_mdiSession?.LastMessage ?? result.ToString()) : result.ToString();
+    }
+
+    private void StopManualMotionOnFocusLoss()
+    {
+        if (_manualMotionEngine?.Snapshot.Active == true)
+        {
+            var owner = _manualMotionEngine.Snapshot.Owner;
+            if (owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi)
+                _mdiSession?.Stop();
+            else
+                _manualMotionEngine.Stop();
+        }
+        _continuousJogHeld = false;
+        _manualMotionTimer.Stop();
+        // Deadman is a momentary session permission, never a remembered preference.
+        MpgDeadmanCheckBox.IsChecked = false;
+        if (_manualMotionEngine is not null)
+        {
+            UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
+            UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        }
+    }
+
+    private void SynchronizeManualPositionAfterProgram()
+    {
+        if (_machineSimulation?.Ownership.Owner != global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.None)
+            return;
+        var position = _programExecution.Snapshot.Position;
+        _manualMotionEngine?.SynchronizePosition(position);
+        _mdiSession?.SynchronizePosition(position);
+        UpdateMachineStateFromMachinePosition(position);
+    }
+
+    private void ConfigureMpgPreferences()
+    {
+        var axis = _settings.Simulation.MpgAxis;
+        MpgAxisCombo.SelectedItem = MpgAxisCombo.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(item => string.Equals(item.Content?.ToString(), axis, StringComparison.OrdinalIgnoreCase))
+            ?? MpgAxisCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
+        MpgDetentsBox.Text = _settings.Simulation.MpgDetents.ToString(CultureInfo.InvariantCulture);
+        ContinuousJogCheckBox.IsChecked = _settings.Simulation.ContinuousJogEnabled;
+        SetMpgStepForSelectedAxis();
+    }
+
+    private void SetMpgStepForSelectedAxis()
+    {
+        if (MpgAxisCombo.SelectedItem is not ComboBoxItem axisItem) return;
+        var axis = axisItem.Content?.ToString();
+        var desired = string.Equals(axis, "A", StringComparison.OrdinalIgnoreCase)
+            ? _settings.Simulation.MpgRotaryIncrementDegrees
+            : _settings.Simulation.MpgLinearIncrementMm;
+        var item = MpgStepCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(candidate =>
+            double.TryParse(candidate.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var value) && Math.Abs(value - desired) < 1e-9);
+        if (item is not null) MpgStepCombo.SelectedItem = item;
+    }
+
+    private void MpgAxisCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        SetMpgStepForSelectedAxis();
+    }
+
+    private void MpgStepCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized || MpgAxisCombo.SelectedItem is not ComboBoxItem axisItem ||
+            MpgStepCombo.SelectedItem is not ComboBoxItem stepItem ||
+            !double.TryParse(stepItem.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var increment))
+            return;
+        if (axisItem.Content?.ToString() == "A")
+            _settings.Simulation.MpgRotaryIncrementDegrees = increment;
+        else
+            _settings.Simulation.MpgLinearIncrementMm = increment;
+    }
+
+    private void ContinuousJogPreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (IsInitialized)
+            _settings.Simulation.ContinuousJogEnabled = ContinuousJogCheckBox.IsChecked == true;
+    }
+
+    private void MpgApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (_manualMotionEngine is null ||
+            MpgAxisCombo.SelectedItem is not ComboBoxItem axisItem ||
+            !Enum.TryParse<MotionAxis>(axisItem.Content?.ToString(), true, out var axis) ||
+            MpgStepCombo.SelectedItem is not ComboBoxItem stepItem ||
+            !double.TryParse(stepItem.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var increment) ||
+            !int.TryParse(MpgDetentsBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var detents))
+            return;
+        var result = _manualMotionEngine.StartMpgDetents(axis, detents, increment, 300,
+            MpgDeadmanCheckBox.IsChecked == true);
+        if (result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Accepted)
+        {
+            _manualMotionTimer.Start();
+            MdiStatusText.Text = _arabic ? "حركة MPG افتراضية مقبولة." : "Simulated MPG request accepted.";
+        }
+        else
+            MdiStatusText.Text = _manualMotionEngine.Snapshot.Message ??
+                (_arabic ? $"تم رفض MPG: {result}" : $"MPG rejected: {result}");
+    }
+
+    private void MpgDeadman_Unchecked(object sender, RoutedEventArgs e)
+    {
+        _manualMotionEngine?.DisableMpgDeadman();
+        if (_manualMotionEngine is not null)
+        {
+            if (!_manualMotionEngine.Snapshot.Active) _manualMotionTimer.Stop();
+            UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
+            UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        }
+    }
+
+    private void UpdateMdiModalDisplay()
+    {
+        if (_mdiSession is null) return;
+        var modal = _mdiSession.ModalState;
+        MdiModalStateText.Text = $"G{(modal.Inches ? "20" : "21")} | G{(modal.Absolute ? "90" : "91")} | G{modal.Plane} | G{modal.WorkSystem} | F{modal.FeedRate:F2}";
+    }
+
+    private void RebuildManualMotionServices()
+    {
+        if (_machineSimulation is null) return;
+        if (_manualMotionEngine?.Snapshot.Active == true) return;
+        var initial = new ToolpathPosition(0, 0, 0, 0);
+        var planner = CreateMotionPlannerOptions();
+        _manualMotionEngine = new global::JandaliCnc4Axis.Core.Machine.ManualMotionEngine(
+            _machineSimulation, planner, initial);
+        _mdiSession = new global::JandaliCnc4Axis.Core.Machine.MdiSession(
+            _machineSimulation, _manualMotionEngine, planner,
+            MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup), initial);
+        UpdateMdiModalDisplay();
     }
 
     private void AxisZero_Click(object sender, RoutedEventArgs e)
@@ -1355,6 +1641,7 @@ public partial class MainWindow : Window
             _feedHoldDecelerating = false;
             var completedMove = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
             ApplyMachineMCodeEvents(completedMove);
+            SynchronizeManualPositionAfterProgram();
             var held = completedMove.State == ProgramExecutionState.Running
                 ? ApplyEngineFeedHold() : completedMove;
             _simulationTimer.Stop();
@@ -1370,6 +1657,7 @@ public partial class MainWindow : Window
         {
             var snapshot = _machineSimulation?.AdvanceExecution() ?? _programExecution.Advance();
             ApplyMachineMCodeEvents(snapshot);
+            SynchronizeManualPositionAfterProgram();
             if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
                 ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
@@ -1810,6 +2098,23 @@ public partial class MainWindow : Window
             ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
             : JogStep;
         _settings.Simulation.JogStepDegrees = RotaryJogStep;
+        if (MpgAxisCombo.SelectedItem is not ComboBoxItem mpgAxisItem ||
+            !int.TryParse(MpgDetentsBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var mpgDetents) ||
+            mpgDetents is < 1 or > 1000 ||
+            MpgStepCombo.SelectedItem is not ComboBoxItem mpgStepItem ||
+            !double.TryParse(mpgStepItem.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var mpgIncrement))
+        {
+            SetStatus(_arabic ? "إعدادات MPG غير صالحة؛ أدخل 1 إلى 1000 نقرة وقيمة خطوة صحيحة." :
+                "MPG preferences are invalid; enter 1–1000 detents and a supported increment.");
+            return;
+        }
+        _settings.Simulation.MpgAxis = mpgAxisItem.Content?.ToString() ?? "X";
+        _settings.Simulation.MpgDetents = mpgDetents;
+        if (_settings.Simulation.MpgAxis == "A")
+            _settings.Simulation.MpgRotaryIncrementDegrees = mpgIncrement;
+        else
+            _settings.Simulation.MpgLinearIncrementMm = mpgIncrement;
+        _settings.Simulation.ContinuousJogEnabled = ContinuousJogCheckBox.IsChecked == true;
         _settings.Machine.ActiveAxes = MachineAxisMode.GetActiveAxes(_settings.MachineSetup.AxisMode).ToList();
         if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
             _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
@@ -1860,6 +2165,7 @@ public partial class MainWindow : Window
             _settings.MotionPlanner, _arabic) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedSettings is null) return;
         _settings.MotionPlanner = dialog.UpdatedSettings;
+        RebuildManualMotionServices();
         SaveSettingsButton_Click(this, new RoutedEventArgs());
         SetStatus(_arabic
             ? "تم تحديث إعدادات مخطط الحركة. لا تُستخدم إلا في المحاكاة."
@@ -1968,9 +2274,18 @@ public partial class MainWindow : Window
     private void UpdateDroFromPosition(ToolpathPosition position)
     {
         var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
-        XValue.Text = position.X.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        var x = position.X;
+        var y = position.Y;
+        var z = position.Z;
+        if (string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase))
+        {
+            x = LengthUnitConverter.Convert(x, LengthUnit.Millimeter, LengthUnit.Inch);
+            y = LengthUnitConverter.Convert(y, LengthUnit.Millimeter, LengthUnit.Inch);
+            z = LengthUnitConverter.Convert(z, LengthUnit.Millimeter, LengthUnit.Inch);
+        }
+        XValue.Text = x.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        YValue.Text = y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        ZValue.Text = z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
         ApplyAxisModeUi();
     }
@@ -2018,6 +2333,24 @@ public partial class MainWindow : Window
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
         ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
         SimulationModeTab.Header = _arabic ? "التحكم بالماكينة" : "MACHINE CONTROL";
+        MdiTab.Header = _arabic ? "MDI / يدوي" : "MDI / MANUAL";
+        MdiHeading.Text = _arabic ? "إدخال أوامر G-code يدوياً — محاكاة فقط" : "MANUAL DATA INPUT — SIMULATION ONLY";
+        MdiSubmitButton.Content = _arabic ? "تنفيذ السطر" : "EXECUTE BLOCK";
+        MdiStopButton.Content = _arabic ? "إيقاف" : "STOP";
+        MdiCommandBox.ToolTip = _arabic ? "أدخل سطراً واحداً مثل G1 X10 F300" : "One G-code block only, e.g. G1 X10 F300";
+        MpgHeading.Text = _arabic ? "عجلة MPG افتراضية" : "SIMULATED MPG HANDWHEEL";
+        MpgAxisLabel.Text = _arabic ? "المحور" : "Axis";
+        MpgStepLabel.Text = _arabic ? "قيمة النقرة (مم / درجة)" : "Increment (mm / deg)";
+        MpgDetentsLabel.Text = _arabic ? "عدد النقرات" : "Detents";
+        MpgDeadmanCheckBox.Content = _arabic ? "تفعيل مفتاح الأمان" : "Deadman enabled";
+        MpgApplyButton.Content = _arabic ? "تنفيذ MPG" : "APPLY MPG";
+        MpgNoteText.Text = _arabic ? "نقرات افتراضية فقط — لا يوجد مشفر أو جهاز عتادي متصل." :
+            "Virtual detents only — no encoder or hardware input is connected.";
+        ContinuousJogCheckBox.Content = _arabic ? "التحريك بالضغط المستمر (مقاطع مخططة)" : "Hold to Jog (planned segments)";
+        MdiStatusText.Text = _arabic ? "جاهز — محاكاة فقط. الحركة العتادية معطلة." :
+            "MDI ready — simulation only. Hardware motion is disabled.";
+        MdiModalStateText.Text = _arabic ? "الحالة النمطية: G21 | G90 | G17 | G54" :
+            "Modal state: G21 | G90 | G17 | G54";
         WizardsTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
         XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
             _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";

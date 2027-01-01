@@ -11,9 +11,11 @@ public sealed record ExternalGCodeProgram(
     IReadOnlyList<ExternalGCodeMove> Moves,
     IReadOnlyList<ExternalGCodeIssue> Errors,
     IReadOnlyList<string> Warnings,
-    bool UsesInches)
+    bool UsesInches,
+    bool AllowModalOnly = false)
 {
-    public bool IsValid => Errors.Count == 0 && Moves.Count > 0;
+    public bool IsValid => Errors.Count == 0 &&
+        (Moves.Count > 0 || (AllowModalOnly && Lines.Any(line => line.IsExecutableBlock)));
 }
 
 /// <summary>

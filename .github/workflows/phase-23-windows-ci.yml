@@ -1,0 +1,72 @@
+name: Phase 23 — MDI Jog MPG Windows Simulation CI
+
+on:
+  push:
+    branches:
+      - phase-23-mdi-jog-mpg
+  pull_request:
+    branches:
+      - phase-22-machine-config-io
+    paths:
+      - 'Core/**'
+      - 'Application/**'
+      - 'Tests/**'
+      - 'JandaliCnc4Axis.csproj'
+      - 'JandaliCnc4Axis.sln'
+      - '.github/workflows/phase-23-windows-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout exact Phase 23 source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore JandaliCnc4Axis.sln
+
+      - name: Build Release with warnings as errors
+        run: dotnet build JandaliCnc4Axis.sln --configuration Release --no-restore --warnaserror
+
+      - name: Run complete test suite
+        run: dotnet test JandaliCnc4Axis.sln --configuration Release --no-build --logger "trx;LogFileName=phase23-tests.trx"
+
+      - name: Publish self-contained Windows x64
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -o artifacts/win-x64
+
+      - name: Validate bundled Settings.json safety schema
+        shell: pwsh
+        run: |
+          $settings = Get-Content "Application/Settings/Settings.json" -Raw | ConvertFrom-Json
+          if ($settings.schemaVersion -ne 1) { throw "Unsupported root settings schema." }
+          if ($settings.machineConfiguration.schemaVersion -ne 1) { throw "machineConfiguration schemaVersion must be 1." }
+          if ($settings.controller.hardwareMotionEnabled -ne $false) { throw "Hardware motion must remain disabled." }
+          if ($settings.safety.requireExternalHardwiredEStop -ne $true) { throw "Independent hardwired E-STOP must remain required." }
+          Write-Host "Settings JSON schema and simulation safety flags validated."
+
+      - name: Package portable Windows x64 ZIP and SHA-256
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "artifacts/win-x64/*" -DestinationPath "artifacts/JANDALI-CNC-4-AXIS-Phase23-Windows-x64-Portable.zip" -CompressionLevel Optimal
+          Get-FileHash "artifacts/JANDALI-CNC-4-AXIS-Phase23-Windows-x64-Portable.zip" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  JANDALI-CNC-4-AXIS-Phase23-Windows-x64-Portable.zip" } |
+            Set-Content "artifacts/SHA256SUMS.txt" -Encoding ascii
+
+      - name: Upload Windows x64 CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JANDALI-CNC-4-AXIS-Phase23-Windows-x64
+          path: |
+            artifacts/JANDALI-CNC-4-AXIS-Phase23-Windows-x64-Portable.zip
+            artifacts/SHA256SUMS.txt
+            artifacts/win-x64/
+          if-no-files-found: error
+          retention-days: 30
