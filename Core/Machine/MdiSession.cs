@@ -52,6 +52,19 @@ public sealed class MdiSession
     public string? LastMessage => _lastMessage;
     public bool IsBusy => _motion.Snapshot.Active && _motion.Snapshot.Owner == SimulationMotionOwner.Mdi;
 
+    public void SynchronizePosition(ToolpathPosition machinePosition)
+    {
+        if (IsBusy || !Finite(machinePosition)) return;
+        var work = _baseInterpreterOptions.WorkOffsets.TryGetValue(_modal.WorkSystem, out var offset)
+            ? offset : new GCodeOffset();
+        var toolLength = _modal.ToolLengthEnabled ? _modal.ToolLength : 0;
+        _workPosition = new ToolpathPosition(
+            machinePosition.X - work.X - _modal.LocalOffset.X - _modal.G92Offset.X,
+            machinePosition.Y - work.Y - _modal.LocalOffset.Y - _modal.G92Offset.Y,
+            machinePosition.Z - work.Z - _modal.LocalOffset.Z - _modal.G92Offset.Z - toolLength,
+            machinePosition.A);
+    }
+
     public MdiCommandResult Submit(string? command)
     {
         var text = (command ?? string.Empty).Trim();
