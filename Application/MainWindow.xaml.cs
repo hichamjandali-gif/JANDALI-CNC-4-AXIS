@@ -1056,7 +1056,7 @@ public partial class MainWindow : Window
                 : "External-file preview only. No spindle, coolant, tool changer or controller commands are sent.";
             RenderExternalGCodePreview(parsed);
             SetSimulationFrame(0);
-            UpdateExternalLineVisuals(first.SourceLine);
+            UpdateExternalLineVisuals(frames[0].SegmentIndex);
             SetStatus(_arabic
                 ? $"تم تحميل {parsed.SourceName} للمعاينة فقط. راجع التحذيرات قبل الاعتماد على الإحداثيات."
                 : $"Loaded {parsed.SourceName} for preview only. Review warnings before relying on coordinates.");
