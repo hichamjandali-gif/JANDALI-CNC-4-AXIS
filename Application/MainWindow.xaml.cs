@@ -9,7 +9,6 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Models;
-using JandaliCnc4Axis.Core.Machine;
 using JandaliCnc4Axis.Core.Profiles;
 using JandaliCnc4Axis.Core.Projects;
 using JandaliCnc4Axis.Core.Settings;
@@ -60,7 +59,7 @@ public partial class MainWindow : Window
     private bool _feedHoldDecelerating;
     private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
-    private MachineSimulationCoordinator? _machineSimulation;
+    private global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator? _machineSimulation;
     private readonly HashSet<int> _processedMachineMCodeLines = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
@@ -96,8 +95,8 @@ public partial class MainWindow : Window
         _settings = settingsResult.Settings ?? CreateSafeSimulationSettings();
         _arabic = _settings.Ui.Language == "ar";
         _machineState = CreateSimulationState(_settings);
-        _settings.MachineConfiguration ??= new MachineConfiguration();
-        _machineSimulation = new MachineSimulationCoordinator(_settings.MachineConfiguration, new VirtualIoRegistry(), _programExecution);
+        _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
+        _machineSimulation = new global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator(_settings.MachineConfiguration, new global::JandaliCnc4Axis.Core.Machine.VirtualIoRegistry(), _programExecution);
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
         ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
@@ -858,7 +857,7 @@ public partial class MainWindow : Window
     private UnifiedGCodeOptions CreateInterpreterOptions() =>
         MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup);
 
-    private void ApplyMachineMCodeEvents(ProgramExecutionSnapshot snapshot)
+    private void ApplyMachineMCodeEvents(global::JandaliCnc4Axis.Core.Cam.ProgramExecutionSnapshot snapshot)
     {
         if (_externalProgram is null || _machineSimulation is null) return;
         var dueLines = _externalProgram.Lines.Where(line => line.MCodes is { Count: > 0 } &&
@@ -888,8 +887,8 @@ public partial class MainWindow : Window
             _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
         _settings.MachineConfiguration = dialog.UpdatedConfiguration;
-        _machineSimulation = new MachineSimulationCoordinator(_settings.MachineConfiguration,
-            _machineSimulation?.Io ?? new VirtualIoRegistry(), _programExecution);
+        _machineSimulation = new global::JandaliCnc4Axis.Core.Machine.MachineSimulationCoordinator(_settings.MachineConfiguration,
+            _machineSimulation?.Io ?? new global::JandaliCnc4Axis.Core.Machine.VirtualIoRegistry(), _programExecution);
         _settings.MachineSetup.AxisMode = _settings.MachineConfiguration.AxisMode == global::JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis
             ? "FourAxis" : "ThreeAxis";
         _settings.Machine.ActiveAxes = _settings.MachineConfiguration.Axes
