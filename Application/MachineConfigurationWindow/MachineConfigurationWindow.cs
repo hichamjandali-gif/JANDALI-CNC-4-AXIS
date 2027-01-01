@@ -92,6 +92,7 @@ public sealed class MachineConfigurationWindow : Window
         panel.Children.Add(new TextBlock { Text = T("Enable axes and configure simulated travel / homing parameters.", "فعّل المحاور واضبط حدود الحركة وإعدادات العودة للصفر الافتراضية."), Margin = new Thickness(2, 2, 2, 12), Foreground = Brushes.LightGray });
         _machineName.Width = 280; panel.Children.Add(Labelled(T("Machine name", "اسم الماكينة"), _machineName));
         var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int i = 0; i < 7; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? new GridLength(65) : new GridLength(1, GridUnitType.Star) });
         string[] headers = { "Axis", "Enabled", "Travel min", "Travel max", "Seek", "Latch", "Pull-off" };
         if (_arabic) headers = new[] { "المحور", "مفعّل", "أدنى مدى", "أقصى مدى", "بحث سريع", "بحث بطيء", "ابتعاد" };
@@ -184,7 +185,7 @@ public sealed class MachineConfigurationWindow : Window
         { _status.Text = T("Select a virtual input row.", "اختر صف مدخل افتراضي أولاً."); return; }
         try
         {
-            var active = row.State.Contains("ACTIVE", StringComparison.OrdinalIgnoreCase);
+            var active = row.State.EndsWith("ACTIVE", StringComparison.OrdinalIgnoreCase);
             _monitor.SetSimulatedInput(row.PortId, row.PinNumber, !active);
             row.State = !active ? "SIMULATION: ACTIVE" : "SIMULATION: INACTIVE";
             _pinGrid.Items.Refresh();
@@ -253,6 +254,6 @@ public sealed class MachineConfigurationWindow : Window
         row.Children.Add(new TextBlock { Text = label, Width = 190, VerticalAlignment = VerticalAlignment.Center }); row.Children.Add(control); return row;
     }
     private static DataGridTextColumn TextColumn(string header, string property) => new() { Header = header, Binding = new Binding(property), Width = 90 };
-    private static DataGridComboBoxColumn EnumColumn(string header, string property, IEnumerable<object?> values) =>
-        new() { Header = header, SelectedItemBinding = new Binding(property), ItemsSource = values.ToArray(), Width = 115 };
+    private static DataGridComboBoxColumn EnumColumn(string header, string property, IEnumerable values) =>
+        new() { Header = header, SelectedItemBinding = new Binding(property), ItemsSource = values.Cast<object?>().ToArray(), Width = 115 };
 }
