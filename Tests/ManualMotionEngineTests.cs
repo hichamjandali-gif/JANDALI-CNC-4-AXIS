@@ -1,0 +1,123 @@
+using JandaliCnc4Axis.Core.Cam;
+using JandaliCnc4Axis.Core.Machine;
+using Xunit;
+
+namespace JandaliCnc4Axis.Tests;
+
+public sealed class ManualMotionEngineTests
+{
+    private static MotionPlannerOptions Planner(bool fourAxis = true) => new()
+    {
+        AxisLimits = new Dictionary<MotionAxis, AxisKinematicLimits>
+        {
+            [MotionAxis.X] = new(100, 200, 1000, -20, 20),
+            [MotionAxis.Y] = new(100, 200, 1000, -20, 20),
+            [MotionAxis.Z] = new(50, 100, 500, -10, 10),
+            [MotionAxis.A] = new(90, 180, 720, -360, 360)
+        },
+        FourAxisEnabled = fourAxis,
+        AAxisEnabled = fourAxis,
+        SamplePeriodSeconds = 0.01
+    };
+
+    private static ManualMotionEngine Engine(MotionPlannerOptions? options = null) =>
+        new(new MachineSimulationCoordinator(new MachineConfiguration(),
+            new VirtualIoRegistry(), new ProgramExecutionEngine()),
+            options ?? Planner(), new ToolpathPosition(0, 0, 0, 0));
+
+    [Fact]
+    public void IncrementalJogUsesPlannerSamplesAndReleasesOwnerAtEndpoint()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartJogIncrement(MotionAxis.X, 5, 300));
+        Assert.True(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.Jog, engine.Snapshot.Owner);
+
+        var result = ManualMotionCommandResult.Accepted;
+        for (var i = 0; i < 10000 && result == ManualMotionCommandResult.Accepted; i++)
+            result = engine.Advance();
+
+        Assert.Equal(ManualMotionCommandResult.Completed, result);
+        Assert.False(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+        Assert.Equal(5, engine.Snapshot.Position.X, 8);
+    }
+
+    [Fact]
+    public void RejectsInvalidValuesAndMissingPlannerLimitsWithoutClaimingOwner()
+    {
+        var engine = Engine(new MotionPlannerOptions());
+        Assert.Equal(ManualMotionCommandResult.RejectedInvalidRequest,
+            engine.StartJogIncrement(MotionAxis.X, double.NaN, 100));
+        Assert.Equal(ManualMotionCommandResult.RejectedInvalidRequest,
+            engine.StartJogIncrement(MotionAxis.X, 1, 0));
+        Assert.Equal(ManualMotionCommandResult.RejectedPlanner,
+            engine.StartJogIncrement(MotionAxis.X, 1, 100));
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+    }
+
+    [Fact]
+    public void PlannerSoftLimitsRejectOutOfRangeJogTarget()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.RejectedPlanner,
+            engine.StartJogIncrement(MotionAxis.X, 21, 300));
+        Assert.False(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+    }
+
+    [Fact]
+    public void MpgRequiresDeadmanBoundedDetentsAndSupportedIncrement()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.RejectedInvalidRequest,
+            engine.StartMpgDetents(MotionAxis.X, 1, 0.1, 300, false));
+        Assert.Equal(ManualMotionCommandResult.RejectedInvalidRequest,
+            engine.StartMpgDetents(MotionAxis.X, 1, 0.2, 300, true));
+        Assert.Equal(ManualMotionCommandResult.RejectedInvalidRequest,
+            engine.StartMpgDetents(MotionAxis.X, 1001, 0.01, 300, true));
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartMpgDetents(MotionAxis.X, 5, 0.1, 300, true));
+        Assert.Equal(SimulationMotionOwner.Mpg, engine.Snapshot.Owner);
+    }
+
+    [Fact]
+    public void MpgAIncrementUsesDegreesAndRequiresFourAxisPlannerConfiguration()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartMpgDetents(MotionAxis.A, 10, 0.1, 300, true));
+        Assert.Equal(1, engine.Snapshot.Position.A ?? 0, 8);
+        engine.Stop();
+
+        var threeAxis = Engine(Planner(fourAxis: false));
+        Assert.Equal(ManualMotionCommandResult.RejectedPlanner,
+            threeAxis.StartMpgDetents(MotionAxis.A, 1, 1, 300, true));
+    }
+
+    [Fact]
+    public void StopIsImmediateNonResumableAndReleasesManualOwner()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartJogIncrement(MotionAxis.Y, 5, 300));
+        Assert.Equal(ManualMotionCommandResult.Stopped, engine.Stop());
+        Assert.False(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+        Assert.Equal(ManualMotionCommandResult.Idle, engine.Advance());
+    }
+
+    [Fact]
+    public void ProgramOwnershipPreventsManualJogFromStarting()
+    {
+        var coordinator = new MachineSimulationCoordinator(new MachineConfiguration(),
+            new VirtualIoRegistry(), new ProgramExecutionEngine());
+        var engine = new ManualMotionEngine(coordinator, Planner(), new ToolpathPosition(0, 0, 0));
+        Assert.Equal(MotionOwnershipResult.Acquired,
+            coordinator.TryAcquireManualMotion(SimulationMotionOwner.Mdi));
+        Assert.Equal(ManualMotionCommandResult.Busy,
+            engine.StartJogIncrement(MotionAxis.X, 1, 100));
+        Assert.Equal(SimulationMotionOwner.Mdi, coordinator.Ownership.Owner);
+    }
+}
