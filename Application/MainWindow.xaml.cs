@@ -355,6 +355,27 @@ public partial class MainWindow : Window
         _manualMotionEngine?.RequestContinuousJogStop();
     }
 
+    private void UpdateMachineStateFromMachinePosition(ToolpathPosition position)
+    {
+        var usesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        var axes = _machineState.Axes.Values.Select(axis =>
+        {
+            var value = axis.Axis switch
+            {
+                AxisId.X => position.X,
+                AxisId.Y => position.Y,
+                AxisId.Z => position.Z,
+                AxisId.A => position.A ?? axis.Position,
+                _ => axis.Position
+            };
+            if (usesInches && axis.Axis is AxisId.X or AxisId.Y or AxisId.Z)
+                value = LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch);
+            return new AxisState(axis.Axis, value, axis.Minimum, axis.Maximum, axis.IsEnabled);
+        }).ToArray();
+        _machineState = new MachineState(axes, isSimulation: true,
+            isEmergencyStopActive: _machineState.IsEmergencyStopActive);
+    }
+
     private void AdvanceManualMotion()
     {
         if (_manualMotionEngine is null || !_manualMotionEngine.Snapshot.Active)
@@ -366,6 +387,7 @@ public partial class MainWindow : Window
         var result = owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.Mdi
             ? _mdiSession?.Advance() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle
             : _manualMotionEngine.Advance();
+        UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
         UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
         if (!_manualMotionEngine.Snapshot.Active)
         {
@@ -431,6 +453,7 @@ public partial class MainWindow : Window
         var position = _programExecution.Snapshot.Position;
         _manualMotionEngine?.SynchronizePosition(position);
         _mdiSession?.SynchronizePosition(position);
+        UpdateMachineStateFromMachinePosition(position);
     }
 
     private void MpgApply_Click(object sender, RoutedEventArgs e)
