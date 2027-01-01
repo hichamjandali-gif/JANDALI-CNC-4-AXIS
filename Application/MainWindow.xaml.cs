@@ -1408,6 +1408,24 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var tailStartIndex = moveIndex + 1;
+            var tailDuration = deceleration.TotalDurationSeconds;
+            MotionPlan? tailPlan = null;
+            if (tailStartIndex < _externalProgram.Moves.Count)
+            {
+                var tailProgram = new ExternalGCodeProgram(_externalProgram.SourceName, _externalProgram.Lines,
+                    _externalProgram.Moves.Skip(tailStartIndex).ToArray(), _externalProgram.Errors,
+                    _externalProgram.Warnings, _externalProgram.UsesInches);
+                tailPlan = MotionPlanner.Plan(tailProgram, CreateMotionPlannerOptions());
+                if (!tailPlan.IsValid)
+                {
+                    SetStatus(_arabic
+                        ? "تم إلغاء Feed Hold لأن إعادة تخطيط المسار المتبقي فشلت. لم يتم تغيير حالة التنفيذ."
+                        : "Feed Hold was cancelled because replanning the remaining path failed. Execution state was not changed.");
+                    return;
+                }
+            }
+
             var existing = _activeSimulation;
             var frames = existing.Frames.Take(_simulationFrameIndex + 1).ToList();
             while (_externalFrameMoveIndexes.Count > frames.Count) _externalFrameMoveIndexes.RemoveAt(_externalFrameMoveIndexes.Count - 1);
@@ -1430,22 +1448,8 @@ public partial class MainWindow : Window
             _feedHoldStopFrame = frames.Count - 1;
             _feedHoldDecelerating = true;
 
-            var tailStartIndex = moveIndex + 1;
-            var tailDuration = deceleration.TotalDurationSeconds;
-            if (tailStartIndex < _externalProgram.Moves.Count)
+            if (tailPlan is not null)
             {
-                var tailProgram = new ExternalGCodeProgram(_externalProgram.SourceName, _externalProgram.Lines,
-                    _externalProgram.Moves.Skip(tailStartIndex).ToArray(), _externalProgram.Errors,
-                    _externalProgram.Warnings, _externalProgram.UsesInches);
-                var tailPlan = MotionPlanner.Plan(tailProgram, CreateMotionPlannerOptions());
-                if (!tailPlan.IsValid)
-                {
-                    _feedHoldDecelerating = false;
-                    SetStatus(_arabic
-                        ? "تم إلغاء Feed Hold لأن إعادة تخطيط المسار المتبقي فشلت. لم يتم تغيير حالة التنفيذ."
-                        : "Feed Hold was cancelled because replanning the remaining path failed. Execution state was not changed.");
-                    return;
-                }
                 foreach (var tailBlock in tailPlan.Blocks)
                 {
                     var tailMove = _externalProgram.Moves[tailStartIndex + tailBlock.CanonicalMoveIndex];
