@@ -110,7 +110,8 @@ public sealed class ExternalGCodeParserTests
         Assert.Contains(unknown.Errors, issue => issue.Code == "CUTTER_DIAMETER_MISSING");
         Assert.True(canned.IsValid, string.Join(" | ", canned.Errors.Select(issue => issue.Message)));
         Assert.True(rotary.IsValid, string.Join(" | ", rotary.Errors.Select(issue => issue.Message)));
-        Assert.Equal(30, rotary.Moves[^1].End.A, 3);
+        Assert.True(rotary.Moves[^1].End.A.HasValue);
+        Assert.Equal(30d, rotary.Moves[^1].End.A!.Value, 3);
     }
 
     [Fact]
