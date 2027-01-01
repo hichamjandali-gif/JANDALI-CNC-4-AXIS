@@ -207,10 +207,27 @@ public sealed class MachineConfigurationWindow : Window
         {
             var config = BuildConfiguration();
             _monitor.Configure(config);
-            foreach (var row in _pins) row.State = row.Direction == VirtualPinDirection.Input ? "SIMULATION: INACTIVE" : "SIMULATION: OFF";
-            _pinGrid.Items.Refresh();
+            RefreshMonitorStates();
         }
         catch { }
+    }
+
+    private void RefreshMonitorStates()
+    {
+        foreach (var row in _pins)
+        {
+            try
+            {
+                var active = row.Direction == VirtualPinDirection.Input
+                    ? _monitor.ReadInput(row.PortId, row.PinNumber)
+                    : _monitor.ReadOutput(row.PortId, row.PinNumber);
+                row.State = row.Direction == VirtualPinDirection.Input
+                    ? (active ? "SIMULATION: ACTIVE" : "SIMULATION: INACTIVE")
+                    : (active ? "SIMULATION: ON" : "SIMULATION: OFF");
+            }
+            catch { row.State = "SIMULATION: UNCONFIGURED"; }
+        }
+        _pinGrid.Items.Refresh();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
