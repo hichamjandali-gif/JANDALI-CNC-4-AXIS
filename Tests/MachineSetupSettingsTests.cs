@@ -74,7 +74,8 @@ public sealed class MachineSetupSettingsTests
             Assert.Equal("SCurve", loaded.Settings!.MotionPlanner.CurveType);
             Assert.True(loaded.Settings.MotionPlanner.FourAxisEnabled);
             Assert.True(loaded.Settings.MotionPlanner.AAxisEnabled);
-            Assert.Equal(32.5, loaded.Settings.MotionPlanner.RotaryRadiusMm);
+            Assert.True(loaded.Settings.MotionPlanner.RotaryRadiusMm.HasValue);
+            Assert.Equal(32.5, loaded.Settings.MotionPlanner.RotaryRadiusMm.Value);
             Assert.Equal(90, loaded.Settings.MotionPlanner.A.MaximumVelocity);
             Assert.Equal(720, loaded.Settings.MotionPlanner.A.MaximumJerk);
         }
