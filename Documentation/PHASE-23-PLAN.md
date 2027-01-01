@@ -1,6 +1,6 @@
 # Phase 23 — MDI, Manual Jog & MPG
 
-**Status:** 23.0 audit complete; 23.4 shared simulation motion ownership is implemented in the core and under automated verification. MDI, Jog, MPG motion generation and operator UI remain in progress.  
+**Status:** Core implementation and bilingual operator UI for MDI, incremental/continuous Jog and simulated MPG are implemented. Exact-head Windows CI passed 353/353. Manual Windows acceptance and user approval remain pending.  
 **Branch:** `phase-23-mdi-jog-mpg`  
 **Base:** Phase 22 feature head `62e2d3c3c6f662ceb78ea497112e2ae4f5deb6df` on `phase-22-machine-config-io`.  
 **Integration target:** `docs/mach3-architecture-gap-review` after Phase 22 review/approval.  
@@ -137,3 +137,29 @@ Manual motion work must create a canonical, validated `ExternalGCodeProgram` and
 - Windows CI run #1 is running against the exact branch head that added the workflow; final outcome is not yet available.
 - No manual Windows visual/runtime test is claimed.
 - No physical controller or machine test is claimed.
+
+
+## Execution result — 2027-01-01
+
+| Work package | Result |
+|---|---|
+| 23.0 Baseline audit | Complete; source APIs verified |
+| 23.1 Transactional MDI | Implemented; conservative one-block allowlist and persistent modal session |
+| 23.2 Incremental / continuous Jog | Implemented; planner-generated segments, release-at-rest boundary, travel/interlock gates |
+| 23.3 Simulated MPG | Implemented; bounded detents, validated increments, Deadman and focus-loss stop |
+| 23.4 Motion ownership | Implemented; Program / MDI / Jog / MPG / Homing exclusive ownership |
+| 23.5 Operator UI | Implemented; Arabic RTL / English LTR MDI and MPG panel, hold-to-Jog mode |
+| 23.6 Preferences | Implemented; MPG and continuous-Jog preferences persisted through validated SettingsStore; Deadman not persisted |
+| 23.7 Tests and documentation | Implemented |
+| 23.8 Windows CI | Passed on exact head `a55f3d318441b75ec02d8e045e41636d83dc6669`, Run #101, 353/353 |
+
+### Verified artifact
+- Run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53207080874
+- Artifact ID: `18429135348`
+- Size: 144,543,271 bytes
+- Digest: `sha256:ac1084474f87b553d8478785d4f9a0000e74d160fc9457cd951aeea7f7fbd046`
+
+### Acceptance gates not yet passed
+- User's manual Windows visual/runtime acceptance is outstanding.
+- PR #30 is open and unmerged; no merge/release approval is implied.
+- No physical controller or CNC machine has been connected or tested. No physical E-STOP certification is claimed.
