@@ -861,7 +861,7 @@ public partial class MainWindow : Window
     {
         if (_externalProgram is null || _machineSimulation is null) return;
         var dueLines = _externalProgram.Lines.Where(line => line.MCodes is { Count: > 0 } &&
-            (snapshot.CompletedSourceLines.Contains(line.LineNumber) || line.LineNumber == snapshot.ActiveSourceLine) &&
+            (_programExecution.CompletedSourceLines.Contains(line.LineNumber) || line.LineNumber == snapshot.ActiveSourceLine) &&
             _processedMachineMCodeLines.Add(line.LineNumber)).ToArray();
         foreach (var line in dueLines)
         foreach (var mCode in line.MCodes!)
