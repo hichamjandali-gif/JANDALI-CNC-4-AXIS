@@ -3,7 +3,7 @@
 **Branch:** `phase-23-mdi-jog-mpg`  
 **Plan:** [PHASE-23-PLAN.md](PHASE-23-PLAN.md)  
 **Baseline:** Phase 22 feature head `62e2d3c3c6f662ceb78ea497112e2ae4f5deb6df`  
-**Current status:** 23.0 audit complete; shared simulation motion ownership implemented and integrated with Phase 22 coordinator. MDI/Jog/MPG motion generation and UI are not yet implemented. No physical I/O added.
+**Current status:** Core implementation and operator UI for transactional MDI, incremental/continuous Jog, and simulated MPG are implemented. Exact-head Windows CI passed 353/353. Manual Windows acceptance remains outstanding. Simulation only; no physical I/O added.
 
 ## 23.0 — Verified baseline findings
 
@@ -83,3 +83,64 @@ Implemented on the Phase 23 branch:
 5. Add bilingual Arabic RTL / English LTR operator UI and safe preference persistence.
 6. Run exact-head Windows CI and update this report with actual results.
 7. Manual Windows acceptance remains a separate later gate.
+
+
+---
+
+## Implementation completion update — 2027-01-01
+
+### 23.1 — Transactional MDI session
+
+Implemented `Core/Machine/MdiSession.cs` and extended the authoritative interpreter with explicit initial context:
+- The interpreter can now receive the previous modal snapshot, current machine position and current work position. This avoids resetting G-code modal state for each MDI command.
+- Modal-only blocks are accepted only when the caller explicitly enables `AllowModalOnlyProgram`; ordinary external G-code files retain the previous requirement for actual motion.
+- MDI accepts exactly one block (maximum 256 characters) and a conservative allowlist: G0/G1 motion; G17/G18/G19; G20/G21; G54–G59; G61/G64; G90/G91; G90.1/G91.1; and X/Y/Z/A/F words.
+- M-codes, spindle/coolant commands, tool changes, arcs, canned cycles, G92, G53, probing and unapproved words are rejected before state mutation.
+- Interpretation is transactional. The new modal state commits only after successful interpretation and, for motion, successful planner validation and exclusive MDI ownership acquisition.
+- MDI motion uses the same Phase 21 MotionPlanner, Phase 22 machine travel/interlock checks and Phase 23 motion-owner arbitration as Jog.
+- STOP is immediate and non-resumable. After STOP or an interlock termination, the MDI work coordinate is reconciled from the actual simulated stop position before another relative command is accepted.
+- Configured work offsets, including non-zero G54, are accounted for when initializing and synchronizing the MDI work position.
+
+### 23.2 — Manual Jog
+
+- Incremental Jog now creates a canonical G1 move and routes it through MotionPlanner and machine safety checks; it no longer directly changes the DRO position.
+- Hold-to-Jog uses short, planner-generated 0.1-unit segments (mm for X/Y/Z, degrees for A). Each segment reaches its planned rest boundary. Releasing the control requests stop at the next boundary; focus loss stops the active manual action.
+- Axis enablement, machine travel bounds, planner soft limits and motion ownership are checked before each segment. Reaching a configured travel boundary stops further segment generation.
+- The UI displays the planner-updated simulated coordinates and synchronizes the machine-state model.
+
+### 23.3 — Simulated MPG
+
+- Added bounded detent requests for X/Y/Z/A with explicit increment validation and a required Deadman-enabled request.
+- Detents are limited to 1–1000 per command. Linear increments: 0.001/0.01/0.1/1/10 mm; rotary increments: 0.001/0.01/0.1/1/10 degrees.
+- Disabling Deadman or losing application focus terminates the current simulated manual action.
+- The UI clearly labels MPG as virtual; there is no encoder hardware or hardware input.
+
+### 23.4–23.6 — Ownership, UI and preferences
+
+- `MotionOwnershipArbiter` provides exclusive Program/MDI/Jog/MPG/Homing ownership, rejects conflicting requests, and uses a latched fail-closed fault/reset path.
+- Program ownership remains through Feed Hold/Held/Resume; STOP releases Program ownership and remains distinct from Feed Hold and Reset.
+- Added the MDI / Manual tab, one-block command input, command history, MDI STOP, modal-state readout, simulated MPG controls, Deadman checkbox, and hold-to-Jog selection.
+- Arabic RTL and English LTR labels are provided; no German UI was added.
+- Persisted MPG axis, linear/rotary increment, detent count and continuous-Jog preference through the existing validated atomic SettingsStore/backup mechanism. Deadman is intentionally never persisted and defaults unchecked.
+- Added settings validation for MPG preferences. Invalid axis/increment/detent settings fail settings validation.
+
+### Tests and exact-head Windows CI
+
+- Added `Tests/MdiSessionTests.cs`: modal persistence, absolute/relative motion, configured G54 offsets, transactional rejection, planner failure, motion-owner conflict and STOP coordinate reconciliation.
+- Expanded `Tests/ManualMotionEngineTests.cs`: planner-routed incremental Jog, continuous Jog release/travel-boundary behavior, MPG detents/deadman, A-axis gating, focus-loss stop and interlock response.
+- Expanded `Tests/MachineConfigurationSettingsTests.cs`: MPG preference validation and safe round-trip persistence.
+- Dedicated workflow: `.github/workflows/phase-23-windows-ci.yml`.
+- Exact source head tested: `a55f3d318441b75ec02d8e045e41636d83dc6669`.
+- CI Run #101: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53207080874
+- Results: **353 passed, 0 failed, 0 skipped; 0 build warnings; 0 build errors.**
+- Self-contained Windows x64 publish, Settings.json safety validation, portable ZIP packaging, SHA-256 generation and artifact upload all succeeded.
+- Artifact ID: `18429135348`; size: `144,543,271` bytes; uploaded artifact digest: `sha256:ac1084474f87b553d8478785d4f9a0000e74d160fc9457cd951aeea7f7fbd046`; expires 2027-01-31.
+- Artifact URL: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53207080874/artifacts/18429135348
+
+### Remaining acceptance gates and safety boundary
+
+- Manual Windows visual/runtime acceptance by the user remains outstanding. The GitHub Windows runner build and tests do not replace testing the actual application on the user's Windows computer.
+- Phase 23 PR #30 remains open and unmerged; its base is `phase-22-machine-config-io`. No merge or release is authorized by this report.
+- Protected `main` was verified at baseline `8ead156342a643c2c46b16ea6f7d390903a7b76b`; do not merge without explicit user approval.
+- No physical controller, USB/COM/Serial/LPT/GPIO, vendor SDK, native driver, encoder hardware, step/direction pulses, relays, PWM, VFD, physical spindle/coolant output or physical motion was tested or enabled.
+- Physical E-STOP remains an independent hardware circuit. No physical safety certification is claimed.
