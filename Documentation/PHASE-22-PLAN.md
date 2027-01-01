@@ -1,6 +1,6 @@
 # Phase 22 — Machine Configuration & Simulation I/O Plan
 
-Status: PLAN ONLY — implementation has not started.
+Status: IN PROGRESS — baseline audit recorded; Phase 22.1 machine model and Phase 22.2 virtual I/O registry implemented on the phase branch. Remaining 22.3–22.8 work is not complete.
 Branch: `phase-22-machine-config-io`
 Base: `docs/mach3-architecture-gap-review`
 Parent integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`
