@@ -161,6 +161,52 @@ public sealed class ManualMotionEngineTests
     }
 
     [Fact]
+    public void ContinuousJogRepeatsPlannedSegmentsUntilReleaseThenStopsAtRest()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartJogContinuous(MotionAxis.X, 1, 200, 0.1));
+        var result = ManualMotionCommandResult.Accepted;
+        for (var i = 0; i < 1000 && engine.Snapshot.Position.X < 0.3; i++)
+            result = engine.Advance();
+        Assert.True(engine.Snapshot.Position.X >= 0.2);
+        Assert.True(engine.Snapshot.Active);
+        Assert.Equal(ManualMotionCommandResult.Accepted, engine.RequestContinuousJogStop());
+        result = ManualMotionCommandResult.Accepted;
+        for (var i = 0; i < 1000 && result == ManualMotionCommandResult.Accepted; i++)
+            result = engine.Advance();
+        Assert.Equal(ManualMotionCommandResult.Stopped, result);
+        Assert.False(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+    }
+
+    [Fact]
+    public void ContinuousJogStopsAtConfiguredTravelBoundary()
+    {
+        var config = new MachineConfiguration
+        {
+            Axes = new[]
+            {
+                new AxisMachineConfiguration { Axis = MachineAxis.X, TravelMinimum = -1, TravelMaximum = 0.25 },
+                new AxisMachineConfiguration { Axis = MachineAxis.Y },
+                new AxisMachineConfiguration { Axis = MachineAxis.Z },
+                new AxisMachineConfiguration { Axis = MachineAxis.A, Enabled = false }
+            }
+        };
+        var coordinator = new MachineSimulationCoordinator(config,
+            new VirtualIoRegistry(), new ProgramExecutionEngine());
+        var engine = new ManualMotionEngine(coordinator, Planner(), new ToolpathPosition(0, 0, 0));
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartJogContinuous(MotionAxis.X, 1, 200, 0.1));
+        var result = ManualMotionCommandResult.Accepted;
+        for (var i = 0; i < 5000 && result == ManualMotionCommandResult.Accepted; i++)
+            result = engine.Advance();
+        Assert.Equal(ManualMotionCommandResult.Stopped, result);
+        Assert.InRange(engine.Snapshot.Position.X, 0.2, 0.25);
+        Assert.False(engine.Snapshot.Active);
+    }
+
+    [Fact]
     public void DisablingMpgDeadmanOrLosingFocusStopsTheActiveSimulation()
     {
         var mpg = Engine();
