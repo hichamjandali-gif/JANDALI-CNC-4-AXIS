@@ -21,14 +21,15 @@ public sealed class MdiSessionTests
     };
 
     private static (MdiSession Mdi, ManualMotionEngine Motion, MachineSimulationCoordinator Coordinator) Create(
-        MotionPlannerOptions? planner = null)
+        MotionPlannerOptions? planner = null, ToolpathPosition? initial = null,
+        UnifiedGCodeOptions? interpreterOptions = null)
     {
+        var position = initial ?? new ToolpathPosition(0, 0, 0);
         var coordinator = new MachineSimulationCoordinator(new MachineConfiguration(),
             new VirtualIoRegistry(), new ProgramExecutionEngine());
-        var motion = new ManualMotionEngine(coordinator, planner ?? Planner(),
-            new ToolpathPosition(0, 0, 0));
+        var motion = new ManualMotionEngine(coordinator, planner ?? Planner(), position);
         var mdi = new MdiSession(coordinator, motion, planner ?? Planner(),
-            new UnifiedGCodeOptions(), new ToolpathPosition(0, 0, 0));
+            interpreterOptions ?? new UnifiedGCodeOptions(), position);
         return (mdi, motion, coordinator);
     }
 
@@ -66,6 +67,20 @@ public sealed class MdiSessionTests
         Assert.Equal(MdiCommandStatus.Accepted, mdi.Submit("X7").Status);
         Complete(mdi);
         Assert.Equal(7, mdi.MachinePosition.X, 8);
+    }
+
+    [Fact]
+    public void InitialMdiWorkPositionAccountsForConfiguredG54Offset()
+    {
+        var options = new UnifiedGCodeOptions
+        {
+            WorkOffsets = new Dictionary<int, GCodeOffset> { [54] = new(10, 0, 0) }
+        };
+        var (mdi, _, _) = Create(initial: new ToolpathPosition(10, 0, 0), interpreterOptions: options);
+        Assert.Equal(MdiCommandStatus.CompletedModalOnly, mdi.Submit("G90").Status);
+        Assert.Equal(MdiCommandStatus.Accepted, mdi.Submit("G1 X5 F300").Status);
+        Complete(mdi);
+        Assert.Equal(15, mdi.MachinePosition.X, 8);
     }
 
     [Fact]
