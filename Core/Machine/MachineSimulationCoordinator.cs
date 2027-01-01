@@ -56,9 +56,12 @@ public sealed class MachineSimulationCoordinator
     public MotionOwnershipResult TryAcquireManualMotion(SimulationMotionOwner owner)
     {
         RefreshLimits();
-        if (_motionInhibited || IsHomingActive || owner is not
-            (SimulationMotionOwner.Mdi or SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg))
-            return _motionInhibited ? MotionOwnershipResult.Faulted : MotionOwnershipResult.InvalidOwner;
+        if (_motionInhibited)
+            return MotionOwnershipResult.Faulted;
+        if (owner is not (SimulationMotionOwner.Mdi or SimulationMotionOwner.Jog or SimulationMotionOwner.Mpg))
+            return MotionOwnershipResult.InvalidOwner;
+        if (IsHomingActive)
+            return MotionOwnershipResult.Busy;
         return _ownership.TryAcquire(owner);
     }
 
