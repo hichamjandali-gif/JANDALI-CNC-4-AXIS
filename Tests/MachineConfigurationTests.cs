@@ -226,6 +226,7 @@ public sealed class MachineConfigurationTests
                 new VirtualPinAssignment { PortId = "V1", PinNumber = 10, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.Home, Axis = MachineAxis.X, Inverted = true }
             }
         });
+        Assert.False(io.ReadInput("V1", 10));
         io.SetSimulatedInput("V1", 10, true);
         Assert.True(io.ReadInput("V1", 10));
     }
