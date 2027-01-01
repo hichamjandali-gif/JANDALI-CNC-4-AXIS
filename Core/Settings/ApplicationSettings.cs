@@ -1,3 +1,5 @@
+using JandaliCnc4Axis.Core.Machine;
+
 namespace JandaliCnc4Axis.Core.Settings;
 
 public sealed class ApplicationSettings
@@ -11,6 +13,17 @@ public sealed class ApplicationSettings
     public SafetySettings Safety { get; set; } = new();
     public MachineSetupSettings MachineSetup { get; set; } = new();
     public MotionPlannerSettings MotionPlanner { get; set; } = new();
+    public MachineConfiguration MachineConfiguration { get; set; } = new()
+    {
+        AxisMode = global::JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis,
+        Axes = new[]
+        {
+            new AxisMachineConfiguration { Axis = MachineAxis.X },
+            new AxisMachineConfiguration { Axis = MachineAxis.Y },
+            new AxisMachineConfiguration { Axis = MachineAxis.Z },
+            new AxisMachineConfiguration { Axis = MachineAxis.A, Enabled = true }
+        }
+    };
 }
 
 public sealed class ApplicationMetadata

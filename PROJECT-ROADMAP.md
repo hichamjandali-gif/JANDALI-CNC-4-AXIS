@@ -561,15 +561,18 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - Engine remains controller-neutral and has no physical controller I/O, USB/Serial/LPT writes, pulses, spindle/coolant outputs, physical motion or physical E-STOP.
 - **Manual Windows desktop acceptance and formal user closure remain pending.** This merge is development integration only, not a public release or hardware approval.
 
-## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics (implementation in progress)
+## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics
 
-- Branch: `phase-21-motion-planner-4-axis`; PR #28 remains draft/open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
-- Verified exact-head source SHA: `1fb414a3a0255b7cd964512e4a60fc6cfe3a1f4a`.
-- Plan and engineering report: [PHASE-21-PLAN.md](Documentation/PHASE-21-PLAN.md) and [PHASE-21-REPORT.md](Documentation/PHASE-21-REPORT.md).
-- Implemented on the feature branch: independent A-only angular planning; explicit-radius simultaneous XYZ+A mapping; 3-axis/A-disabled rejection; G61/G64 modal capture and junction planning; mandatory M0/M1/Single Block zero-speed boundaries; trapezoidal and jerk-limited S-curve profiles; planner-sampled external G-code playback; planned simulation Feed Hold deceleration and tail replan; bilingual persisted X/Y/Z/A limit and curve settings.
-- Windows CI Run #106 passed on the exact branch head: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124448757 — 292 passed, 0 failed, 0 skipped, 0 warnings, 0 errors; self-contained win-x64 publish, JSON validation and artifact upload succeeded.
-- Safety: simulation only; no controller I/O, pulses, drive/spindle/coolant output, physical E-STOP or physical motion. Missing axis limits or required rotary radius fail closed.
-- Manual Windows desktop acceptance remains outstanding. Full rotary stock-surface kinematics and generated-CAM playback integration remain future work. Do not merge this PR or main until user acceptance and phase review are complete.
+**Status: COMPLETE — user approved; merged into the development integration branch.** Main remains untouched.
+
+- Branch: `phase-21-motion-planner-4-axis`; PR #28 merged into `docs/mach3-architecture-gap-review`.
+- Final tested branch head: `650644655305e4bf3ac941d6981818b94a6fd956`.
+- Development integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`.
+- Windows CI Run #110: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124624791 — 292 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed.
+- Implemented independent rotary A planning, explicit radius for simultaneous XYZ+A, 3/4-axis enablement validation, G61/G64 look-ahead, trapezoidal and S-curve profiles, planner-sampled external G-code playback and controlled Feed Hold deceleration/replan.
+- Persisted bilingual motion planner settings for X/Y/Z/A.
+- Limitations: generated CAM-operation playback still uses the earlier CAM simulation path; full rotary stock-surface kinematics and collision-certified rotary envelopes remain future work.
+- Simulation only. No physical I/O, pulses, spindle/coolant outputs, physical E-STOP or physical machine motion. Manual Windows acceptance remains outstanding.
 
 ## Phase 20 / Phase 21 management checkpoint — 2026-12-31
 
@@ -579,3 +582,19 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - New branch `phase-21-motion-planner-4-axis` created from the Phase 20 merge commit.
 - Phase 21 plan: `Documentation/PHASE-21-PLAN.md`. Planning only; no runtime code.
 - Main remains unchanged at `8ead156342a643c2c46b16ea6f7d390903a7b76b`.
+
+## Phase 22 — Machine Configuration & Simulation I/O
+
+**Status: IMPLEMENTED — Windows CI passed; manual Windows acceptance pending.** PR #29 remains open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
+
+- Branch: `phase-22-machine-config-io`.
+- Plan: [Documentation/PHASE-22-PLAN.md](Documentation/PHASE-22-PLAN.md).
+- Report: [Documentation/PHASE-22-REPORT.md](Documentation/PHASE-22-REPORT.md).
+- 22.0–22.5: versioned machine model, validated virtual Pins/Ports registry, simulated min/max limit monitoring, input-driven homing state machine, simulated spindle and coolant.
+- 22.6: Arabic RTL / English LTR Machine Configuration & Virtual I/O Monitor, axis/travel/homing settings, live simulated pin states, spindle/coolant settings, versioned `machineConfiguration` Settings.json section, SettingsValidator and atomic SettingsStore backup.
+- 22.7: MachineSimulationCoordinator gates Phase 20 execution and Phase 21 simulation playback/jog. Limit or homing faults latch motion inhibition until explicit Reset after input release. M3/M4/M5 and M7/M8/M9 route to virtual spindle/coolant state only. STOP remains independent from Feed Hold and Reset.
+- 22.8: unit, negative safety-boundary, M-code, homing, interlock, persistence and backup tests. Dedicated Windows workflow: [phase-22-windows-ci.yml](.github/workflows/phase-22-windows-ci.yml).
+- Windows CI Run #39 passed on latest branch head `1da86a6ab61322a18e91dd70bf657bc875963e72`: 316 passed, 0 failed, 0 skipped; 0 build warnings and 0 build errors. Self-contained win-x64 publish, Settings.json validation, ZIP packaging and artifact upload all succeeded. Run: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53190028127. Artifact ID `18421028098`, size 144,504,207 bytes, digest `sha256:1426ce3fc469be8fe6a2487f3e65084b871340c69c674483510b83ddb31169c9`. Manual Windows acceptance remains outstanding.
+- Safety boundary: no USB/Serial/COM/LPT/GPIO/native driver/vendor SDK/controller transport, physical pulses, relays, PWM, VFD, spindle or coolant hardware output. Simulated E-STOP is not the independent physical E-STOP. No physical machine test or safety certification.
+- Exit gate: Windows CI Run #39 passed all automated gates on the latest branch head. Manual Windows UI/runtime acceptance remains outstanding. Merge requires explicit user approval.
+

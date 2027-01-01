@@ -55,6 +55,22 @@
     "z": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null },
     "a": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null }
   },
+  "machineConfiguration": {
+    "schemaVersion": 1,
+    "machineId": "JANDALI-SIM-01",
+    "displayName": "JANDALI CNC — Simulation",
+    "units": 0,
+    "axisMode": 1,
+    "axes": [
+      { "axis": 0, "enabled": true, "travelMinimum": null, "travelMaximum": null, "homingSeekVelocity": 100.0, "homingLatchVelocity": 20.0, "homingPullOff": 2.0, "homeTowardMinimum": true },
+      { "axis": 1, "enabled": true, "travelMinimum": null, "travelMaximum": null, "homingSeekVelocity": 100.0, "homingLatchVelocity": 20.0, "homingPullOff": 2.0, "homeTowardMinimum": true },
+      { "axis": 2, "enabled": true, "travelMinimum": null, "travelMaximum": null, "homingSeekVelocity": 100.0, "homingLatchVelocity": 20.0, "homingPullOff": 2.0, "homeTowardMinimum": true },
+      { "axis": 3, "enabled": true, "travelMinimum": null, "travelMaximum": null, "homingSeekVelocity": 100.0, "homingLatchVelocity": 20.0, "homingPullOff": 2.0, "homeTowardMinimum": true }
+    ],
+    "pins": [],
+    "spindle": { "enabled": false, "minimumRpm": 0.0, "maximumRpm": 12000.0, "atSpeedDelayMilliseconds": 0 },
+    "coolant": { "floodEnabled": true, "mistEnabled": true }
+  },
   "safety": {
     "requireExternalHardwiredEStop": true,
     "allowMotionWithoutVerifiedProfile": false

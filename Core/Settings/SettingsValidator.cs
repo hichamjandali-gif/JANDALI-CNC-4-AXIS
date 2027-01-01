@@ -1,3 +1,5 @@
+using JandaliCnc4Axis.Core.Machine;
+
 namespace JandaliCnc4Axis.Core.Settings;
 
 public static class SettingsValidator
@@ -84,6 +86,14 @@ public static class SettingsValidator
             ValidateMotionAxis(planner.Y, "Y", errors, false);
             ValidateMotionAxis(planner.Z, "Z", errors, false);
             ValidateMotionAxis(planner.A, "A", errors, planner.AAxisEnabled);
+        }
+
+        if (settings.MachineConfiguration is null)
+            errors.Add("Machine configuration section is required.");
+        else
+        {
+            var machineValidation = MachineConfigurationValidator.Validate(settings.MachineConfiguration);
+            errors.AddRange(machineValidation.Errors.Select(error => "Machine configuration: " + error));
         }
 
         if (settings.Controller is null)
