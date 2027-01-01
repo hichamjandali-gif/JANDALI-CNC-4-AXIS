@@ -19,6 +19,7 @@ public sealed record VirtualPinAssignment
     public int PinNumber { get; init; }
     public VirtualPinDirection Direction { get; init; }
     public VirtualSignalRole Role { get; init; }
+    public MachineAxis? Axis { get; init; }
     public VirtualActiveLevel ActiveLevel { get; init; } = VirtualActiveLevel.High;
     public bool Inverted { get; init; }
     public int DebounceMilliseconds { get; init; }
@@ -113,6 +114,11 @@ public static class MachineConfigurationValidator
                 errors.Add("A virtual port pin can have only one assignment.");
             foreach (var pin in configuration.Pins)
             {
+                var axisRole = pin.Role is VirtualSignalRole.Home or VirtualSignalRole.MinimumLimit or VirtualSignalRole.MaximumLimit;
+                if (axisRole && pin.Axis is null)
+                    errors.Add($"{pin.Role} requires an axis assignment.");
+                if (!axisRole && pin.Axis is not null)
+                    errors.Add($"{pin.Role} cannot have an axis assignment.");
                 var inputRole = pin.Role is VirtualSignalRole.GenericInput or VirtualSignalRole.Home or
                     VirtualSignalRole.MinimumLimit or VirtualSignalRole.MaximumLimit or VirtualSignalRole.EmergencyStop;
                 if (inputRole && pin.Direction != VirtualPinDirection.Input)
@@ -181,6 +187,17 @@ public sealed class VirtualIoRegistry
         return IsActive(assignment, _levels[key]);
     }
 
+    public bool HasInputRole(MachineAxis axis, VirtualSignalRole role) =>
+        _assignments.Values.Any(p => p.Direction == VirtualPinDirection.Input && p.Axis == axis && p.Role == role);
+
+    public bool ReadInputRole(MachineAxis axis, VirtualSignalRole role)
+    {
+        var assignment = _assignments.Values.SingleOrDefault(p =>
+            p.Direction == VirtualPinDirection.Input && p.Axis == axis && p.Role == role);
+        if (assignment is null) throw new InvalidOperationException($"Virtual input role {role} for axis {axis} is not configured.");
+        return IsActive(assignment, _levels[Key(assignment.PortId, assignment.PinNumber)]);
+    }
+
     /// <summary>Test/simulator input injection; cannot write to an output pin.</summary>
     public void SetSimulatedInput(string portId, int pinNumber, bool active)
     {
@@ -230,4 +247,109 @@ public sealed class VirtualIoRegistry
 
     private static (string Port, int Pin) Key(string portId, int pinNumber) =>
         (portId.Trim().ToUpperInvariant(), pinNumber);
+}
+
+
+public sealed record AxisLimitSnapshot(MachineAxis Axis, bool MinimumActive, bool MaximumActive,
+    bool Contradictory, bool MotionInhibited, string? FaultCode);
+
+/// <summary>Evaluates simulated hard-limit inputs. It never commands or moves an axis.</summary>
+public sealed class MachineLimitMonitor
+{
+    public IReadOnlyList<AxisLimitSnapshot> Evaluate(MachineConfiguration configuration, VirtualIoRegistry io)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(io);
+        var results = new List<AxisLimitSnapshot>();
+        foreach (var axis in configuration.Axes.Where(a => a.Enabled))
+        {
+            var min = io.HasInputRole(axis.Axis, VirtualSignalRole.MinimumLimit) &&
+                io.ReadInputRole(axis.Axis, VirtualSignalRole.MinimumLimit);
+            var max = io.HasInputRole(axis.Axis, VirtualSignalRole.MaximumLimit) &&
+                io.ReadInputRole(axis.Axis, VirtualSignalRole.MaximumLimit);
+            var contradictory = min && max;
+            results.Add(new AxisLimitSnapshot(axis.Axis, min, max, contradictory,
+                min || max || contradictory, contradictory ? "CONTRADICTORY_LIMITS" :
+                min ? "MINIMUM_LIMIT_ACTIVE" : max ? "MAXIMUM_LIMIT_ACTIVE" : null));
+        }
+        return results.AsReadOnly();
+    }
+}
+
+public enum SimulatedHomingState { Idle, FastSeek, Backoff, SlowLatch, PullOff, Completed, Aborted, Faulted }
+
+public sealed record SimulatedHomingSnapshot(MachineAxis Axis, SimulatedHomingState State,
+    double? ReferencePosition, string? Message);
+
+/// <summary>Deterministic input-driven homing state machine for simulation only.</summary>
+public sealed class SimulatedHomingEngine
+{
+    private AxisMachineConfiguration? _axis;
+    private VirtualIoRegistry? _io;
+    private SimulatedHomingState _state = SimulatedHomingState.Idle;
+    private string? _message;
+
+    public SimulatedHomingSnapshot Snapshot => new(_axis?.Axis ?? MachineAxis.X, _state,
+        _state == SimulatedHomingState.Completed ? 0.0 : null, _message);
+
+    public bool Start(AxisMachineConfiguration axis, VirtualIoRegistry io)
+    {
+        ArgumentNullException.ThrowIfNull(axis);
+        ArgumentNullException.ThrowIfNull(io);
+        if (!axis.Enabled || !io.HasInputRole(axis.Axis, VirtualSignalRole.Home))
+        {
+            _state = SimulatedHomingState.Faulted;
+            _message = "Enabled axis and configured virtual Home input are required.";
+            return false;
+        }
+        _axis = axis;
+        _io = io;
+        _state = SimulatedHomingState.FastSeek;
+        _message = "Simulation: fast seek is waiting for the virtual Home input.";
+        return true;
+    }
+
+    public SimulatedHomingSnapshot Advance()
+    {
+        if (_axis is null || _io is null || _state is SimulatedHomingState.Idle or
+            SimulatedHomingState.Completed or SimulatedHomingState.Aborted or SimulatedHomingState.Faulted)
+            return Snapshot;
+
+        bool home;
+        try { home = _io.ReadInputRole(_axis.Axis, VirtualSignalRole.Home); }
+        catch (InvalidOperationException ex)
+        {
+            _state = SimulatedHomingState.Faulted;
+            _message = ex.Message;
+            return Snapshot;
+        }
+
+        _state = _state switch
+        {
+            SimulatedHomingState.FastSeek when home => SimulatedHomingState.Backoff,
+            SimulatedHomingState.Backoff when !home => SimulatedHomingState.SlowLatch,
+            SimulatedHomingState.SlowLatch when home => SimulatedHomingState.PullOff,
+            SimulatedHomingState.PullOff when !home => SimulatedHomingState.Completed,
+            _ => _state
+        };
+        _message = _state switch
+        {
+            SimulatedHomingState.Backoff => "Simulation: Home detected; back-off waiting for release.",
+            SimulatedHomingState.SlowLatch => "Simulation: switch released; slow latch waiting for Home.",
+            SimulatedHomingState.PullOff => "Simulation: latch detected; final pull-off waiting for release.",
+            SimulatedHomingState.Completed => "Simulation homing complete; reference position set to zero.",
+            _ => "Simulation homing is waiting for the virtual Home input."
+        };
+        return Snapshot;
+    }
+
+    public SimulatedHomingSnapshot Abort(string reason = "Simulation homing aborted by operator.")
+    {
+        if (_state is not (SimulatedHomingState.Completed or SimulatedHomingState.Idle))
+        {
+            _state = SimulatedHomingState.Aborted;
+            _message = reason;
+        }
+        return Snapshot;
+    }
 }
