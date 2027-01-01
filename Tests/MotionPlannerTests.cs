@@ -65,6 +65,9 @@ public sealed class MotionPlannerTests
         var plan = MotionPlanner.Plan(interpreted, Limits());
         Assert.True(plan.IsValid);
         Assert.Equal(90, plan.Blocks[0].PathLengthMm, 8);
+        Assert.Equal("deg", plan.Blocks[0].PathUnit);
+        Assert.Equal("deg/s", plan.Blocks[0].VelocityUnit);
+        Assert.Equal("deg/s", plan.Blocks[0].Samples[^1].VelocityUnit);
         Assert.True(plan.Blocks[0].Samples[^1].Position.A.HasValue);
         Assert.Equal(90d, plan.Blocks[0].Samples[^1].Position.A!.Value, 8);
     }
