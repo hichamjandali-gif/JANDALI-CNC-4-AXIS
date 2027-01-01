@@ -1,6 +1,8 @@
 namespace JandaliCnc4Axis.Core.Cam;
 
 public enum MotionAxis { X, Y, Z, A }
+public enum MotionCurveType { Trapezoidal, SCurve }
+public enum MotionPathControlMode { ExactStop = 61, Continuous = 64 }
 
 public sealed record AxisKinematicLimits(double MaximumVelocity, double MaximumAcceleration,
     double MaximumJerk, double? Minimum = null, double? Maximum = null);
@@ -12,161 +14,356 @@ public sealed record MotionPlannerOptions
     public bool FourAxisEnabled { get; init; }
     public bool AAxisEnabled { get; init; }
     public double? RotaryRadiusMm { get; init; }
+    public MotionCurveType CurveType { get; init; } = MotionCurveType.Trapezoidal;
+    public double JunctionDeviationMm { get; init; } = 0.02;
     public double SamplePeriodSeconds { get; init; } = 0.01;
+    public bool SingleBlock { get; init; }
+    public IReadOnlySet<int> MandatoryStopSourceLines { get; init; } = new HashSet<int>();
+    public IReadOnlyDictionary<int, MotionPathControlMode> PathControlBySourceLine { get; init; } =
+        new Dictionary<int, MotionPathControlMode>();
 }
 
 public sealed record MotionPlannerIssue(int? SourceLine, string Code, string Message);
-
 public sealed record MotionPlanSample(double TimeSeconds, double PathDistanceMm,
     double VelocityMmPerSecond, double AccelerationMmPerSecondSquared,
     ToolpathPosition Position, int SourceLine);
-
 public sealed record PlannedMotionBlock(int SourceLine, int CanonicalMoveIndex,
     ToolpathPosition Start, ToolpathPosition End, double PathLengthMm,
     double DurationSeconds, double EntryVelocity, double ExitVelocity,
     IReadOnlyList<MotionPlanSample> Samples);
-
 public sealed record MotionPlan(IReadOnlyList<PlannedMotionBlock> Blocks,
     IReadOnlyList<MotionPlannerIssue> Issues, double TotalDurationSeconds)
 {
     public bool IsValid => Issues.Count == 0 && Blocks.Count > 0;
 }
 
-/// <summary>
-/// First deterministic, offline trapezoidal planner foundation. It computes a conservative
-/// scalar profile per canonical move. It never communicates with controllers or hardware.
-/// Look-ahead, jerk-limited profiles and coordinated rotary mapping are deliberately separate
-/// subsequent increments; rotary moves are rejected until those semantics are enabled.
-/// </summary>
+/// <summary>Deterministic offline path planner. All rotary conversion is explicit and dimensionally checked.</summary>
 public static class MotionPlanner
 {
     private const double Epsilon = 1e-9;
+    private sealed record Geometry(double Length, double[] Direction, double Vmax, double Amax, double Jmax);
+    private sealed record Phase(double Duration, double Jerk);
+    private sealed record Profile(double Duration, IReadOnlyList<(double T, double S, double V, double A)> Samples);
 
-    public static MotionPlan Plan(ExternalGCodeProgram? program, MotionPlannerOptions? options)
+    public static MotionPlan Plan(UnifiedGCodeResult result, MotionPlannerOptions? options) =>
+        Plan(result?.Program, options, result?.ModalStates);
+
+    public static MotionPlan Plan(ExternalGCodeProgram? program, MotionPlannerOptions? options) =>
+        Plan(program, options, null);
+
+    public static MotionPlan Plan(ExternalGCodeProgram? program, MotionPlannerOptions? options,
+        IReadOnlyList<GCodeModalSnapshot>? modalStates)
     {
         var issues = new List<MotionPlannerIssue>();
-        var blocks = new List<PlannedMotionBlock>();
         if (program is null || !program.IsValid)
-            return new MotionPlan(blocks, new[] { new MotionPlannerIssue(null, "PROGRAM_INVALID", "A valid interpreted program is required.") }, 0);
+            return Invalid("PROGRAM_INVALID", "A valid interpreted program is required.");
         if (options is null || !double.IsFinite(options.SamplePeriodSeconds) ||
-            options.SamplePeriodSeconds <= 0 || options.SamplePeriodSeconds > 1)
-            return new MotionPlan(blocks, new[] { new MotionPlannerIssue(null, "OPTIONS_INVALID", "Sample period must be finite and in (0, 1] seconds.") }, 0);
+            options.SamplePeriodSeconds <= 0 || options.SamplePeriodSeconds > 1 ||
+            !double.IsFinite(options.JunctionDeviationMm) || options.JunctionDeviationMm <= 0 ||
+            !Enum.IsDefined(options.CurveType))
+            return Invalid("OPTIONS_INVALID", "Curve, junction deviation and sample period must be valid and finite.");
 
-        double elapsed = 0;
-        for (var index = 0; index < program.Moves.Count; index++)
+        var geometries = new List<Geometry>();
+        foreach (var move in program.Moves)
         {
-            var move = program.Moves[index];
-            var delta = new[] { move.End.X - move.Start.X, move.End.Y - move.Start.Y,
-                move.End.Z - move.Start.Z };
-            var deltaA = (move.End.A ?? 0) - (move.Start.A ?? 0);
-            if (Math.Abs(deltaA) > Epsilon)
+            var g = BuildGeometry(move, options, issues);
+            if (g is not null) geometries.Add(g);
+        }
+        if (issues.Count > 0 || geometries.Count != program.Moves.Count)
+            return new MotionPlan(Array.Empty<PlannedMotionBlock>(), issues, 0);
+
+        var count = program.Moves.Count;
+        var junction = new double[Math.Max(0, count - 1)];
+        for (var i = 0; i < junction.Length; i++)
+        {
+            var current = program.Moves[i];
+            var next = program.Moves[i + 1];
+            var exactStop = options.SingleBlock ||
+                options.PathControlBySourceLine.GetValueOrDefault(current.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
+                options.PathControlBySourceLine.GetValueOrDefault(next.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
+                HasMandatoryStopBetween(program, current.SourceLine, next.SourceLine, options.MandatoryStopSourceLines);
+            junction[i] = exactStop ? 0 : JunctionSpeed(geometries[i], geometries[i + 1], options.JunctionDeviationMm);
+        }
+
+        var entry = new double[count];
+        var exit = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            entry[i] = i == 0 ? 0 : junction[i - 1];
+            exit[i] = i == count - 1 ? 0 : junction[i];
+        }
+        // Forward and backward reachability passes prevent a junction request exceeding either block's acceleration envelope.
+        for (var i = 0; i < count; i++)
+        {
+            var reachable = Math.Sqrt(entry[i] * entry[i] + 2 * geometries[i].Amax * geometries[i].Length);
+            exit[i] = Math.Min(exit[i], Math.Min(reachable, geometries[i].Vmax));
+            if (i + 1 < count) entry[i + 1] = Math.Min(entry[i + 1], exit[i]);
+        }
+        for (var i = count - 1; i >= 0; i--)
+        {
+            var reachable = Math.Sqrt(exit[i] * exit[i] + 2 * geometries[i].Amax * geometries[i].Length);
+            entry[i] = Math.Min(entry[i], Math.Min(reachable, geometries[i].Vmax));
+            if (i > 0) exit[i - 1] = Math.Min(exit[i - 1], entry[i]);
+        }
+
+        var blocks = new List<PlannedMotionBlock>(count);
+        double elapsed = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var move = program.Moves[i];
+            var geometry = geometries[i];
+            var profile = options.CurveType == MotionCurveType.Trapezoidal
+                ? BuildTrapezoid(geometry.Length, entry[i], exit[i], geometry.Vmax, geometry.Amax, options.SamplePeriodSeconds)
+                : BuildSCurve(geometry.Length, entry[i], exit[i], geometry.Vmax, geometry.Amax, geometry.Jmax, options.SamplePeriodSeconds);
+            if (profile is null)
             {
-                issues.Add(new(move.SourceLine, "ROTARY_NOT_YET_SUPPORTED",
-                    "A-axis motion is intentionally blocked in this planner increment; explicit rotary kinematics are required."));
+                issues.Add(new(move.SourceLine, "PROFILE_INFEASIBLE",
+                    $"The selected {options.CurveType} profile cannot satisfy the move length, entry/exit speeds and axis limits."));
                 continue;
             }
 
-            var length = Math.Sqrt(delta.Sum(value => value * value));
-            if (!double.IsFinite(length))
+            var samples = profile.Samples.Select(sample =>
             {
-                issues.Add(new(move.SourceLine, "GEOMETRY_NON_FINITE", "Move geometry is not finite."));
-                continue;
-            }
-            if (length <= Epsilon)
-            {
-                blocks.Add(new(move.SourceLine, index, move.Start, move.End, 0, 0, 0, 0,
-                    new[] { new MotionPlanSample(elapsed, 0, 0, 0, move.End, move.SourceLine) }));
-                continue;
-            }
-
-            var components = new[] { MotionAxis.X, MotionAxis.Y, MotionAxis.Z };
-            double vmax = double.PositiveInfinity, amax = double.PositiveInfinity;
-            var valid = true;
-            for (var axis = 0; axis < 3; axis++)
-            {
-                var component = Math.Abs(delta[axis] / length);
-                if (component <= Epsilon) continue;
-                if (!options.AxisLimits.TryGetValue(components[axis], out var limits) ||
-                    !Valid(limits))
-                {
-                    issues.Add(new(move.SourceLine, "AXIS_LIMITS_REQUIRED",
-                        $"Explicit positive velocity, acceleration and jerk limits are required for {components[axis]}."));
-                    valid = false;
-                    continue;
-                }
-                vmax = Math.Min(vmax, limits.MaximumVelocity / component);
-                amax = Math.Min(amax, limits.MaximumAcceleration / component);
-                if (limits.Minimum.HasValue && (new[] { move.Start.X, move.Start.Y, move.Start.Z }[axis] < limits.Minimum.Value ||
-                    new[] { move.End.X, move.End.Y, move.End.Z }[axis] < limits.Minimum.Value) ||
-                    limits.Maximum.HasValue && (new[] { move.Start.X, move.Start.Y, move.Start.Z }[axis] > limits.Maximum.Value ||
-                    new[] { move.End.X, move.End.Y, move.End.Z }[axis] > limits.Maximum.Value))
-                {
-                    issues.Add(new(move.SourceLine, "SOFT_LIMIT", $"{components[axis]} endpoint exceeds configured planner bounds."));
-                    valid = false;
-                }
-            }
-            if (!valid || !double.IsFinite(vmax) || !double.IsFinite(amax)) continue;
-
-            var feedLimit = move.Kind == ToolpathMoveKind.Rapid ? vmax :
-                move.FeedRate > 0 && double.IsFinite(move.FeedRate) ? move.FeedRate / 60d : 0;
-            if (feedLimit <= 0)
-            {
-                issues.Add(new(move.SourceLine, "FEED_REQUIRED", "A positive finite feed rate is required for this move."));
-                continue;
-            }
-            var peak = Math.Min(vmax, feedLimit);
-            var accelDistance = peak * peak / (2 * amax);
-            var decelDistance = accelDistance;
-            var cruiseDistance = length - accelDistance - decelDistance;
-            if (cruiseDistance < 0)
-            {
-                peak = Math.Sqrt(length * amax);
-                accelDistance = decelDistance = length / 2;
-                cruiseDistance = 0;
-            }
-            var accelTime = peak / amax;
-            var cruiseTime = cruiseDistance > 0 ? cruiseDistance / peak : 0;
-            var duration = 2 * accelTime + cruiseTime;
-            if (!double.IsFinite(duration) || duration <= 0)
-            {
-                issues.Add(new(move.SourceLine, "PROFILE_INVALID", "Could not produce a finite trapezoidal profile."));
-                continue;
-            }
-
-            var samples = new List<MotionPlanSample>();
-            var count = Math.Max(1, (int)Math.Ceiling(duration / options.SamplePeriodSeconds));
-            for (var step = 0; step <= count; step++)
-            {
-                var t = step == count ? duration : Math.Min(duration, step * options.SamplePeriodSeconds);
-                double distance, velocity, acceleration;
-                if (t <= accelTime)
-                {
-                    acceleration = amax; velocity = amax * t; distance = 0.5 * amax * t * t;
-                }
-                else if (t <= accelTime + cruiseTime)
-                {
-                    var tc = t - accelTime;
-                    acceleration = 0; velocity = peak; distance = accelDistance + peak * tc;
-                }
-                else
-                {
-                    var td = t - accelTime - cruiseTime;
-                    acceleration = -amax; velocity = Math.Max(0, peak - amax * td);
-                    distance = accelDistance + cruiseDistance + peak * td - 0.5 * amax * td * td;
-                }
-                if (step == count) { distance = length; velocity = 0; acceleration = 0; }
-                var ratio = Math.Clamp(distance / length, 0, 1);
+                var ratio = Math.Clamp(sample.S / geometry.Length, 0, 1);
+                var aStart = move.Start.A ?? 0;
+                var aEnd = move.End.A ?? aStart;
                 var position = new ToolpathPosition(
-                    move.Start.X + delta[0] * ratio,
-                    move.Start.Y + delta[1] * ratio,
-                    move.Start.Z + delta[2] * ratio,
-                    move.Start.A);
-                samples.Add(new MotionPlanSample(elapsed + t, distance, velocity, acceleration, position, move.SourceLine));
-            }
-            blocks.Add(new(move.SourceLine, index, move.Start, move.End, length, duration, 0, 0, samples));
-            elapsed += duration;
+                    move.Start.X + (move.End.X - move.Start.X) * ratio,
+                    move.Start.Y + (move.End.Y - move.Start.Y) * ratio,
+                    move.Start.Z + (move.End.Z - move.Start.Z) * ratio,
+                    aStart + (aEnd - aStart) * ratio);
+                return new MotionPlanSample(elapsed + sample.T, sample.S, sample.V, sample.A, position, move.SourceLine);
+            }).ToArray();
+            blocks.Add(new(move.SourceLine, i, move.Start, move.End, geometry.Length,
+                profile.Duration, entry[i], exit[i], samples));
+            elapsed += profile.Duration;
         }
         return new MotionPlan(blocks, issues, elapsed);
+
+        MotionPlan Invalid(string code, string message) =>
+            new(Array.Empty<PlannedMotionBlock>(), new[] { new MotionPlannerIssue(null, code, message) }, 0);
+    }
+
+    private static Geometry? BuildGeometry(ExternalGCodeMove move, MotionPlannerOptions options,
+        List<MotionPlannerIssue> issues)
+    {
+        var dx = move.End.X - move.Start.X;
+        var dy = move.End.Y - move.Start.Y;
+        var dz = move.End.Z - move.Start.Z;
+        var da = (move.End.A ?? 0) - (move.Start.A ?? 0);
+        if (!double.IsFinite(dx) || !double.IsFinite(dy) || !double.IsFinite(dz) || !double.IsFinite(da))
+        { issues.Add(new(move.SourceLine, "GEOMETRY_NON_FINITE", "Move geometry must be finite.")); return null; }
+
+        var xyz = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        var rotary = Math.Abs(da) > Epsilon;
+        if (rotary && (!options.FourAxisEnabled || !options.AAxisEnabled))
+        { issues.Add(new(move.SourceLine, "A_AXIS_DISABLED", "A-axis motion is rejected while the machine is configured for three axes or A is disabled.")); return null; }
+
+        var aOnly = rotary && xyz <= Epsilon;
+        if (rotary && !aOnly && (!options.RotaryRadiusMm.HasValue ||
+            !double.IsFinite(options.RotaryRadiusMm.Value) || options.RotaryRadiusMm.Value <= 0))
+        { issues.Add(new(move.SourceLine, "ROTARY_RADIUS_REQUIRED", "Simultaneous XYZ+A motion requires an explicitly entered positive rotary radius in millimetres.")); return null; }
+
+        var aScale = aOnly ? 1d : rotary ? options.RotaryRadiusMm!.Value * Math.PI / 180d : 0d;
+        var aEquivalent = Math.Abs(da) * aScale;
+        var length = aOnly ? Math.Abs(da) : Math.Sqrt(xyz * xyz + aEquivalent * aEquivalent);
+        if (length <= Epsilon)
+            return new Geometry(0, new double[4], double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+
+        var direction = aOnly
+            ? new[] { 0d, 0d, 0d, Math.Sign(da) }
+            : new[] { dx / length, dy / length, dz / length, rotary ? da * aScale / length : 0d };
+        var vmax = double.PositiveInfinity;
+        var amax = double.PositiveInfinity;
+        var jmax = double.PositiveInfinity;
+        var axes = new[] { MotionAxis.X, MotionAxis.Y, MotionAxis.Z, MotionAxis.A };
+        for (var axis = 0; axis < 4; axis++)
+        {
+            var component = Math.Abs(direction[axis]);
+            if (component <= Epsilon) continue;
+            if (!options.AxisLimits.TryGetValue(axes[axis], out var limits) || !Valid(limits))
+            { issues.Add(new(move.SourceLine, "AXIS_LIMITS_REQUIRED", $"Explicit positive velocity, acceleration and jerk limits are required for {axes[axis]}.")); return null; }
+            var scale = axis == 3 && !aOnly ? aScale : 1d;
+            vmax = Math.Min(vmax, limits.MaximumVelocity * scale / component);
+            amax = Math.Min(amax, limits.MaximumAcceleration * scale / component);
+            jmax = Math.Min(jmax, limits.MaximumJerk * scale / component);
+            var start = axis switch { 0 => move.Start.X, 1 => move.Start.Y, 2 => move.Start.Z, _ => move.Start.A ?? 0 };
+            var end = axis switch { 0 => move.End.X, 1 => move.End.Y, 2 => move.End.Z, _ => move.End.A ?? 0 };
+            if ((limits.Minimum.HasValue && (start < limits.Minimum.Value || end < limits.Minimum.Value)) ||
+                (limits.Maximum.HasValue && (start > limits.Maximum.Value || end > limits.Maximum.Value)))
+            { issues.Add(new(move.SourceLine, "SOFT_LIMIT", $"{axes[axis]} endpoint exceeds configured planner bounds.")); return null; }
+        }
+        var feed = move.Kind == ToolpathMoveKind.Rapid ? vmax :
+            move.FeedRate > 0 && double.IsFinite(move.FeedRate) ? move.FeedRate / 60d : 0;
+        if (feed <= 0 || !double.IsFinite(feed))
+        { issues.Add(new(move.SourceLine, "FEED_REQUIRED", "A positive finite feed rate is required for every cutting move.")); return null; }
+        return new Geometry(length, direction, Math.Min(vmax, feed), amax, jmax);
+    }
+
+    private static bool HasMandatoryStopBetween(ExternalGCodeProgram program, int current, int next,
+        IReadOnlySet<int> explicitStops) =>
+        program.Lines.Any(line => line.LineNumber > current && line.LineNumber <= next &&
+            (line.ProgramStopCode == 0 || line.ProgramStopCode == 1 || explicitStops.Contains(line.LineNumber)));
+
+    private static double JunctionSpeed(Geometry left, Geometry right, double deviation)
+    {
+        var dot = Math.Clamp(left.Direction.Zip(right.Direction, (a, b) => a * b).Sum(), -1, 1);
+        if (dot >= 1 - 1e-8) return Math.Min(left.Vmax, right.Vmax);
+        if (dot <= -1 + 1e-8) return 0;
+        var sinHalf = Math.Sqrt(Math.Max(0, (1 - dot) / 2));
+        if (sinHalf <= Epsilon) return Math.Min(left.Vmax, right.Vmax);
+        var acceleration = Math.Min(left.Amax, right.Amax);
+        var corner = Math.Sqrt(Math.Max(0, acceleration * deviation * (1 - sinHalf) / sinHalf));
+        return Math.Min(corner, Math.Min(left.Vmax, right.Vmax));
+    }
+
+    private static Profile? BuildTrapezoid(double length, double entry, double exit, double vmax,
+        double acceleration, double samplePeriod)
+    {
+        if (length <= Epsilon) return new(0, new[] { (0d, 0d, 0d, 0d) });
+        var low = Math.Max(entry, exit);
+        double TransitionDistance(double peak) =>
+            (peak * peak - entry * entry) / (2 * acceleration) +
+            (peak * peak - exit * exit) / (2 * acceleration);
+        if (TransitionDistance(low) > length + 1e-7) return null;
+        var high = Math.Max(low, vmax);
+        if (TransitionDistance(high) > length)
+        {
+            for (var i = 0; i < 80; i++)
+            {
+                var mid = (low + high) / 2;
+                if (TransitionDistance(mid) <= length) low = mid; else high = mid;
+            }
+            high = low;
+        }
+        var peakVelocity = high;
+        var accelTime = Math.Max(0, (peakVelocity - entry) / acceleration);
+        var decelTime = Math.Max(0, (peakVelocity - exit) / acceleration);
+        var accelDistance = (peakVelocity * peakVelocity - entry * entry) / (2 * acceleration);
+        var decelDistance = (peakVelocity * peakVelocity - exit * exit) / (2 * acceleration);
+        var cruiseDistance = Math.Max(0, length - accelDistance - decelDistance);
+        var cruiseTime = peakVelocity > Epsilon ? cruiseDistance / peakVelocity : 0;
+        var phases = new List<Phase>();
+        if (accelTime > Epsilon) phases.Add(new(accelTime, 0));
+        if (cruiseTime > Epsilon) phases.Add(new(cruiseTime, 0));
+        if (decelTime > Epsilon) phases.Add(new(decelTime, 0));
+        return SamplePhases(length, entry, phases, acceleration, peakVelocity, samplePeriod,
+            trapezoid: true);
+    }
+
+    private static Profile? BuildSCurve(double length, double entry, double exit, double vmax,
+        double acceleration, double jerk, double samplePeriod)
+    {
+        if (length <= Epsilon) return new(0, new[] { (0d, 0d, 0d, 0d) });
+        (List<Phase> Phases, double Distance, double Duration) Transitions(double peak)
+        {
+            var phases = new List<Phase>();
+            var distance = 0d;
+            var duration = 0d;
+            void AddTransition(double from, double to, double sign)
+            {
+                var dv = Math.Abs(to - from);
+                if (dv <= Epsilon) return;
+                var tjLimit = acceleration / jerk;
+                var threshold = acceleration * tjLimit;
+                var tj = dv >= threshold ? tjLimit : Math.Sqrt(dv / jerk);
+                var ta = Math.Max(0, dv / Math.Max(jerk * tj, Epsilon) - tj);
+                var local = new List<Phase> { new(tj, sign * jerk) };
+                if (ta > Epsilon) local.Add(new(ta, 0));
+                local.Add(new(tj, -sign * jerk));
+                var state = Integrate(local, 0, from, 0);
+                phases.AddRange(local);
+                distance += state.S;
+                duration += state.T;
+            }
+            AddTransition(entry, peak, 1);
+            AddTransition(peak, exit, -1);
+            return (phases, distance, duration);
+        }
+
+        var low = Math.Max(entry, exit);
+        var lowTransition = Transitions(low);
+        if (lowTransition.Distance > length + 1e-7) return null;
+        var high = Math.Max(low, vmax);
+        if (Transitions(high).Distance > length)
+        {
+            for (var i = 0; i < 80; i++)
+            {
+                var mid = (low + high) / 2;
+                if (Transitions(mid).Distance <= length) low = mid; else high = mid;
+            }
+            high = low;
+        }
+        var chosen = Transitions(high);
+        var cruiseDistance = Math.Max(0, length - chosen.Distance);
+        var cruiseTime = high > Epsilon ? cruiseDistance / high : 0;
+        var phases = new List<Phase>();
+        var accel = TransitionPhases(entry, high, acceleration, jerk, 1);
+        var decel = TransitionPhases(high, exit, acceleration, jerk, -1);
+        phases.AddRange(accel);
+        if (cruiseTime > Epsilon) phases.Add(new(cruiseTime, 0));
+        phases.AddRange(decel);
+        return SamplePhases(length, entry, phases, acceleration, high, samplePeriod, trapezoid: false);
+    }
+
+    private static List<Phase> TransitionPhases(double from, double to, double acceleration,
+        double jerk, double sign)
+    {
+        var dv = Math.Abs(to - from);
+        if (dv <= Epsilon) return new();
+        var tjLimit = acceleration / jerk;
+        var tj = dv >= acceleration * tjLimit ? tjLimit : Math.Sqrt(dv / jerk);
+        var ta = Math.Max(0, dv / Math.Max(jerk * tj, Epsilon) - tj);
+        var phases = new List<Phase> { new(tj, sign * jerk) };
+        if (ta > Epsilon) phases.Add(new(ta, 0));
+        phases.Add(new(tj, -sign * jerk));
+        return phases;
+    }
+
+    private static Profile SamplePhases(double length, double entry, IReadOnlyList<Phase> phases,
+        double accelerationLimit, double peak, double samplePeriod, bool trapezoid)
+    {
+        var duration = phases.Sum(x => x.Duration);
+        var count = Math.Max(1, (int)Math.Ceiling(duration / samplePeriod));
+        var samples = new List<(double T, double S, double V, double A)> { (0, 0, entry, 0) };
+        var state = (T: 0d, S: 0d, V: entry, A: 0d);
+        var nextSample = samplePeriod;
+        foreach (var phase in phases)
+        {
+            var elapsed = 0d;
+            while (elapsed < phase.Duration - Epsilon)
+            {
+                var dt = Math.Min(phase.Duration - elapsed, nextSample - state.T);
+                if (dt <= Epsilon) { samples.Add(state); nextSample += samplePeriod; continue; }
+                state = Integrate(new[] { new Phase(dt, phase.Jerk) }, state.T, state.V, state.S);
+                state = (state.T, state.S, Math.Clamp(state.V, 0, Math.Max(peak, entry)), state.A);
+                elapsed += dt;
+                if (state.T + Epsilon >= nextSample || elapsed >= phase.Duration - Epsilon)
+                {
+                    samples.Add(state);
+                    while (nextSample <= state.T + Epsilon) nextSample += samplePeriod;
+                }
+            }
+        }
+        if (samples.Count == 0 || samples[^1].T < duration - Epsilon)
+            samples.Add((duration, length, 0, 0));
+        samples[^1] = (duration, length, 0, 0);
+        return new(duration, samples);
+    }
+
+    private static (double T, double S, double V, double A) Integrate(
+        IReadOnlyList<Phase> phases, double startTime, double startVelocity, double startDistance)
+    {
+        var t = startTime; var s = startDistance; var v = startVelocity; var a = 0d;
+        foreach (var phase in phases)
+        {
+            var dt = phase.Duration;
+            s += v * dt + 0.5 * a * dt * dt + phase.Jerk * dt * dt * dt / 6;
+            v += a * dt + 0.5 * phase.Jerk * dt * dt;
+            a += phase.Jerk * dt;
+            t += dt;
+        }
+        return (t, s, v, a);
     }
 
     private static bool Valid(AxisKinematicLimits value) =>
