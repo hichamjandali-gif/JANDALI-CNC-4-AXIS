@@ -202,10 +202,11 @@ public static class MotionPlanner
                     current.Z + dz * ratio, current.A.HasValue || segmentEnd.A.HasValue
                         ? (current.A ?? 0) + da * ratio : null), sourceLine,
                 geometry.RotaryOnly ? "deg" : "mm", geometry.RotaryOnly ? "deg/s" : "mm/s",
-                geometry.RotaryOnly ? "deg/s²" : "mm/s²));
+                geometry.RotaryOnly ? "deg/s²" : "mm/s²");
         }).ToArray();
         return new MotionPlan(new[] { new PlannedMotionBlock(sourceLine, -1, current, segmentEnd,
-            geometry.Length, profile.Duration, currentVelocity, 0, samples) },
+            geometry.Length, profile.Duration, currentVelocity, 0, samples,
+            geometry.RotaryOnly ? "deg" : "mm", geometry.RotaryOnly ? "deg/s" : "mm/s") },
             Array.Empty<MotionPlannerIssue>(), profile.Duration);
     }
 
