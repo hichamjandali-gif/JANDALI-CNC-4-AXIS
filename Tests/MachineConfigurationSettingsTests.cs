@@ -38,6 +38,10 @@ public sealed class MachineConfigurationSettingsTests
         try
         {
             var settings = ValidSettings();
+            settings.Simulation.MpgAxis = "A";
+            settings.Simulation.MpgRotaryIncrementDegrees = 0.01;
+            settings.Simulation.MpgDetents = 25;
+            settings.Simulation.ContinuousJogEnabled = true;
             var first = SettingsStore.SaveToFile(path, settings);
             Assert.True(first.IsSuccess, string.Join("; ", first.Errors));
             Assert.Null(first.BackupPath);
@@ -54,6 +58,10 @@ public sealed class MachineConfigurationSettingsTests
             var loaded = SettingsLoader.LoadFromFile(path);
             Assert.True(loaded.IsSuccess, string.Join("; ", loaded.Errors));
             Assert.Equal("JANDALI SIMULATION TEST", loaded.Settings!.MachineConfiguration.DisplayName);
+            Assert.Equal("A", loaded.Settings.Simulation.MpgAxis);
+            Assert.Equal(0.01, loaded.Settings.Simulation.MpgRotaryIncrementDegrees);
+            Assert.Equal(25, loaded.Settings.Simulation.MpgDetents);
+            Assert.True(loaded.Settings.Simulation.ContinuousJogEnabled);
             var backup = SettingsLoader.LoadFromFile(second.BackupPath);
             Assert.True(backup.IsSuccess, string.Join("; ", backup.Errors));
             Assert.NotEqual("JANDALI SIMULATION TEST", backup.Settings!.MachineConfiguration.DisplayName);
@@ -62,6 +70,18 @@ public sealed class MachineConfigurationSettingsTests
         {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void SettingsValidatorRejectsUnsafeMpgPreferenceValues()
+    {
+        var settings = ValidSettings();
+        settings.Simulation.MpgDetents = 1001;
+        settings.Simulation.MpgAxis = "B";
+        var validation = SettingsValidator.Validate(settings);
+        Assert.False(validation.IsValid);
+        Assert.Contains(validation.Errors, error => error.Contains("mpgAxis"));
+        Assert.Contains(validation.Errors, error => error.Contains("detent count"));
     }
 
     [Fact]
