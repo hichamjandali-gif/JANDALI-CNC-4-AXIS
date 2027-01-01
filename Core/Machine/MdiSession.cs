@@ -129,7 +129,10 @@ public sealed class MdiSession
         if (result == ManualMotionCommandResult.Completed)
             _lastMessage = "MDI block completed in simulation.";
         else if (result == ManualMotionCommandResult.RejectedUnsafe)
+        {
+            SynchronizePosition(_motion.Snapshot.Position);
             _lastMessage = "MDI motion stopped by a simulation interlock.";
+        }
         return result;
     }
 
@@ -137,7 +140,10 @@ public sealed class MdiSession
     {
         var result = _motion.Stop();
         if (result == ManualMotionCommandResult.Stopped)
+        {
+            SynchronizePosition(_motion.Snapshot.Position);
             _lastMessage = "MDI STOP: current block terminated and cannot be resumed.";
+        }
         return result;
     }
 
