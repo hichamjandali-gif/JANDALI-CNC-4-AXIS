@@ -425,7 +425,7 @@ public sealed class ManualMotionEngine
     private static bool SupportedIncrement(MotionAxis axis, double increment)
     {
         var supported = axis == MotionAxis.A
-            ? new[] { 0.1, 1d, 10d }
+            ? new[] { 0.01, 0.1, 1d, 10d }
             : new[] { 0.001, 0.01, 0.1, 1d, 10d };
         return supported.Any(value => Math.Abs(value - increment) <= 1e-9);
     }
