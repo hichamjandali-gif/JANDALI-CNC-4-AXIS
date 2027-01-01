@@ -369,13 +369,13 @@ public sealed class ManualMotionEngine
 
             if (_nextSampleIndex >= _samples.Count)
             {
+                var wasContinuous = _continuousJog || _continuousStopRequested;
                 if (_continuousJog && !_continuousStopRequested)
                 {
                     if (PrepareNextContinuousSegment())
                         return ManualMotionCommandResult.Accepted;
                     _continuousJog = false;
                 }
-                var wasContinuous = _continuousJog || _continuousStopRequested;
                 _active = false;
                 _coordinator.ReleaseManualMotion(_owner);
                 _owner = SimulationMotionOwner.None;
