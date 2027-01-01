@@ -43,6 +43,18 @@
     },
     "toolTable": {}
   },
+  "motionPlanner": {
+    "curveType": "Trapezoidal",
+    "fourAxisEnabled": false,
+    "aAxisEnabled": false,
+    "rotaryRadiusMm": null,
+    "junctionDeviationMm": 0.02,
+    "samplePeriodSeconds": 0.01,
+    "x": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null },
+    "y": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null },
+    "z": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null },
+    "a": { "maximumVelocity": 0.0, "maximumAcceleration": 0.0, "maximumJerk": 0.0, "minimum": null, "maximum": null }
+  },
   "safety": {
     "requireExternalHardwiredEStop": true,
     "allowMotionWithoutVerifiedProfile": false
