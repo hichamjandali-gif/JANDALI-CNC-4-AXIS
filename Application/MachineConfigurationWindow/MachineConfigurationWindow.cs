@@ -28,7 +28,6 @@ public sealed class MachineConfigurationWindow : Window
     private readonly bool _arabic;
     private readonly bool _monitorOnly;
     private readonly bool _usesSharedIo;
-    private Button? _saveButton;
     private readonly ObservableCollection<PinRow> _pins = new();
     private readonly Dictionary<MachineAxis, CheckBox> _axisEnabled = new();
     private readonly Dictionary<MachineAxis, TextBox> _travelMin = new();
@@ -85,7 +84,6 @@ public sealed class MachineConfigurationWindow : Window
         _status.Text = T("SIMULATION MONITOR — no hardware", "مراقبة المحاكاة — لا يوجد عتاد");
         _status.VerticalAlignment = VerticalAlignment.Center; _status.Margin = new Thickness(8);
         var save = new Button { Content = T("Validate & Save", "تحقق واحفظ"), MinWidth = 130, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsEnabled = !_monitorOnly };
-        _saveButton = save;
         save.Click += Save_Click;
         var cancel = new Button { Content = T("Cancel", "إلغاء"), MinWidth = 90, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsCancel = true };
         cancel.Click += (_, _) => { if (!_usesSharedIo) { try { _monitor.Configure(_initial); } catch { } } };
