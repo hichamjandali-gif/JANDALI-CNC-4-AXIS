@@ -10,6 +10,7 @@ public sealed class ApplicationSettings
     public SimulationSettings Simulation { get; set; } = new();
     public SafetySettings Safety { get; set; } = new();
     public MachineSetupSettings MachineSetup { get; set; } = new();
+    public MotionPlannerSettings MotionPlanner { get; set; } = new();
 }
 
 public sealed class ApplicationMetadata
@@ -86,4 +87,27 @@ public sealed class ToolRegisterSettings
 {
     public double H { get; set; }
     public double D { get; set; }
+}
+
+public sealed class MotionPlannerSettings
+{
+    public string CurveType { get; set; } = "Trapezoidal";
+    public bool FourAxisEnabled { get; set; }
+    public bool AAxisEnabled { get; set; }
+    public double? RotaryRadiusMm { get; set; }
+    public double JunctionDeviationMm { get; set; } = 0.02;
+    public double SamplePeriodSeconds { get; set; } = 0.01;
+    public AxisMotionLimitSettings X { get; set; } = new();
+    public AxisMotionLimitSettings Y { get; set; } = new();
+    public AxisMotionLimitSettings Z { get; set; } = new();
+    public AxisMotionLimitSettings A { get; set; } = new();
+}
+
+public sealed class AxisMotionLimitSettings
+{
+    public double MaximumVelocity { get; set; }
+    public double MaximumAcceleration { get; set; }
+    public double MaximumJerk { get; set; }
+    public double? Minimum { get; set; }
+    public double? Maximum { get; set; }
 }
