@@ -122,6 +122,11 @@ public partial class MotionPlannerSettingsWindow : Window
         CurveLabel.Text = _arabic ? "منحنى الحركة" : "Curve";
         CurveCombo.Items[0] = new System.Windows.Controls.ComboBoxItem { Content = _arabic ? "شبه منحرف" : "Trapezoidal" };
         CurveCombo.Items[1] = new System.Windows.Controls.ComboBoxItem { Content = _arabic ? "منحنى S سباعي المراحل" : "S-Curve (7 phase)" };
+        VelocityHeader.Text = _arabic ? "السرعة القصوى" : "Max velocity";
+        AccelerationHeader.Text = _arabic ? "التسارع الأقصى" : "Max acceleration";
+        JerkHeader.Text = _arabic ? "الـJerk الأقصى" : "Max jerk";
+        MinimumHeader.Text = _arabic ? "الحد الأدنى" : "Minimum";
+        MaximumHeader.Text = _arabic ? "الحد الأقصى" : "Maximum";
         RadiusLabel.Text = _arabic ? "نصف قطر الدوران (مم)" : "Rotary radius (mm)";
         JunctionLabel.Text = _arabic ? "انحراف الوصلة (مم)" : "Junction deviation (mm)";
         SampleLabel.Text = _arabic ? "زمن العينة (ث)" : "Sample period (s)";
