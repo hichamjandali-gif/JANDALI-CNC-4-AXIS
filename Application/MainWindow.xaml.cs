@@ -1566,7 +1566,7 @@ public partial class MainWindow : Window
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
     {
-        if (_externalProgram is not null) (_machineSimulation?.Stop() ?? _programExecution.Stop());
+        if (_externalProgram is not null) _ = _machineSimulation?.Stop() ?? _programExecution.Stop();
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetStatus(_arabic ? "أُوقف تنفيذ البرنامج في المحاكاة." : "Simulation program execution stopped.");
@@ -1577,7 +1577,7 @@ public partial class MainWindow : Window
         _simulationTimer.Stop();
         if (_externalProgram is not null &&
             (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending))
-            (_machineSimulation?.Stop() ?? _programExecution.Stop());
+            _ = _machineSimulation?.Stop() ?? _programExecution.Stop();
         var reset = _machineSimulation?.Reset() ?? _programExecution.Reset();
         if (reset != ProgramExecutionCommandResult.Accepted)
         {
@@ -1777,7 +1777,7 @@ public partial class MainWindow : Window
 
     private void EStopButton_Click(object sender, RoutedEventArgs e)
     {
-        (_machineSimulation?.Stop() ?? _programExecution.Stop());
+        _ = _machineSimulation?.Stop() ?? _programExecution.Stop();
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
         _machineState = _machineState.SetEmergencyStop(true);
