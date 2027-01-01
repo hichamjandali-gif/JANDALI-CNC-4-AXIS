@@ -49,6 +49,33 @@ public sealed class MachineSimulationCoordinator
 
     public VirtualIoRegistry Io => _io;
     public MotionOwnershipSnapshot Ownership => _ownership.Snapshot;
+
+    public bool IsAxisEnabled(MachineAxis axis) =>
+        _configuration.Axes.Any(settings => settings.Axis == axis && settings.Enabled);
+
+    public bool IsPositionWithinConfiguredTravel(ToolpathPosition position)
+    {
+        if (!double.IsFinite(position.X) || !double.IsFinite(position.Y) ||
+            !double.IsFinite(position.Z) || (position.A.HasValue && !double.IsFinite(position.A.Value)))
+            return false;
+
+        foreach (var settings in _configuration.Axes.Where(axis => axis.Enabled))
+        {
+            var value = settings.Axis switch
+            {
+                MachineAxis.X => position.X,
+                MachineAxis.Y => position.Y,
+                MachineAxis.Z => position.Z,
+                MachineAxis.A => position.A ?? 0,
+                _ => double.NaN
+            };
+            if (!double.IsFinite(value) ||
+                (settings.TravelMinimum.HasValue && value < settings.TravelMinimum.Value) ||
+                (settings.TravelMaximum.HasValue && value > settings.TravelMaximum.Value))
+                return false;
+        }
+        return true;
+    }
     public bool MotionPermitted => !_motionInhibited && !IsHomingActive &&
         _ownership.Snapshot.Owner != SimulationMotionOwner.Faulted;
 
