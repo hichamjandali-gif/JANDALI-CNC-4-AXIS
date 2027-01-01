@@ -321,28 +321,43 @@ public partial class MainWindow : Window
     private void JogButton_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (ContinuousJogCheckBox.IsChecked != true ||
-            !TryReadJogRequest(sender, out var axis, out var direction) ||
+            sender is not Button button ||
+            !TryReadJogRequest(button, out var axis, out var direction) ||
             _manualMotionEngine is null)
             return;
+
+        // Capture the pointer so release is observed even if it happens outside the button.
+        if (!button.CaptureMouse())
+        {
+            SetStatus(_arabic ? "تعذر التقاط زر التحريك؛ لم تبدأ الحركة." :
+                "Could not capture the Jog control; motion was not started.");
+            e.Handled = true;
+            return;
+        }
+
         _machineSimulation?.RefreshSafety();
-        var result = _manualMotionEngine.StartJogContinuous(axis, direction, 300,
-            axis == MotionAxis.A ? 0.1 : 0.1);
+        var result = _manualMotionEngine.StartJogContinuous(axis, direction, 300, 0.1);
         if (result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Accepted)
         {
             _continuousJogHeld = true;
             _manualMotionTimer.Start();
             SetStatus(_arabic ? "تحريك مستمر مقسّم إلى مقاطع مخططة؛ ارفع إصبعك للإيقاف." :
                 "Hold-to-Jog is running in planned segments; release to stop at the next rest boundary.");
-            e.Handled = true;
         }
         else
+        {
+            button.ReleaseMouseCapture();
             SetStatus(_manualMotionEngine.Snapshot.Message ?? result.ToString());
+        }
+        e.Handled = true;
     }
 
     private void JogButton_PreviewMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (!_continuousJogHeld) return;
         RequestContinuousJogStop();
+        if (sender is Button button && button.IsMouseCaptured)
+            button.ReleaseMouseCapture();
         e.Handled = true;
     }
 
