@@ -17,7 +17,9 @@ Create a machine-configuration model and a deterministic, fully simulated Pins/P
 - Keep the physical hardware permission gate closed. Reject attempts to instantiate a physical backend from this phase.
 - Record the current settings schema and compatibility/migration requirements before changing it.
 
-**Progress checkpoint (2027-01-01):** 22.0 audit completed; 22.1 machine model, 22.2 virtual registry, 22.3 limit monitor, 22.4 input-driven homing simulation, and 22.5 spindle/coolant simulation Core models have been added. Tests are present but the latest branch head has not yet received a verified final Windows CI result.\n\n### 22.1 — Machine configuration model
+**Progress checkpoint (2027-01-01):** 22.0 audit completed; 22.1 machine model, 22.2 virtual registry, 22.3 limit monitor, 22.4 input-driven homing simulation, and 22.5 spindle/coolant simulation Core models have been added. Tests are present but the latest branch head has not yet received a verified final Windows CI result.
+
+### 22.1 — Machine configuration model
 - Define a versioned MachineConfiguration model: machine identity, 3/4-axis capability, axis enablement, units, travel ranges, homing parameters, input/output pin assignments, spindle and coolant simulation settings.
 - Model ports and pins using stable identifiers, direction (input/output), signal role, active level, debounce and optional inversion.
 - Validate uniqueness, direction/role compatibility, supported ranges, and required assignments.
