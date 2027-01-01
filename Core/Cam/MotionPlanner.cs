@@ -85,10 +85,12 @@ public static class MotionPlanner
         {
             var current = program.Moves[i];
             var next = program.Moves[i + 1];
-            var exactStop = options.SingleBlock ||
-                options.PathControlBySourceLine.GetValueOrDefault(current.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
-                options.PathControlBySourceLine.GetValueOrDefault(next.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
-                HasMandatoryStopBetween(program, current.SourceLine, next.SourceLine, options);
+            var sourceBlockBoundary = current.SourceLine != next.SourceLine;
+            var exactStop = sourceBlockBoundary &&
+                (options.SingleBlock ||
+                 options.PathControlBySourceLine.GetValueOrDefault(current.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
+                 options.PathControlBySourceLine.GetValueOrDefault(next.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
+                 HasMandatoryStopBetween(program, current.SourceLine, next.SourceLine, options));
             junction[i] = exactStop ? 0 : JunctionSpeed(geometries[i], geometries[i + 1], options.JunctionDeviationMm);
         }
 
