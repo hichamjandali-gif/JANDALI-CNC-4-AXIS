@@ -1,3 +1,5 @@
+using JandaliCnc4Axis.Core.Machine;
+
 namespace JandaliCnc4Axis.Core.Settings;
 
 public sealed class ApplicationSettings
@@ -11,6 +13,7 @@ public sealed class ApplicationSettings
     public SafetySettings Safety { get; set; } = new();
     public MachineSetupSettings MachineSetup { get; set; } = new();
     public MotionPlannerSettings MotionPlanner { get; set; } = new();
+    public MachineConfiguration MachineConfiguration { get; set; } = new();
 }
 
 public sealed class ApplicationMetadata
