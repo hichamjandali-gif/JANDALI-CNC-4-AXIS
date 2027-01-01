@@ -881,15 +881,10 @@ public partial class MainWindow : Window
 
     private void MachineConfiguration_Click(object sender, RoutedEventArgs e)
     {
-        if (_simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true)
-        {
-            SetStatus(_arabic ? "أوقف التنفيذ وأزل عطل المحاكاة قبل تعديل إعدادات الماكينة." :
-                "Stop execution and clear the simulation interlock before editing machine configuration.");
-            return;
-        }
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
+        var monitorOnly = _simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true;
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
-            _settings.MachineConfiguration, _arabic, _machineSimulation?.Io) { Owner = this };
+            _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
         _settings.MachineConfiguration = dialog.UpdatedConfiguration;
         _machineSimulation = new MachineSimulationCoordinator(_settings.MachineConfiguration,
