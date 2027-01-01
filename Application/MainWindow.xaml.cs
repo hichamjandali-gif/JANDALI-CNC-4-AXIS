@@ -1380,10 +1380,16 @@ public partial class MainWindow : Window
             }
             if (deceleration.Blocks.Count == 0 || deceleration.Blocks[0].Samples.Count <= 1)
             {
-                var completed = _programExecution.Advance();
-                if (completed.State == ProgramExecutionState.Running) ApplyEngineFeedHold();
+                var atSegmentStart = current.PathDistanceMm <= 1e-8;
+                if (atSegmentStart) ApplyEngineFeedHold();
+                else
+                {
+                    var completed = _programExecution.Advance();
+                    if (completed.State == ProgramExecutionState.Running) ApplyEngineFeedHold();
+                }
                 _simulationTimer.Stop();
-                SetStatus(_arabic ? "تم تطبيق Feed Hold دون حركة تباطؤ إضافية." : "Feed Hold applied at zero velocity.");
+                SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
+                SetStatus(_arabic ? "تم تطبيق Feed Hold عند سرعة صفر." : "Feed Hold applied at zero velocity.");
                 return;
             }
 
