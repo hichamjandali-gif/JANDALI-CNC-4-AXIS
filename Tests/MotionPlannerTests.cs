@@ -143,6 +143,33 @@ public sealed class MotionPlannerTests
     }
 
     [Fact]
+    public void FeedHoldCreatesAControlledDecelerationToZeroAtSegmentEnd()
+    {
+        var program = UnifiedGCodeInterpreter.Interpret("G1 X100 F600").Program;
+        var options = Limits() with { CurveType = MotionCurveType.SCurve };
+        var plan = MotionPlanner.Plan(program, options);
+        Assert.True(plan.IsValid);
+        var current = plan.Blocks[0].Samples[10];
+        Assert.True(current.VelocityMmPerSecond > 0);
+        var hold = MotionPlanner.CreateFeedHoldDeceleration(current.Position, plan.Blocks[0].End,
+            plan.Blocks[0].SourceLine, current.VelocityMmPerSecond, options);
+        Assert.True(hold.IsValid);
+        Assert.Equal(0, hold.Blocks[0].ExitVelocity, 8);
+        Assert.Equal(100, hold.Blocks[0].Samples[^1].Position.X, 8);
+        Assert.Equal(0, hold.Blocks[0].Samples[^1].VelocityMmPerSecond, 8);
+    }
+
+    [Fact]
+    public void InterpreterPreservesG61G64AndRotaryAInModalAndMotionData()
+    {
+        var result = UnifiedGCodeInterpreter.Interpret("G61\nG1 A45 F300\nG64\nG1 A90");
+        Assert.True(result.IsValid);
+        Assert.Equal(61, result.ModalStates.First(x => x.SourceLine == 2).PathControlMode);
+        Assert.Equal(64, result.ModalStates.First(x => x.SourceLine == 4).PathControlMode);
+        Assert.Equal(90, result.Program.Moves[^1].End.A, 8);
+    }
+
+    [Fact]
     public void RejectsInvalidSamplePeriod()
     {
         var program = UnifiedGCodeInterpreter.Interpret("G1 X10 F100").Program;
