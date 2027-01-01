@@ -231,6 +231,8 @@ public static class MotionPlanner
         { issues.Add(new(move.SourceLine, "GEOMETRY_NON_FINITE", "Move geometry must be finite.")); return null; }
 
         var xyz = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        if (!double.IsFinite(xyz))
+        { issues.Add(new(move.SourceLine, "GEOMETRY_NON_FINITE", "Linear path length overflowed finite numeric range.")); return null; }
         var rotary = Math.Abs(da) > Epsilon;
         if (rotary && (!options.FourAxisEnabled || !options.AAxisEnabled))
         { issues.Add(new(move.SourceLine, "A_AXIS_DISABLED", "A-axis motion is rejected while the machine is configured for three axes or A is disabled.")); return null; }
@@ -243,6 +245,8 @@ public static class MotionPlanner
         var aScale = aOnly ? 1d : rotary ? options.RotaryRadiusMm!.Value * Math.PI / 180d : 0d;
         var aEquivalent = Math.Abs(da) * aScale;
         var length = aOnly ? Math.Abs(da) : Math.Sqrt(xyz * xyz + aEquivalent * aEquivalent);
+        if (!double.IsFinite(length))
+        { issues.Add(new(move.SourceLine, "GEOMETRY_NON_FINITE", "Combined linear/rotary path length overflowed finite numeric range.")); return null; }
         if (length <= Epsilon)
             return new Geometry(0, new double[4], double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, false);
 
