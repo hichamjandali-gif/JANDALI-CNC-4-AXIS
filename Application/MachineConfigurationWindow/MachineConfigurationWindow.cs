@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 using JandaliCnc4Axis.Core.Machine;
 
 namespace JandaliCnc4Axis.Application.MachineConfigurationWindow;
@@ -42,6 +43,7 @@ public sealed class MachineConfigurationWindow : Window
     private readonly CheckBox _mistEnabled = new();
     private readonly TextBlock _status = new();
     private readonly VirtualIoRegistry _monitor = new();
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private MachineConfiguration _initial;
 
     public MachineConfiguration? UpdatedConfiguration { get; private set; }
@@ -59,6 +61,9 @@ public sealed class MachineConfigurationWindow : Window
         Foreground = Brushes.White;
         Content = BuildContent();
         LoadConfiguration(_initial);
+        _monitorTimer.Tick += (_, _) => RefreshMonitorStates();
+        _monitorTimer.Start();
+        Closed += (_, _) => _monitorTimer.Stop();
     }
 
     private string T(string en, string ar) => _arabic ? ar : en;
