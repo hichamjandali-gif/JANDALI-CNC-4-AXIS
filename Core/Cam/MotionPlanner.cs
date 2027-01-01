@@ -136,11 +136,13 @@ public static class MotionPlanner
                 var ratio = geometry.Length <= Epsilon ? 1d : Math.Clamp(sample.S / geometry.Length, 0, 1);
                 var aStart = move.Start.A ?? 0;
                 var aEnd = move.End.A ?? aStart;
+                double? aPosition = move.Start.A.HasValue || move.End.A.HasValue
+                    ? aStart + (aEnd - aStart) * ratio : null;
                 var position = new ToolpathPosition(
                     move.Start.X + (move.End.X - move.Start.X) * ratio,
                     move.Start.Y + (move.End.Y - move.Start.Y) * ratio,
                     move.Start.Z + (move.End.Z - move.Start.Z) * ratio,
-                    aStart + (aEnd - aStart) * ratio);
+                    aPosition);
                 return new MotionPlanSample(elapsed + sample.T, sample.S, sample.V, sample.A, position, move.SourceLine);
             }).ToArray();
             blocks.Add(new(move.SourceLine, i, move.Start, move.End, geometry.Length,
@@ -191,7 +193,8 @@ public static class MotionPlanner
             var ratio = Math.Clamp(sample.S / geometry.Length, 0, 1);
             return new MotionPlanSample(sample.T, sample.S, sample.V, sample.A,
                 new ToolpathPosition(current.X + dx * ratio, current.Y + dy * ratio,
-                    current.Z + dz * ratio, (current.A ?? 0) + da * ratio), sourceLine);
+                    current.Z + dz * ratio, current.A.HasValue || segmentEnd.A.HasValue
+                        ? (current.A ?? 0) + da * ratio : null), sourceLine);
         }).ToArray();
         return new MotionPlan(new[] { new PlannedMotionBlock(sourceLine, -1, current, segmentEnd,
             geometry.Length, profile.Duration, currentVelocity, 0, samples) },
