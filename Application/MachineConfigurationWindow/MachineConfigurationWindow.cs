@@ -160,7 +160,7 @@ public sealed class MachineConfigurationWindow : Window
         DockPanel.SetDock(actions, Dock.Top); panel.Children.Add(actions);
         _pinGrid.AutoGenerateColumns = false; _pinGrid.ItemsSource = _pins; _pinGrid.CanUserAddRows = false; _pinGrid.IsReadOnly = _monitorOnly;
         _pinGrid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(RefreshMonitor));
-        _pinGrid.Columns.Add(TextColumn("Port ID", "PortId"));
+        _pinGrid.Columns.Add(TextColumn(T("Port ID", "معرّف المنفذ"), "PortId"));
         _pinGrid.Columns.Add(new DataGridTextColumn { Header = T("Pin #", "رقم الرجل"), Binding = new Binding(nameof(PinRow.PinNumber)), Width = 65 });
         _pinGrid.Columns.Add(EnumColumn(T("Direction", "الاتجاه"), nameof(PinRow.Direction), Enum.GetValues<VirtualPinDirection>()));
         _pinGrid.Columns.Add(EnumColumn(T("Signal", "الإشارة"), nameof(PinRow.Role), Enum.GetValues<VirtualSignalRole>()));
@@ -183,7 +183,7 @@ public sealed class MachineConfigurationWindow : Window
         panel.Children.Add(Labelled(T("Maximum RPM", "أقصى سرعة RPM"), _maxRpm));
         panel.Children.Add(Labelled(T("At-speed delay (ms)", "تأخير بلوغ السرعة (ms)"), _atSpeedDelay));
         panel.Children.Add(new TextBlock { Text = T("Coolant simulation", "محاكاة التبريد"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Brushes.LightSkyBlue, Margin = new Thickness(0, 18, 0, 5) });
-        _floodEnabled.Content = "M8 — Flood"; _mistEnabled.Content = "M7 — Mist";
+        _floodEnabled.Content = T("M8 — Flood", "M8 — تبريد Flood"); _mistEnabled.Content = T("M7 — Mist", "M7 — تبريد Mist");
         panel.Children.Add(_floodEnabled); panel.Children.Add(_mistEnabled);
         return panel;
     }
@@ -247,7 +247,7 @@ public sealed class MachineConfigurationWindow : Window
         {
             var active = string.Equals(row.State, "SIMULATION: ACTIVE", StringComparison.Ordinal);
             _monitor.SetSimulatedInput(row.PortId, row.PinNumber, !active);
-            row.State = !active ? "SIMULATION: ACTIVE" : "SIMULATION: INACTIVE";
+            row.State = !active ? T("SIMULATION: ACTIVE", "محاكاة: مفعّل") : T("SIMULATION: INACTIVE", "محاكاة: غير مفعّل");
             _pinGrid.Items.Refresh();
             _status.Text = T("Virtual input changed — SIMULATION ONLY.", "تم تغيير المدخل الافتراضي — محاكاة فقط.");
         }
@@ -282,10 +282,10 @@ public sealed class MachineConfigurationWindow : Window
                     ? _monitor.ReadInput(row.PortId, row.PinNumber)
                     : _monitor.ReadOutput(row.PortId, row.PinNumber);
                 row.State = row.Direction == VirtualPinDirection.Input
-                    ? (active ? "SIMULATION: ACTIVE" : "SIMULATION: INACTIVE")
-                    : (active ? "SIMULATION: ON" : "SIMULATION: OFF");
+                    ? (active ? T("SIMULATION: ACTIVE", "محاكاة: مفعّل") : T("SIMULATION: INACTIVE", "محاكاة: غير مفعّل"))
+                    : (active ? T("SIMULATION: ON", "محاكاة: يعمل") : T("SIMULATION: OFF", "محاكاة: متوقف"));
             }
-            catch { row.State = "SIMULATION: UNCONFIGURED"; }
+            catch { row.State = T("SIMULATION: UNCONFIGURED", "محاكاة: غير مهيأ"); }
         }
         _pinGrid.Items.Refresh();
     }
