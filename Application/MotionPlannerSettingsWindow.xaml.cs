@@ -59,8 +59,9 @@ public partial class MotionPlannerSettingsWindow : Window
     private AxisMotionLimitSettings ReadAxis(string axis, bool required = true)
     {
         var b = Boxes(axis);
-        if (!required && string.IsNullOrWhiteSpace(b.V.Text) && string.IsNullOrWhiteSpace(b.Acc.Text) &&
-            string.IsNullOrWhiteSpace(b.J.Text))
+        static bool Unset(string text) => string.IsNullOrWhiteSpace(text) ||
+            (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value == 0);
+        if (!required && Unset(b.V.Text) && Unset(b.Acc.Text) && Unset(b.J.Text))
             return new AxisMotionLimitSettings();
         if (!TryPositive(b.V.Text, out var velocity) || !TryPositive(b.Acc.Text, out var acceleration) ||
             !TryPositive(b.J.Text, out var jerk))
