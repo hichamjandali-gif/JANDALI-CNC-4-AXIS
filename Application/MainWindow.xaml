@@ -22,6 +22,7 @@
      <Button x:Name="DrawingButton" Content="Wizards / CAD-CAM" Click="DrawingButton_Click" Style="{StaticResource PrimaryButton}" MinWidth="160"/>
      <Button x:Name="MachineSetupButton" Content="Work offsets / tools" Click="MachineSetup_Click" MinWidth="140" Padding="7,6" Margin="4,0"/>
      <Button x:Name="MotionPlannerSettingsButton" Content="Motion planner" Click="MotionPlannerSettings_Click" MinWidth="125" Padding="7,6" Margin="4,0"/>
+     <Button x:Name="MachineConfigurationButton" Content="Machine I/O" Click="MachineConfiguration_Click" MinWidth="105" Padding="7,6" Margin="4,0"/>
      <Button x:Name="AxisModeButton" Content="4-axis mode" Click="AxisModeButton_Click" MinWidth="110" Padding="7,6" Margin="4,0"/>
      <Button x:Name="LanguageButton" Content="العربية" Click="LanguageButton_Click" MinWidth="90"/></StackPanel>
     
