@@ -143,7 +143,8 @@ public sealed class MachineSimulationCoordinator
     public ProgramExecutionCommandResult Resume()
     {
         RefreshLimits();
-        return _motionInhibited || IsHomingActive
+        return _motionInhibited || IsHomingActive ||
+            _ownership.Snapshot.Owner != SimulationMotionOwner.Program
             ? ProgramExecutionCommandResult.RejectedInvalidState
             : _execution.Resume();
     }
