@@ -190,6 +190,17 @@ public sealed class VirtualIoRegistry
     public bool HasInputRole(MachineAxis axis, VirtualSignalRole role) =>
         _assignments.Values.Any(p => p.Direction == VirtualPinDirection.Input && p.Axis == axis && p.Role == role);
 
+    public bool HasOutputRole(VirtualSignalRole role) =>
+        _assignments.Values.Any(p => p.Direction == VirtualPinDirection.Output && p.Role == role);
+
+    public void WriteOutputRole(VirtualSignalRole role, bool active)
+    {
+        var assignment = _assignments.Values.SingleOrDefault(p =>
+            p.Direction == VirtualPinDirection.Output && p.Role == role);
+        if (assignment is null) throw new InvalidOperationException($"Virtual output role {role} is not configured.");
+        WriteOutput(assignment.PortId, assignment.PinNumber, active);
+    }
+
     public bool ReadInputRole(MachineAxis axis, VirtualSignalRole role)
     {
         var assignment = _assignments.Values.SingleOrDefault(p =>
@@ -352,4 +363,110 @@ public sealed class SimulatedHomingEngine
         }
         return Snapshot;
     }
+}
+
+
+public enum SimulatedSpindleDirection { Off, Clockwise, CounterClockwise }
+public sealed record SimulatedSpindleSnapshot(SimulatedSpindleDirection Direction, double CommandedRpm,
+    bool AtSpeed, string? Message);
+
+/// <summary>Spindle command/state model. It only updates virtual state and virtual output pins.</summary>
+public sealed class SimulatedSpindle
+{
+    private SpindleSimulationConfiguration _configuration = new();
+    private VirtualIoRegistry? _io;
+    private double _elapsedAtSpeedMilliseconds;
+    private SimulatedSpindleDirection _direction;
+    private double _rpm;
+    private bool _atSpeed;
+
+    public SimulatedSpindleSnapshot Snapshot => new(_direction, _rpm, _atSpeed,
+        _direction == SimulatedSpindleDirection.Off ? "Simulation spindle is stopped." :
+        _atSpeed ? "Simulation spindle is at commanded speed." : "Simulation spindle is accelerating.");
+
+    public void Configure(SpindleSimulationConfiguration configuration, VirtualIoRegistry io)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(io);
+        _configuration = configuration;
+        _io = io;
+        Stop();
+    }
+
+    public bool Command(SimulatedSpindleDirection direction, double rpm)
+    {
+        if (_io is null || !_configuration.Enabled || !double.IsFinite(rpm) ||
+            rpm < _configuration.MinimumRpm || rpm > _configuration.MaximumRpm ||
+            (direction == SimulatedSpindleDirection.Off && rpm != 0) ||
+            (direction != SimulatedSpindleDirection.Off && rpm <= 0))
+            return false;
+
+        _direction = direction;
+        _rpm = direction == SimulatedSpindleDirection.Off ? 0 : rpm;
+        _elapsedAtSpeedMilliseconds = 0;
+        _atSpeed = direction == SimulatedSpindleDirection.Off ||
+            _configuration.AtSpeedDelayMilliseconds == 0;
+        if (_io.HasOutputRole(VirtualSignalRole.SpindleEnable))
+            _io.WriteOutputRole(VirtualSignalRole.SpindleEnable, direction != SimulatedSpindleDirection.Off);
+        return true;
+    }
+
+    public SimulatedSpindleSnapshot AdvanceTime(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(elapsed));
+        if (_direction != SimulatedSpindleDirection.Off && !_atSpeed)
+        {
+            _elapsedAtSpeedMilliseconds += elapsed.TotalMilliseconds;
+            _atSpeed = _elapsedAtSpeedMilliseconds >= _configuration.AtSpeedDelayMilliseconds;
+        }
+        return Snapshot;
+    }
+
+    public void Stop()
+    {
+        _direction = SimulatedSpindleDirection.Off;
+        _rpm = 0;
+        _atSpeed = true;
+        _elapsedAtSpeedMilliseconds = 0;
+        if (_io?.HasOutputRole(VirtualSignalRole.SpindleEnable) == true)
+            _io.WriteOutputRole(VirtualSignalRole.SpindleEnable, false);
+    }
+}
+
+public sealed record SimulatedCoolantSnapshot(bool FloodOn, bool MistOn);
+
+/// <summary>Flood/mist coolant state with optional virtual output pin updates only.</summary>
+public sealed class SimulatedCoolant
+{
+    private CoolantSimulationConfiguration _configuration = new();
+    private VirtualIoRegistry? _io;
+    private bool _flood;
+    private bool _mist;
+
+    public SimulatedCoolantSnapshot Snapshot => new(_flood, _mist);
+
+    public void Configure(CoolantSimulationConfiguration configuration, VirtualIoRegistry io)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(io);
+        _configuration = configuration;
+        _io = io;
+        Set(false, false);
+    }
+
+    public bool Set(bool flood, bool mist)
+    {
+        if (_io is null || (flood && !_configuration.FloodEnabled) ||
+            (mist && !_configuration.MistEnabled))
+            return false;
+        _flood = flood;
+        _mist = mist;
+        if (_io.HasOutputRole(VirtualSignalRole.CoolantFlood))
+            _io.WriteOutputRole(VirtualSignalRole.CoolantFlood, flood);
+        if (_io.HasOutputRole(VirtualSignalRole.CoolantMist))
+            _io.WriteOutputRole(VirtualSignalRole.CoolantMist, mist);
+        return true;
+    }
+
+    public void Off() => Set(false, false);
 }
