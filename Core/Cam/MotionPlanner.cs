@@ -27,11 +27,12 @@ public sealed record MotionPlannerOptions
 public sealed record MotionPlannerIssue(int? SourceLine, string Code, string Message);
 public sealed record MotionPlanSample(double TimeSeconds, double PathDistanceMm,
     double VelocityMmPerSecond, double AccelerationMmPerSecondSquared,
-    ToolpathPosition Position, int SourceLine);
+    ToolpathPosition Position, int SourceLine, string PathUnit = "mm",
+    string VelocityUnit = "mm/s", string AccelerationUnit = "mm/s²");
 public sealed record PlannedMotionBlock(int SourceLine, int CanonicalMoveIndex,
     ToolpathPosition Start, ToolpathPosition End, double PathLengthMm,
     double DurationSeconds, double EntryVelocity, double ExitVelocity,
-    IReadOnlyList<MotionPlanSample> Samples);
+    IReadOnlyList<MotionPlanSample> Samples, string PathUnit = "mm", string VelocityUnit = "mm/s");
 public sealed record MotionPlan(IReadOnlyList<PlannedMotionBlock> Blocks,
     IReadOnlyList<MotionPlannerIssue> Issues, double TotalDurationSeconds)
 {
@@ -42,7 +43,7 @@ public sealed record MotionPlan(IReadOnlyList<PlannedMotionBlock> Blocks,
 public static class MotionPlanner
 {
     private const double Epsilon = 1e-9;
-    private sealed record Geometry(double Length, double[] Direction, double Vmax, double Amax, double Jmax);
+    private sealed record Geometry(double Length, double[] Direction, double Vmax, double Amax, double Jmax, bool RotaryOnly = false);
     private sealed record Phase(double Duration, double Jerk);
     private sealed record Profile(double Duration, IReadOnlyList<(double T, double S, double V, double A)> Samples);
 
@@ -143,10 +144,15 @@ public static class MotionPlanner
                     move.Start.Y + (move.End.Y - move.Start.Y) * ratio,
                     move.Start.Z + (move.End.Z - move.Start.Z) * ratio,
                     aPosition);
-                return new MotionPlanSample(elapsed + sample.T, sample.S, sample.V, sample.A, position, move.SourceLine);
+                var pathUnit = geometry.RotaryOnly ? "deg" : "mm";
+                var velocityUnit = geometry.RotaryOnly ? "deg/s" : "mm/s";
+                var accelerationUnit = geometry.RotaryOnly ? "deg/s²" : "mm/s²";
+                return new MotionPlanSample(elapsed + sample.T, sample.S, sample.V, sample.A, position,
+                    move.SourceLine, pathUnit, velocityUnit, accelerationUnit);
             }).ToArray();
             blocks.Add(new(move.SourceLine, i, move.Start, move.End, geometry.Length,
-                profile.Duration, entry[i], exit[i], samples));
+                profile.Duration, entry[i], exit[i], samples, geometry.RotaryOnly ? "deg" : "mm",
+                geometry.RotaryOnly ? "deg/s" : "mm/s"));
             elapsed += profile.Duration;
         }
         return new MotionPlan(blocks, issues, elapsed);
@@ -194,7 +200,9 @@ public static class MotionPlanner
             return new MotionPlanSample(sample.T, sample.S, sample.V, sample.A,
                 new ToolpathPosition(current.X + dx * ratio, current.Y + dy * ratio,
                     current.Z + dz * ratio, current.A.HasValue || segmentEnd.A.HasValue
-                        ? (current.A ?? 0) + da * ratio : null), sourceLine);
+                        ? (current.A ?? 0) + da * ratio : null), sourceLine,
+                geometry.RotaryOnly ? "deg" : "mm", geometry.RotaryOnly ? "deg/s" : "mm/s",
+                geometry.RotaryOnly ? "deg/s²" : "mm/s²));
         }).ToArray();
         return new MotionPlan(new[] { new PlannedMotionBlock(sourceLine, -1, current, segmentEnd,
             geometry.Length, profile.Duration, currentVelocity, 0, samples) },
@@ -225,7 +233,7 @@ public static class MotionPlanner
         var aEquivalent = Math.Abs(da) * aScale;
         var length = aOnly ? Math.Abs(da) : Math.Sqrt(xyz * xyz + aEquivalent * aEquivalent);
         if (length <= Epsilon)
-            return new Geometry(0, new double[4], double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            return new Geometry(0, new double[4], double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, false);
 
         var direction = aOnly
             ? new[] { 0d, 0d, 0d, Math.Sign(da) }
@@ -254,7 +262,7 @@ public static class MotionPlanner
             move.FeedRate > 0 && double.IsFinite(move.FeedRate) ? move.FeedRate / 60d : 0;
         if (feed <= 0 || !double.IsFinite(feed))
         { issues.Add(new(move.SourceLine, "FEED_REQUIRED", "A positive finite feed rate is required for every cutting move.")); return null; }
-        return new Geometry(length, direction, Math.Min(vmax, feed), amax, jmax);
+        return new Geometry(length, direction, Math.Min(vmax, feed), amax, jmax, aOnly);
     }
 
     private static bool HasMandatoryStopBetween(ExternalGCodeProgram program, int current, int next,
