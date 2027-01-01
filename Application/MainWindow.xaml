@@ -66,7 +66,7 @@
        <TextBlock x:Name="RotaryJogStepLabel" Text="A step (degrees)" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
        <ComboBox x:Name="RotaryJogStepCombo" Height="28" SelectedIndex="1" SelectionChanged="RotaryJogStepCombo_SelectionChanged"><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
       </StackPanel>
-      <CheckBox x:Name="ContinuousJogCheckBox" Content="Hold to Jog (planned segments)" Foreground="{StaticResource MutedBrush}" FontSize="9" Margin="2,4"/>
+      <CheckBox x:Name="ContinuousJogCheckBox" Content="Hold to Jog (planned segments)" Foreground="{StaticResource MutedBrush}" FontSize="9" Margin="2,4" Checked="ContinuousJogPreference_Changed" Unchecked="ContinuousJogPreference_Changed"/>
       <UniformGrid Columns="3" Rows="3" HorizontalAlignment="Center" Margin="1">
        <TextBlock/><Button Content="Y +" Tag="Y,1" Click="JogButton_Click" PreviewMouseLeftButtonDown="JogButton_PreviewMouseDown" PreviewMouseLeftButtonUp="JogButton_PreviewMouseUp" LostMouseCapture="JogButton_LostMouseCapture" FontSize="13" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock/>
        <Button Content="X −" Tag="X,-1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/><TextBlock Text="XY" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9"/><Button Content="X +" Tag="X,1" Click="JogButton_Click" MinWidth="34" MinHeight="28" Padding="3,1" Margin="1"/>
@@ -192,9 +192,9 @@
           <TextBlock x:Name="MpgHeading" Text="SIMULATED MPG HANDWHEEL" Foreground="{StaticResource CyanBrush}" FontWeight="Bold"/>
           <WrapPanel Margin="0,5">
            <TextBlock x:Name="MpgAxisLabel" Text="Axis" Foreground="White" VerticalAlignment="Center"/>
-           <ComboBox x:Name="MpgAxisCombo" Width="65" SelectedIndex="0" Margin="4,0"><ComboBoxItem Content="X"/><ComboBoxItem Content="Y"/><ComboBoxItem Content="Z"/><ComboBoxItem Content="A"/></ComboBox>
+           <ComboBox x:Name="MpgAxisCombo" Width="65" SelectedIndex="0" Margin="4,0" SelectionChanged="MpgAxisCombo_SelectionChanged"><ComboBoxItem Content="X"/><ComboBoxItem Content="Y"/><ComboBoxItem Content="Z"/><ComboBoxItem Content="A"/></ComboBox>
            <TextBlock x:Name="MpgStepLabel" Text="Increment" Foreground="White" VerticalAlignment="Center"/>
-           <ComboBox x:Name="MpgStepCombo" Width="80" SelectedIndex="1" Margin="4,0"><ComboBoxItem Content="0.01"/><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
+           <ComboBox x:Name="MpgStepCombo" Width="80" SelectedIndex="1" Margin="4,0" SelectionChanged="MpgStepCombo_SelectionChanged"><ComboBoxItem Content="0.001"/><ComboBoxItem Content="0.01"/><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
            <TextBlock x:Name="MpgDetentsLabel" Text="Detents" Foreground="White" VerticalAlignment="Center"/>
            <TextBox x:Name="MpgDetentsBox" Width="60" Text="10" Margin="4,0"/>
            <CheckBox x:Name="MpgDeadmanCheckBox" Content="Deadman enabled" Foreground="White" Margin="8,0" VerticalAlignment="Center" Unchecked="MpgDeadman_Unchecked"/>
