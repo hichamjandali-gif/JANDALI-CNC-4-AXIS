@@ -43,6 +43,8 @@ public sealed record MotionPlan(IReadOnlyList<PlannedMotionBlock> Blocks,
 public static class MotionPlanner
 {
     private const double Epsilon = 1e-9;
+    private const int MaximumSamplesPerMove = 250_000;
+    private const int MaximumSamplesPerPlan = 2_000_000;
     private sealed record Geometry(double Length, double[] Direction, double Vmax, double Amax, double Jmax, bool RotaryOnly = false);
     private sealed record Phase(double Duration, double Jerk);
     private sealed record Profile(double Duration, IReadOnlyList<(double T, double S, double V, double A)> Samples);
@@ -117,6 +119,7 @@ public static class MotionPlanner
         }
 
         var blocks = new List<PlannedMotionBlock>(count);
+        var totalSamples = 0;
         double elapsed = 0;
         for (var i = 0; i < count; i++)
         {
@@ -128,8 +131,15 @@ public static class MotionPlanner
             if (profile is null)
             {
                 issues.Add(new(move.SourceLine, "PROFILE_INFEASIBLE",
-                    $"The selected {options.CurveType} profile cannot satisfy the move length, entry/exit speeds and axis limits."));
+                    $"The selected {options.CurveType} profile cannot satisfy the move length, entry/exit speeds, axis limits or sample safety cap."));
                 continue;
+            }
+            totalSamples += profile.Samples.Count;
+            if (totalSamples > MaximumSamplesPerPlan)
+            {
+                issues.Add(new(move.SourceLine, "PLAN_SAMPLE_LIMIT",
+                    $"The motion plan exceeds the {MaximumSamplesPerPlan} sample safety cap."));
+                break;
             }
 
             var samples = profile.Samples.Select(sample =>
@@ -312,6 +322,7 @@ public static class MotionPlanner
         var cruiseDistance = Math.Max(0, length - accelDistance - decelDistance);
         var cruiseTime = peakVelocity > Epsilon ? cruiseDistance / peakVelocity : 0;
         var duration = accelTime + cruiseTime + decelTime;
+        if (!double.IsFinite(duration) || duration / samplePeriod > MaximumSamplesPerMove) return null;
         var count = Math.Max(1, (int)Math.Ceiling(duration / samplePeriod));
         var samples = new List<(double T, double S, double V, double A)>(count + 1);
         for (var i = 0; i <= count; i++)
@@ -409,10 +420,11 @@ public static class MotionPlanner
         return phases;
     }
 
-    private static Profile SamplePhases(double length, double entry, IReadOnlyList<Phase> phases,
+    private static Profile? SamplePhases(double length, double entry, IReadOnlyList<Phase> phases,
         double accelerationLimit, double peak, double samplePeriod, bool trapezoid)
     {
         var duration = phases.Sum(x => x.Duration);
+        if (!double.IsFinite(duration) || duration / samplePeriod > MaximumSamplesPerMove) return null;
         var samples = new List<(double T, double S, double V, double A)> { (0, 0, entry, 0) };
         var state = (T: 0d, S: 0d, V: entry, A: 0d);
         var nextSample = samplePeriod;
