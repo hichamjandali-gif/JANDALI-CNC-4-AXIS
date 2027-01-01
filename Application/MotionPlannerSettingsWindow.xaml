@@ -29,11 +29,11 @@
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <TextBlock Grid.Column="1" Text="Max velocity" FontWeight="Bold" TextAlignment="Center"/>
-     <TextBlock Grid.Column="2" Text="Max acceleration" FontWeight="Bold" TextAlignment="Center"/>
-     <TextBlock Grid.Column="3" Text="Max jerk" FontWeight="Bold" TextAlignment="Center"/>
-     <TextBlock Grid.Column="4" Text="Minimum" FontWeight="Bold" TextAlignment="Center"/>
-     <TextBlock Grid.Column="5" Text="Maximum" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock x:Name="VelocityHeader" Grid.Column="1" Text="Max velocity" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock x:Name="AccelerationHeader" Grid.Column="2" Text="Max acceleration" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock x:Name="JerkHeader" Grid.Column="3" Text="Max jerk" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock x:Name="MinimumHeader" Grid.Column="4" Text="Minimum" FontWeight="Bold" TextAlignment="Center"/>
+     <TextBlock x:Name="MaximumHeader" Grid.Column="5" Text="Maximum" FontWeight="Bold" TextAlignment="Center"/>
      <TextBlock Grid.Row="1" Text="X" VerticalAlignment="Center"/><TextBox x:Name="XVelocity" Grid.Row="1" Grid.Column="1" Margin="2"/><TextBox x:Name="XAcceleration" Grid.Row="1" Grid.Column="2" Margin="2"/><TextBox x:Name="XJerk" Grid.Row="1" Grid.Column="3" Margin="2"/><TextBox x:Name="XMinimum" Grid.Row="1" Grid.Column="4" Margin="2"/><TextBox x:Name="XMaximum" Grid.Row="1" Grid.Column="5" Margin="2"/>
      <TextBlock Grid.Row="2" Text="Y" VerticalAlignment="Center"/><TextBox x:Name="YVelocity" Grid.Row="2" Grid.Column="1" Margin="2"/><TextBox x:Name="YAcceleration" Grid.Row="2" Grid.Column="2" Margin="2"/><TextBox x:Name="YJerk" Grid.Row="2" Grid.Column="3" Margin="2"/><TextBox x:Name="YMinimum" Grid.Row="2" Grid.Column="4" Margin="2"/><TextBox x:Name="YMaximum" Grid.Row="2" Grid.Column="5" Margin="2"/>
      <TextBlock Grid.Row="3" Text="Z" VerticalAlignment="Center"/><TextBox x:Name="ZVelocity" Grid.Row="3" Grid.Column="1" Margin="2"/><TextBox x:Name="ZAcceleration" Grid.Row="3" Grid.Column="2" Margin="2"/><TextBox x:Name="ZJerk" Grid.Row="3" Grid.Column="3" Margin="2"/><TextBox x:Name="ZMinimum" Grid.Row="3" Grid.Column="4" Margin="2"/><TextBox x:Name="ZMaximum" Grid.Row="3" Grid.Column="5" Margin="2"/>
