@@ -41,6 +41,7 @@ public sealed class MdiSession
         _baseInterpreterOptions = interpreterOptions ?? throw new ArgumentNullException(nameof(interpreterOptions));
         if (!Finite(initialPosition))
             throw new ArgumentException("Initial MDI position must be finite.", nameof(initialPosition));
+        _workPosition = initialPosition;
         _modal = new GCodeModalSnapshot(false, true, false, 17, 0, 54, 40,
             false, 0, 0, 94, 0, null, null, null, null, true,
             new GCodeOffset(), new GCodeOffset(), null, false, 64, 0);
