@@ -231,4 +231,98 @@ public sealed class MachineConfigurationTests
         Assert.True(io.ReadInput("V1", 10));
     }
 
+
+    [Fact]
+    public void CoordinatorLatchesLimitFaultAndRequiresExplicitResetAfterRelease()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.MinimumLimit, Axis = MachineAxis.X }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        var engine = new ProgramExecutionEngine();
+        var program = ExternalGCodeParser.Parse("G1 X1 F100");
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.Load(program));
+        var coordinator = new MachineSimulationCoordinator(config, io, engine);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.CycleStart());
+        coordinator.SetVirtualInput("V1", 1, true);
+        Assert.True(coordinator.Snapshot.MotionInhibited);
+        Assert.Equal(ProgramExecutionState.Stopped, engine.Snapshot.State);
+        Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState, coordinator.CycleStart());
+        Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState, coordinator.Reset());
+        coordinator.SetVirtualInput("V1", 1, false);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Reset());
+        Assert.False(coordinator.Snapshot.MotionInhibited);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.CycleStart());
+    }
+
+    [Fact]
+    public void CoordinatorLatchesFailedHomingUntilExplicitReset()
+    {
+        var io = new VirtualIoRegistry();
+        var engine = new ProgramExecutionEngine();
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.Load(ExternalGCodeParser.Parse("G1 X1 F100")));
+        var coordinator = new MachineSimulationCoordinator(new MachineConfiguration(), io, engine);
+        Assert.False(coordinator.StartHoming(MachineAxis.X));
+        Assert.True(coordinator.Snapshot.MotionInhibited);
+        Assert.Equal(ProgramExecutionCommandResult.RejectedInvalidState, coordinator.CycleStart());
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Reset());
+        Assert.False(coordinator.Snapshot.MotionInhibited);
+    }
+
+    [Fact]
+    public void CoordinatorRoutesSpindleAndCoolantM3M4M5M7M8M9ToVirtualOutputsOnly()
+    {
+        var config = new MachineConfiguration
+        {
+            Spindle = new SpindleSimulationConfiguration { Enabled = true, MinimumRpm = 100, MaximumRpm = 6000 },
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.SpindleEnable },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 2, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.CoolantMist },
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 3, Direction = VirtualPinDirection.Output, Role = VirtualSignalRole.CoolantFlood }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        var coordinator = new MachineSimulationCoordinator(config, io, new ProgramExecutionEngine());
+        Assert.True(coordinator.ApplySpindleMCode(3, 1200));
+        Assert.Equal(SimulatedSpindleDirection.Clockwise, coordinator.Snapshot.Spindle.Direction);
+        Assert.True(io.ReadOutput("V1", 1));
+        Assert.True(coordinator.ApplySpindleMCode(4, 800));
+        Assert.Equal(SimulatedSpindleDirection.CounterClockwise, coordinator.Snapshot.Spindle.Direction);
+        Assert.True(coordinator.ApplySpindleMCode(5, 800));
+        Assert.False(io.ReadOutput("V1", 1));
+        Assert.True(coordinator.ApplyCoolantMCode(7));
+        Assert.True(io.ReadOutput("V1", 2));
+        Assert.True(coordinator.ApplyCoolantMCode(8));
+        Assert.True(io.ReadOutput("V1", 3));
+        Assert.True(coordinator.ApplyCoolantMCode(9));
+        Assert.False(io.ReadOutput("V1", 2));
+        Assert.False(io.ReadOutput("V1", 3));
+    }
+
+    [Fact]
+    public void StopRemainsSeparateFromFeedHoldAndDoesNotClearLatchedFault()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment { PortId = "V1", PinNumber = 1, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.MinimumLimit, Axis = MachineAxis.X }
+            }
+        };
+        var io = new VirtualIoRegistry();
+        var engine = new ProgramExecutionEngine();
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.Load(ExternalGCodeParser.Parse("G1 X1 F100")));
+        var coordinator = new MachineSimulationCoordinator(config, io, engine);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.CycleStart());
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Stop());
+        Assert.Equal(ProgramExecutionState.Stopped, engine.Snapshot.State);
+        Assert.False(coordinator.Snapshot.MotionInhibited);
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Reset());
+    }
+
 }
