@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _lastVerification;
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
+    private MotionPlan? _externalMotionPlan;
     private readonly ProgramExecutionEngine _programExecution = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
@@ -1576,6 +1577,46 @@ public partial class MainWindow : Window
         UpdateSimulationReadout();
     }
 
+    private void MotionPlannerSettings_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MotionPlanner ??= new MotionPlannerSettings();
+        var dialog = new global::JandaliCnc4Axis.Application.MotionPlannerSettingsWindow.MotionPlannerSettingsWindow(
+            _settings.MotionPlanner, _arabic) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.UpdatedSettings is null) return;
+        _settings.MotionPlanner = dialog.UpdatedSettings;
+        SaveSettingsButton_Click(this, new RoutedEventArgs());
+        SetStatus(_arabic
+            ? "تم تحديث إعدادات مخطط الحركة. لا تُستخدم إلا في المحاكاة."
+            : "Motion planner settings updated. They are used for simulation only.");
+    }
+
+    private MotionPlannerOptions CreateMotionPlannerOptions()
+    {
+        var settings = _settings.MotionPlanner ?? new MotionPlannerSettings();
+        static AxisKinematicLimits Convert(AxisMotionLimitSettings axis) =>
+            new(axis.MaximumVelocity, axis.MaximumAcceleration, axis.MaximumJerk, axis.Minimum, axis.Maximum);
+        return new MotionPlannerOptions
+        {
+            AxisLimits = new Dictionary<MotionAxis, AxisKinematicLimits>
+            {
+                [MotionAxis.X] = Convert(settings.X),
+                [MotionAxis.Y] = Convert(settings.Y),
+                [MotionAxis.Z] = Convert(settings.Z),
+                [MotionAxis.A] = Convert(settings.A)
+            },
+            FourAxisEnabled = settings.FourAxisEnabled &&
+                MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode),
+            AAxisEnabled = settings.AAxisEnabled,
+            RotaryRadiusMm = settings.RotaryRadiusMm,
+            CurveType = string.Equals(settings.CurveType, "SCurve", StringComparison.OrdinalIgnoreCase)
+                ? MotionCurveType.SCurve : MotionCurveType.Trapezoidal,
+            JunctionDeviationMm = settings.JunctionDeviationMm,
+            SamplePeriodSeconds = settings.SamplePeriodSeconds,
+            SingleBlock = SingleBlockCheckBox.IsChecked == true,
+            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
+        };
+    }
+
     private void LanguageButton_Click(object sender, RoutedEventArgs e)
     {
         _arabic = !_arabic;
@@ -1685,6 +1726,7 @@ public partial class MainWindow : Window
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
         MachineSetupButton.Content = _arabic ? "إزاحات العمل / الأدوات" : "Work offsets / tools";
+        MotionPlannerSettingsButton.Content = _arabic ? "إعدادات مخطط الحركة" : "Motion planner";
         UpdateAxisModeButtonText();
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
