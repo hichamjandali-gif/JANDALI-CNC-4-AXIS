@@ -325,4 +325,43 @@ public sealed class MachineConfigurationTests
         Assert.Equal(ProgramExecutionCommandResult.Accepted, coordinator.Reset());
     }
 
+    [Fact]
+    public void ParserPreservesSpindleAndCoolantMCodeEventsPerSourceLine()
+    {
+        var result = UnifiedGCodeInterpreter.Interpret("M3 S1200\nG1 X1 F100\nM4 S800\nM7\nM8\nM5\nM9\nG1 X2 F100");
+        Assert.True(result.Program.IsValid, string.Join("; ", result.Program.Errors.Select(e => e.Message)));
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(3) == true && line.SpindleRpm == 1200 && line.SpindleOn);
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(4) == true && line.SpindleRpm == 800 && line.SpindleOn);
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(7) == true);
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(8) == true);
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(5) == true && !line.SpindleOn);
+        Assert.Contains(result.Program.Lines, line => line.MCodes?.Contains(9) == true);
+    }
+
+    [Fact]
+    public void SettingsValidatorRejectsHardwareMotionAndInvalidMachineConfiguration()
+    {
+        var settings = new JandaliCnc4Axis.Core.Settings.ApplicationSettings
+        {
+            SchemaVersion = 1,
+            Controller = new JandaliCnc4Axis.Core.Settings.ControllerSettings { HardwareMotionEnabled = true }
+        };
+        var validation = JandaliCnc4Axis.Core.Settings.SettingsValidator.Validate(settings);
+        Assert.False(validation.IsValid);
+        Assert.Contains(validation.Errors, error => error.Contains("Hardware motion must remain disabled"));
+    }
+
+    [Fact]
+    public void SimulationCoordinatorSurfaceHasNoPhysicalTransportParameters()
+    {
+        var forbiddenNames = new[] { "SerialPort", "UsbDevice", "LptPort", "GpioController", "VendorSdk", "HardwareOutput" };
+        var publicTypes = typeof(MachineSimulationCoordinator).GetConstructors()
+            .SelectMany(ctor => ctor.GetParameters().Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name))
+            .Concat(typeof(MachineSimulationCoordinator).GetMethods()
+                .Where(method => method.DeclaringType == typeof(MachineSimulationCoordinator))
+                .SelectMany(method => method.GetParameters().Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name)));
+        Assert.DoesNotContain(publicTypes, name => forbiddenNames.Any(forbidden => name.Contains(forbidden, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(typeof(MachineSimulationCoordinator).GetMethods(), method => method.Name.Contains("Connect", StringComparison.OrdinalIgnoreCase) || method.Name.Contains("OpenPort", StringComparison.OrdinalIgnoreCase));
+    }
+
 }
