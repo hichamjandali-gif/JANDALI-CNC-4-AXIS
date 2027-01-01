@@ -111,6 +111,19 @@ public static class SettingsValidator
                 errors.Add("Simulation jogStepMm must be a finite positive number.");
             if (!double.IsFinite(settings.Simulation.JogStepDegrees) || settings.Simulation.JogStepDegrees <= 0)
                 errors.Add("Simulation jogStepDegrees must be a finite positive number.");
+            var mpgAxis = settings.Simulation.MpgAxis;
+            if (mpgAxis is not ("X" or "Y" or "Z" or "A"))
+                errors.Add("Simulation mpgAxis must be X, Y, Z or A.");
+            var linearMpgSteps = new[] { 0.001, 0.01, 0.1, 1d, 10d };
+            var rotaryMpgSteps = new[] { 0.01, 0.1, 1d, 10d };
+            if (!double.IsFinite(settings.Simulation.MpgLinearIncrementMm) ||
+                !linearMpgSteps.Any(value => Math.Abs(value - settings.Simulation.MpgLinearIncrementMm) < 1e-9))
+                errors.Add("Simulation MPG linear increment must be one of 0.001, 0.01, 0.1, 1 or 10 mm.");
+            if (!double.IsFinite(settings.Simulation.MpgRotaryIncrementDegrees) ||
+                !rotaryMpgSteps.Any(value => Math.Abs(value - settings.Simulation.MpgRotaryIncrementDegrees) < 1e-9))
+                errors.Add("Simulation MPG rotary increment must be one of 0.01, 0.1, 1 or 10 degrees.");
+            if (settings.Simulation.MpgDetents is < 1 or > 1000)
+                errors.Add("Simulation MPG detent count must be between 1 and 1000.");
             if (settings.Simulation.SoftLimitsMm is null ||
                 !double.IsFinite(settings.Simulation.SoftLimitsMm.Minimum) ||
                 !double.IsFinite(settings.Simulation.SoftLimitsMm.Maximum) ||
