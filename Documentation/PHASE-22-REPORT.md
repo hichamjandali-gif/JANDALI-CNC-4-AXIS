@@ -52,7 +52,7 @@ Added simulated spindle Off/Clockwise/CounterClockwise state, RPM bounds, explic
   - Spindle/coolant simulation: `db4b47ee936aef7938a2fa880c9b7369a2751d94`
   - Final test assertion update in this checkpoint: `3644639420e9c1b6234a1565818a076a72e9e7f6`
 - The earlier Phase 19/20/21 workflow runs started after the first implementation test commit and reported successful restore/build/test stages; those runs do not validate the later 22.3–22.5 additions or the current branch head.
-- **No final passing CI result is claimed for the current branch head.**
+- Current implementation branch head at this report update: `bb9bcace63e58aee1c49040fafba9c11eb01ac92`.\n- **No final passing CI result is claimed for the current branch head.**
 - Settings.json persistence, bilingual UI, execution integration, final exact-head Windows CI and manual Windows acceptance remain outstanding.
 
 ## Safety boundary
