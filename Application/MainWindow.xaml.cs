@@ -47,6 +47,17 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _lastVerification;
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
+    private MotionPlan? _externalMotionPlan;
+    private IReadOnlyDictionary<int, MotionPathControlMode> _externalPathControlBySourceLine = new Dictionary<int, MotionPathControlMode>();
+    private readonly List<int> _externalFrameMoveIndexes = new();
+    private readonly List<MotionPlanSample> _externalFrameSamples = new();
+    private readonly HashSet<int> _externalMoveEndFrames = new();
+    private ToolpathSimulationResult? _externalBaseSimulation;
+    private readonly List<int> _externalBaseFrameMoveIndexes = new();
+    private readonly List<MotionPlanSample> _externalBaseFrameSamples = new();
+    private readonly HashSet<int> _externalBaseMoveEndFrames = new();
+    private bool _feedHoldDecelerating;
+    private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
@@ -907,7 +918,8 @@ public partial class MainWindow : Window
             }
 
             var source = File.ReadAllText(dialog.FileName);
-            var parsed = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions()).Program;
+            var interpreted = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions());
+            var parsed = interpreted.Program;
             if (!parsed.IsValid)
             {
                 var details = string.Join(Environment.NewLine, parsed.Errors.Take(20)
@@ -935,7 +947,38 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var motionPlan = MotionPlanner.Plan(interpreted, CreateMotionPlannerOptions());
+            if (!motionPlan.IsValid)
+            {
+                _externalProgram = parsed;
+                _externalMotionPlan = null;
+                ExternalGCodeLines.ItemsSource = parsed.Lines;
+                ExternalGCodeFileText.Text = $"{parsed.SourceName} | {parsed.Moves.Count} moves — planning blocked";
+                RenderExternalGCodePreview(parsed);
+                SimPlayButton.IsEnabled = false;
+                SimPauseButton.IsEnabled = false;
+                SimStopButton.IsEnabled = false;
+                SimResetButton.IsEnabled = false;
+                var planningErrors = string.Join(Environment.NewLine, motionPlan.Issues.Take(12)
+                    .Select(issue => $"Line {issue.SourceLine?.ToString() ?? "—"} [{issue.Code}]: {issue.Message}"));
+                MessageBox.Show(this, planningErrors, _arabic ? "تعذر تخطيط الحركة" : "Motion planning blocked",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetStatus(_arabic
+                    ? "تم تحميل المعاينة الهندسية، لكن التشغيل محجوب. أدخل حدود المحاور المقاسة وإعدادات الدوران أولاً."
+                    : "Geometry preview loaded, but playback is blocked. Enter measured axis limits and rotary settings first.");
+                return;
+            }
+
             _externalProgram = parsed;
+            _externalMotionPlan = motionPlan;
+            _externalPathControlBySourceLine = interpreted.ModalStates.Where(x => x.SourceLine > 0)
+                .GroupBy(x => x.SourceLine).ToDictionary(x => x.Key, x => x.Last().PathControlMode == 61
+                    ? MotionPathControlMode.ExactStop : MotionPathControlMode.Continuous);
+            _externalFrameMoveIndexes.Clear();
+            _externalFrameSamples.Clear();
+            _externalMoveEndFrames.Clear();
+            _feedHoldDecelerating = false;
+            _feedHoldStopFrame = -1;
             _programExecution.Load(parsed, new ProgramExecutionOptions
             {
                 SingleBlock = SingleBlockCheckBox.IsChecked == true,
@@ -954,35 +997,43 @@ public partial class MainWindow : Window
             var findings = parsed.Warnings.Select(warning =>
                 new SimulationFinding(SimulationSeverity.Warning, "EXTERNAL_PREVIEW_ONLY", warning)).ToArray();
             var frames = new List<SimulationFrame>();
-            var first = parsed.Moves[0];
-            frames.Add(new SimulationFrame(first.SourceLine, 0, parsed.Moves.Count,
-                first.Start, 0, 0, 0));
-            double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0, elapsed = 0;
-            for (var i = 0; i < parsed.Moves.Count; i++)
+            double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0;
+            foreach (var block in motionPlan.Blocks)
             {
-                var move = parsed.Moves[i];
-                var dx = move.End.X - move.Start.X;
-                var dy = move.End.Y - move.Start.Y;
-                var dz = move.End.Z - move.Start.Z;
-                var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                if (move.Kind == ToolpathMoveKind.Rapid)
+                var move = parsed.Moves[block.CanonicalMoveIndex];
+                var previousDistance = 0d;
+                for (var sampleIndex = 0; sampleIndex < block.Samples.Count; sampleIndex++)
                 {
-                    rapidDistance += distance;
-                    rapidTime += distance / 3000d * 60d;
+                    if (frames.Count > 0 && sampleIndex == 0) continue;
+                    var sample = block.Samples[sampleIndex];
+                    var deltaDistance = Math.Max(0, sample.PathDistanceMm - previousDistance);
+                    if (move.Kind == ToolpathMoveKind.Rapid) rapidDistance += deltaDistance;
+                    else feedDistance += deltaDistance;
+                    previousDistance = sample.PathDistanceMm;
+                    frames.Add(new SimulationFrame(block.SourceLine, block.SourceLine, parsed.Moves.Count,
+                        sample.Position, sample.TimeSeconds, feedDistance, rapidDistance));
+                    _externalFrameMoveIndexes.Add(block.CanonicalMoveIndex);
+                    _externalFrameSamples.Add(sample);
                 }
-                else
-                {
-                    feedDistance += distance;
-                    if (move.FeedRate > 0) feedTime += distance / move.FeedRate * 60d;
-                }
-                elapsed = feedTime + rapidTime;
-                frames.Add(new SimulationFrame(move.SourceLine, i + 1, parsed.Moves.Count,
-                    move.End, elapsed, feedDistance, rapidDistance));
+                _externalMoveEndFrames.Add(frames.Count - 1);
+                if (move.Kind == ToolpathMoveKind.Rapid) rapidTime += block.DurationSeconds;
+                else feedTime += block.DurationSeconds;
             }
-
+            if (frames.Count == 0)
+            {
+                SetStatus(_arabic ? "لم ينتج مخطط الحركة أي عينات." : "The motion planner produced no samples.");
+                return;
+            }
             _activeSimulation = new ToolpathSimulationResult(frames,
                 new ToolpathVerificationReport(findings), feedDistance, rapidDistance,
-                feedTime, rapidTime, elapsed, 0);
+                feedTime, rapidTime, motionPlan.TotalDurationSeconds, 0);
+            _externalBaseSimulation = _activeSimulation;
+            _externalBaseFrameMoveIndexes.Clear();
+            _externalBaseFrameMoveIndexes.AddRange(_externalFrameMoveIndexes);
+            _externalBaseFrameSamples.Clear();
+            _externalBaseFrameSamples.AddRange(_externalFrameSamples);
+            _externalBaseMoveEndFrames.Clear();
+            foreach (var endFrame in _externalMoveEndFrames) _externalBaseMoveEndFrames.Add(endFrame);
             _simulationTimer.Stop();
             _simulationFrameIndex = 0;
             SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
@@ -1005,7 +1056,7 @@ public partial class MainWindow : Window
                 : "External-file preview only. No spindle, coolant, tool changer or controller commands are sent.";
             RenderExternalGCodePreview(parsed);
             SetSimulationFrame(0);
-            UpdateExternalLineVisuals(first.SourceLine);
+            UpdateExternalLineVisuals(frames[0].SegmentIndex);
             SetStatus(_arabic
                 ? $"تم تحميل {parsed.SourceName} للمعاينة فقط. راجع التحذيرات قبل الاعتماد على الإحداثيات."
                 : $"Loaded {parsed.SourceName} for preview only. Review warnings before relying on coordinates.");
@@ -1217,41 +1268,63 @@ public partial class MainWindow : Window
 
     private void AdvanceProgramExecutionFrame()
     {
-        if (_externalProgram is null)
+        if (_externalProgram is null || _activeSimulation is null)
         {
             SetSimulationFrame(_simulationFrameIndex + 1);
             return;
         }
-        var snapshot = _programExecution.Advance();
-        SetSimulationFrame(snapshot.NextMoveIndex);
-        if (snapshot.ActiveSourceLine is int activeLine)
+
+        var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
+        SetSimulationFrame(nextFrame);
+        var frame = _activeSimulation.Frames[nextFrame];
+        UpdateExternalLineVisuals(frame.SegmentIndex);
+
+        if (_feedHoldDecelerating && nextFrame >= _feedHoldStopFrame)
         {
-            var activeSource = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == activeLine);
-            if (activeSource is not null)
+            _feedHoldDecelerating = false;
+            var completedMove = _programExecution.Advance();
+            var held = completedMove.State == ProgramExecutionState.Running
+                ? ApplyEngineFeedHold() : completedMove;
+            _simulationTimer.Stop();
+            SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
+            SetStatus(_arabic
+                ? "اكتمل التباطؤ المخطط وتوقفت المحاكاة مؤقتاً."
+                : "Planned deceleration completed; simulation is held.");
+            UpdateExternalLineVisuals(held.ActiveSourceLine ?? frame.SegmentIndex);
+            return;
+        }
+
+        if (_externalMoveEndFrames.Contains(nextFrame))
+        {
+            var snapshot = _programExecution.Advance();
+            if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
+                ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
             {
-                _syncingExternalLine = true;
-                ExternalGCodeLines.SelectedItem = activeSource;
-                ExternalGCodeLines.ScrollIntoView(activeSource);
-                _syncingExternalLine = false;
+                _simulationTimer.Stop();
+                SimPlayButton.Content = snapshot.State == ProgramExecutionState.Held
+                    ? (_arabic ? "استئناف" : "RESUME")
+                    : (_arabic ? "بدء الدورة" : "CYCLE START");
+                var statusMessage = snapshot.State switch
+                {
+                    ProgramExecutionState.Held when _arabic => "تم الإيقاف عند حد سطر أو توقف M0/M1.",
+                    ProgramExecutionState.Completed when _arabic => "اكتمل تنفيذ البرنامج في المحاكاة.",
+                    ProgramExecutionState.Stopped when _arabic => "تم إيقاف البرنامج في المحاكاة.",
+                    ProgramExecutionState.Held => "Execution held at a source-block or M0/M1 boundary.",
+                    ProgramExecutionState.Completed => "Simulation program completed.",
+                    ProgramExecutionState.Stopped => "Simulation program stopped.",
+                    _ => snapshot.Message ?? "Simulation execution paused."
+                };
+                SetStatus(statusMessage);
             }
         }
-        UpdateExternalLineVisuals(snapshot.ActiveSourceLine);
-        if (snapshot.State is ProgramExecutionState.Held or ProgramExecutionState.Completed or
-            ProgramExecutionState.Stopped or ProgramExecutionState.Faulted)
-        {
-            _simulationTimer.Stop();
-            SimPlayButton.Content = snapshot.State == ProgramExecutionState.Held
-                ? (_arabic ? "استئناف" : "RESUME")
-                : (_arabic ? "بدء الدورة" : "CYCLE START");
-            var statusMessage = snapshot.State switch
-            {
-                ProgramExecutionState.Held when _arabic => "تم إيقاف التنفيذ مؤقتاً عند حد السطر أو التوقف البرمجي.",
-                ProgramExecutionState.Completed when _arabic => "اكتمل تنفيذ البرنامج في المحاكاة.",
-                ProgramExecutionState.Stopped when _arabic => "تم إيقاف البرنامج في المحاكاة.",
-                _ => snapshot.Message ?? (_arabic ? "توقفت المحاكاة مؤقتاً." : "Simulation execution paused.")
-            };
-            SetStatus(statusMessage);
-        }
+    }
+
+    private ProgramExecutionSnapshot ApplyEngineFeedHold()
+    {
+        var request = _programExecution.FeedHold();
+        return request == ProgramExecutionCommandResult.Accepted
+            ? _programExecution.Advance()
+            : _programExecution.Snapshot;
     }
 
     private void UpdateExternalLineVisuals(int? activeSourceLine)
@@ -1300,14 +1373,122 @@ public partial class MainWindow : Window
 
     private void SimPause_Click(object sender, RoutedEventArgs e)
     {
-        if (_externalProgram is not null && _programExecution.Snapshot.State == ProgramExecutionState.Running)
+        if (_externalProgram is not null && _externalMotionPlan is not null &&
+            _activeSimulation is not null && _programExecution.Snapshot.State == ProgramExecutionState.Running)
         {
-            _programExecution.FeedHold();
-            _programExecution.Advance();
+            if (_simulationFrameIndex < 0 || _simulationFrameIndex >= _externalFrameSamples.Count)
+            {
+                SetStatus(_arabic ? "تعذر تحديد عينة الحركة الحالية." : "Could not identify the current planned motion sample.");
+                return;
+            }
+            var moveIndex = _externalFrameMoveIndexes[_simulationFrameIndex];
+            var block = _externalMotionPlan.Blocks[moveIndex];
+            var current = _externalFrameSamples[_simulationFrameIndex];
+            var deceleration = MotionPlanner.CreateFeedHoldDeceleration(current.Position, block.End,
+                block.SourceLine, current.VelocityMmPerSecond, CreateMotionPlannerOptions());
+            if (!deceleration.IsValid)
+            {
+                SetStatus(_arabic
+                    ? "تعذر إنشاء تباطؤ آمن داخل المقطع الحالي. لم يتم تنفيذ إيقاف مفاجئ؛ استخدم STOP إذا أردت إنهاء المحاكاة فوراً."
+                    : "A controlled stop cannot fit inside the current canonical segment. No abrupt feed-hold was applied; use STOP to terminate the simulation immediately.");
+                return;
+            }
+            if (deceleration.Blocks.Count == 0 || deceleration.Blocks[0].Samples.Count <= 1)
+            {
+                var atSegmentStart = current.PathDistanceMm <= 1e-8;
+                if (atSegmentStart) ApplyEngineFeedHold();
+                else
+                {
+                    var completed = _programExecution.Advance();
+                    if (completed.State == ProgramExecutionState.Running) ApplyEngineFeedHold();
+                }
+                _simulationTimer.Stop();
+                SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
+                SetStatus(_arabic ? "تم تطبيق Feed Hold عند سرعة صفر." : "Feed Hold applied at zero velocity.");
+                return;
+            }
+
+            var tailStartIndex = moveIndex + 1;
+            var tailDuration = deceleration.TotalDurationSeconds;
+            MotionPlan? tailPlan = null;
+            if (tailStartIndex < _externalProgram.Moves.Count)
+            {
+                var tailProgram = new ExternalGCodeProgram(_externalProgram.SourceName, _externalProgram.Lines,
+                    _externalProgram.Moves.Skip(tailStartIndex).ToArray(), _externalProgram.Errors,
+                    _externalProgram.Warnings, _externalProgram.UsesInches);
+                tailPlan = MotionPlanner.Plan(tailProgram, CreateMotionPlannerOptions());
+                if (!tailPlan.IsValid)
+                {
+                    SetStatus(_arabic
+                        ? "تم إلغاء Feed Hold لأن إعادة تخطيط المسار المتبقي فشلت. لم يتم تغيير حالة التنفيذ."
+                        : "Feed Hold was cancelled because replanning the remaining path failed. Execution state was not changed.");
+                    return;
+                }
+            }
+
+            var existing = _activeSimulation;
+            var frames = existing.Frames.Take(_simulationFrameIndex + 1).ToList();
+            while (_externalFrameMoveIndexes.Count > frames.Count) _externalFrameMoveIndexes.RemoveAt(_externalFrameMoveIndexes.Count - 1);
+            while (_externalFrameSamples.Count > frames.Count) _externalFrameSamples.RemoveAt(_externalFrameSamples.Count - 1);
+            _externalMoveEndFrames.RemoveWhere(index => index > _simulationFrameIndex);
+            var feedDistance = frames[^1].FeedDistance;
+            var rapidDistance = frames[^1].RapidDistance;
+            var previousDistance = 0d;
+            foreach (var sample in deceleration.Blocks[0].Samples.Skip(1))
+            {
+                var delta = Math.Max(0, sample.PathDistanceMm - previousDistance);
+                if (_externalProgram.Moves[moveIndex].Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
+                else feedDistance += delta;
+                previousDistance = sample.PathDistanceMm;
+                var globalSample = sample with { TimeSeconds = current.TimeSeconds + sample.TimeSeconds };
+                frames.Add(new SimulationFrame(block.SourceLine, block.SourceLine, _externalProgram.Moves.Count,
+                    globalSample.Position, globalSample.TimeSeconds, feedDistance, rapidDistance));
+                _externalFrameMoveIndexes.Add(moveIndex);
+                _externalFrameSamples.Add(globalSample);
+            }
+            _feedHoldStopFrame = frames.Count - 1;
+            _feedHoldDecelerating = true;
+
+            if (tailPlan is not null)
+            {
+                foreach (var tailBlock in tailPlan.Blocks)
+                {
+                    var tailMove = _externalProgram.Moves[tailStartIndex + tailBlock.CanonicalMoveIndex];
+                    var previousTailDistance = 0d;
+                    for (var sampleIndex = 0; sampleIndex < tailBlock.Samples.Count; sampleIndex++)
+                    {
+                        if (sampleIndex == 0) continue;
+                        var sample = tailBlock.Samples[sampleIndex];
+                        var delta = Math.Max(0, sample.PathDistanceMm - previousTailDistance);
+                        if (tailMove.Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
+                        else feedDistance += delta;
+                        previousTailDistance = sample.PathDistanceMm;
+                        var globalSample = sample with
+                        {
+                            TimeSeconds = current.TimeSeconds + tailDuration + sample.TimeSeconds
+                        };
+                        frames.Add(new SimulationFrame(tailBlock.SourceLine, tailBlock.SourceLine,
+                            _externalProgram.Moves.Count, globalSample.Position,
+                            globalSample.TimeSeconds, feedDistance, rapidDistance));
+                        _externalFrameMoveIndexes.Add(tailStartIndex + tailBlock.CanonicalMoveIndex);
+                        _externalFrameSamples.Add(globalSample);
+                    }
+                    _externalMoveEndFrames.Add(frames.Count - 1);
+                }
+            }
+            _activeSimulation = new ToolpathSimulationResult(frames, existing.Verification,
+                feedDistance, rapidDistance, existing.FeedTimeSeconds, existing.RapidTimeSeconds,
+                frames[^1].ElapsedSeconds, existing.RotaryTravelDegrees,
+                existing.VerifiedToolpathFingerprint, existing.VerifiedProjectFingerprint);
+            SimProgressSlider.Maximum = frames.Count - 1;
+            SetStatus(_arabic ? "Feed Hold: يجري تنفيذ تباطؤ مخطط حتى سرعة صفر." :
+                "Feed Hold: executing a planned deceleration to zero velocity.");
+            return;
         }
+
         _simulationTimer.Stop();
         SimPlayButton.Content = _arabic ? "استئناف" : "RESUME";
-        SetStatus(_arabic ? "تم تطبيق Feed Hold في حد تحديث المحاكاة." : "Feed Hold applied at a simulation update boundary.");
+        SetStatus(_arabic ? "تم إيقاف المحاكاة مؤقتاً." : "Simulation playback paused.");
     }
 
     private void SimStop_Click(object sender, RoutedEventArgs e)
@@ -1326,6 +1507,19 @@ public partial class MainWindow : Window
             if (_programExecution.Snapshot.State is ProgramExecutionState.Running or ProgramExecutionState.HoldPending)
                 _programExecution.Stop();
             _programExecution.Reset();
+            if (_externalBaseSimulation is not null)
+            {
+                _activeSimulation = _externalBaseSimulation;
+                _externalFrameMoveIndexes.Clear();
+                _externalFrameMoveIndexes.AddRange(_externalBaseFrameMoveIndexes);
+                _externalFrameSamples.Clear();
+                _externalFrameSamples.AddRange(_externalBaseFrameSamples);
+                _externalMoveEndFrames.Clear();
+                foreach (var endFrame in _externalBaseMoveEndFrames) _externalMoveEndFrames.Add(endFrame);
+                _feedHoldDecelerating = false;
+                _feedHoldStopFrame = -1;
+                SimProgressSlider.Maximum = Math.Max(0, _activeSimulation.Frames.Count - 1);
+            }
         }
         SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
         SetSimulationFrame(0);
@@ -1371,7 +1565,11 @@ public partial class MainWindow : Window
             var marker = new Point3D((p.X - _externalPreviewCenterX) * _externalPreviewScale,
                 (p.Z - _externalPreviewCenterZ) * _externalPreviewScale,
                 (p.Y - _externalPreviewCenterY) * _externalPreviewScale);
-            _toolPositionVisual.Transform = new TranslateTransform3D(marker.X, marker.Y, marker.Z);
+            var markerTransform = new Transform3DGroup();
+            markerTransform.Children.Add(new RotateTransform3D(
+                new AxisAngleRotation3D(new Vector3D(1, 0, 0), p.A ?? 0)));
+            markerTransform.Children.Add(new TranslateTransform3D(marker.X, marker.Y, marker.Z));
+            _toolPositionVisual.Transform = markerTransform;
         }
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         if (_externalProgram is not null)
@@ -1389,8 +1587,8 @@ public partial class MainWindow : Window
             var spindleText = externalMove?.SpindleRpm is double rpm ? $"S {rpm * SpindleOverrideSlider.Value / 100:0} rpm" : "S —";
             if (externalMove is not null) { _simulatedSpindleOn = externalMove.SpindleOn; UpdateSpindleFeedUi(); }
             SimCoordinateText.Text = _arabic
-                ? $"سطر {frame.SegmentIndex} | X {p.X:0.###}  Y {p.Y:0.###}  Z {p.Z:0.###} | {feedText} | {spindleText} | {_simulationFrameIndex + 1}/{simulation.Frames.Count}"
-                : $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
+                ? $"سطر {frame.SegmentIndex} | X {p.X:0.###}  Y {p.Y:0.###}  Z {p.Z:0.###}  A {(p.A ?? 0):0.###}° | {feedText} | {spindleText} | {_simulationFrameIndex + 1}/{simulation.Frames.Count}"
+                : $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A ?? 0):0.###}°   |   {feedText}   |   {spindleText}   |   N{frame.SegmentIndex}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
         }
         else
             SimCoordinateText.Text = $"X {p.X:0.###}   Y {p.Y:0.###}   Z {p.Z:0.###}   A {(p.A.HasValue ? p.A.Value.ToString("0.###", CultureInfo.InvariantCulture) : "—")}   |   {_simulationFrameIndex + 1}/{simulation.Frames.Count}";
@@ -1576,6 +1774,47 @@ public partial class MainWindow : Window
         UpdateSimulationReadout();
     }
 
+    private void MotionPlannerSettings_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MotionPlanner ??= new MotionPlannerSettings();
+        var dialog = new global::JandaliCnc4Axis.Application.MotionPlannerSettingsWindow.MotionPlannerSettingsWindow(
+            _settings.MotionPlanner, _arabic) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.UpdatedSettings is null) return;
+        _settings.MotionPlanner = dialog.UpdatedSettings;
+        SaveSettingsButton_Click(this, new RoutedEventArgs());
+        SetStatus(_arabic
+            ? "تم تحديث إعدادات مخطط الحركة. لا تُستخدم إلا في المحاكاة."
+            : "Motion planner settings updated. They are used for simulation only.");
+    }
+
+    private MotionPlannerOptions CreateMotionPlannerOptions()
+    {
+        var settings = _settings.MotionPlanner ?? new MotionPlannerSettings();
+        static AxisKinematicLimits Convert(AxisMotionLimitSettings axis) =>
+            new(axis.MaximumVelocity, axis.MaximumAcceleration, axis.MaximumJerk, axis.Minimum, axis.Maximum);
+        return new MotionPlannerOptions
+        {
+            AxisLimits = new Dictionary<MotionAxis, AxisKinematicLimits>
+            {
+                [MotionAxis.X] = Convert(settings.X),
+                [MotionAxis.Y] = Convert(settings.Y),
+                [MotionAxis.Z] = Convert(settings.Z),
+                [MotionAxis.A] = Convert(settings.A)
+            },
+            FourAxisEnabled = settings.FourAxisEnabled &&
+                MachineAxisMode.IsFourAxis(_settings.MachineSetup.AxisMode),
+            AAxisEnabled = settings.AAxisEnabled,
+            RotaryRadiusMm = settings.RotaryRadiusMm,
+            CurveType = string.Equals(settings.CurveType, "SCurve", StringComparison.OrdinalIgnoreCase)
+                ? MotionCurveType.SCurve : MotionCurveType.Trapezoidal,
+            JunctionDeviationMm = settings.JunctionDeviationMm,
+            SamplePeriodSeconds = settings.SamplePeriodSeconds,
+            SingleBlock = SingleBlockCheckBox.IsChecked == true,
+            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true,
+            PathControlBySourceLine = _externalPathControlBySourceLine
+        };
+    }
+
     private void LanguageButton_Click(object sender, RoutedEventArgs e)
     {
         _arabic = !_arabic;
@@ -1685,6 +1924,7 @@ public partial class MainWindow : Window
         FlowDirection = _arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         LanguageButton.Content = _arabic ? "English" : "العربية";
         MachineSetupButton.Content = _arabic ? "إزاحات العمل / الأدوات" : "Work offsets / tools";
+        MotionPlannerSettingsButton.Content = _arabic ? "إعدادات مخطط الحركة" : "Motion planner";
         UpdateAxisModeButtonText();
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;

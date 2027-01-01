@@ -1,6 +1,6 @@
 # Phase 20 — Program Execution: Implementation Plan
 
-**Status:** Implementation and automated Windows CI checkpoint passed; manual desktop acceptance and user phase closure remain pending.
+**Status:** Merged into `docs/mach3-architecture-gap-review` by PR #27; automated Windows CI passed 277/277; manual desktop acceptance and formal user phase closure remain pending.
 **Branch:** `phase-20-program-execution`
 **Starting point:** Phase 19 branch head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`.
 **Execution boundary:** simulation-only. This phase must not introduce controller transport, serial/USB/LPT writes, step pulses, spindle/coolant outputs, or physical movement.
@@ -148,13 +148,13 @@ State transitions must be explicit and tested. Invalid transitions are rejected 
 
 ## Implementation checkpoint — 2026-12-31
 
-The first implementation slice is now present on \`phase-20-program-execution\`:
+The first implementation slice is now present on `phase-20-program-execution`:
 
-- Added \`Core/Cam/ProgramExecutionEngine.cs\`, a deterministic simulation-only state machine consuming canonical Phase 19 moves.
+- Added `Core/Cam/ProgramExecutionEngine.cs`, a deterministic simulation-only state machine consuming canonical Phase 19 moves.
 - Added explicit Idle, Running, HoldPending, Held, Stopping, Stopped, Completed and Faulted states.
 - Implemented Cycle Start, deterministic Feed Hold boundary, exact-cursor Resume, Stop and Reset.
 - Added source-line-aware segment progression and Single Block pausing after a complete source motion block, including multi-segment arcs.
-- Extended \`ExternalGCodeLine\` with interpreted M0/M1 semantic metadata. M0 always pauses; M1 pauses only when Optional Stop is enabled (default OFF).
+- Extended `ExternalGCodeLine` with interpreted M0/M1 semantic metadata. M0 always pauses; M1 pauses only when Optional Stop is enabled (default OFF).
 - Added initial Core tests and a dedicated Windows CI workflow.
 - Added UI controls and wired the external-program playback path to the execution engine.
 
@@ -164,7 +164,7 @@ The first implementation slice is now present on \`phase-20-program-execution\`:
 ## Final automated CI checkpoint — 2026-12-31
 
 - Windows CI Run #49: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036097281
-- Exact tested head: \`cf7368d8bf1ba4afccc706df1976d0cb5db4fab0\`
+- Exact tested head: `cf7368d8bf1ba4afccc706df1976d0cb5db4fab0`
 - 277 passed, 0 failed, 0 skipped; 0 warnings and 0 errors.
 - Self-contained Windows x64 publish, JSON validation and CI artifact upload passed.
 - Report: [PHASE-20-REPORT.md](PHASE-20-REPORT.md)

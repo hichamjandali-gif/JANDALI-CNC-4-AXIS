@@ -1,13 +1,13 @@
 # JANDALI CNC 4 AXIS — Complete Project Roadmap & Handover
 
-**Last updated:** 2026-12-31 (Phase 19 closed; Windows CI Run #68 passed 265/265 on source SHA af81bffb1d87a783e28996d7995b6a2afb7ed7ad)  
+**Last updated:** 2026-12-31 (Phase 20 integrated by PR #27; exact-head Windows CI passed 277/277; Phase 21 planning branch created)  
 **Repository:** https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS  
-**Current phase:** Phase 19 formally completed and approved; Phase 20 — Program Execution is the next planned phase.  
+**Current phase:** Phase 20 implementation integrated into the development base; manual desktop acceptance and formal closure remain pending. Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics is planned on `phase-21-motion-planner-4-axis`.  
 **Current preview release:** [v1.1.0-preview.1](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/releases/tag/v1.1.0-preview.1)  
 **Current preview branch:** `feature/v1.1-visual-board-selector` (PR #23 open/unmerged).  
 **Protected baseline:** `main` — do not modify or merge without explicit user approval.  
 **Gate 0 documentation branch:** `docs/mach3-architecture-gap-review`.  
-**Phase 19 branch:** `phase-19-unified-gcode-interpreter` (PR #24; merge integration pending conflict resolution).
+**Phase 19 integration:** PR #24 merged into `docs/mach3-architecture-gap-review`. **Phase 20 integration:** PR #27 merged into the same development base. `main` remains unchanged.
 
 > This is the durable project handover. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence. Update it after each meaningful implementation, test, or decision. Never mark a task complete without evidence.
 
@@ -395,7 +395,7 @@ Before merge/release:
 
 ## 6. Handover checkpoint
 
-**Current work:** Phase 19 is formally closed. Phase 20 (`phase-20-program-execution`) implementation and exact-head Windows CI are complete for the planned simulation execution scope: Run #49 passed 277/277 with 0 warnings/errors on `cf7368d8bf1ba4afccc706df1976d0cb5db4fab0`. Manual Windows desktop acceptance and user phase closure remain pending. See `Documentation/PHASE-20-REPORT.md`. PR #27 remains draft/unmerged; `main` remains unchanged.
+**Current work:** Phase 19 is formally closed and PR #24 is integrated into `docs/mach3-architecture-gap-review`. Phase 20 is integrated through PR #27 (merge `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b`); exact-head CI Run #55 and user-referenced Run #95 passed 277/277 with 0 warnings/errors on `16e302845848baf1f4ca8728c2ac51a6dc2bfc88`. Manual Windows desktop acceptance and formal Phase 20 closure remain pending. Phase 21 planning branch `phase-21-motion-planner-4-axis` is created; see `Documentation/PHASE-21-PLAN.md`. `main` remains unchanged.
 
 Latest public preview checkpoint:
 - Release: `v1.1.0-preview.1`
@@ -510,7 +510,7 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 
 ## Phase 19 — Unified G-code Interpreter and Coordinate Semantics
 
-**Status:** **COMPLETE — user approved 2026-12-31.** Windows CI Run #68 passed on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: 265 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed. [Run #68](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222). See [Phase 19 report](Documentation/PHASE-19-REPORT.md). PR #24 integration remains blocked by a branch divergence/conflict and is not yet merged.  
+**Status:** **COMPLETE — user approved 2026-12-31.** Windows CI Run #68 passed on exact head `af81bffb1d87a783e28996d7995b6a2afb7ed7ad`: 265 passed, 0 failed, 0 skipped; 0 warnings and 0 errors. Self-contained Windows x64 publish, JSON validation and artifact upload passed. [Run #68](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/52948963222). See [Phase 19 report](Documentation/PHASE-19-REPORT.md). PR #24 was merged into `docs/mach3-architecture-gap-review`.  
 **Planned architecture:** pure Core interpreter and immutable/explicit modal snapshots; parsed blocks produce canonical semantic blocks and transformed motion segments. WPF preview, DRO and simulation consume the same canonical output instead of independently reinterpreting source text.
 
 ### Phase 19.1 — Modal interpreter and plane geometry
@@ -547,14 +547,35 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 **Explicit exclusions:** macros/subprogram execution, probing cycles, machine-coordinate G53 execution, automatic tool changing, controller-specific I/O, continuous rotary kinematics and physical motion remain outside Phase 19 unless separately designed and approved.
 
 
-## Phase 20 implementation checkpoint — 2026-12-31
+## Phase 20 — Program Execution (integrated; desktop acceptance pending)
 
-- Branch: \`phase-20-program-execution\`
-- PR #27: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/27 (draft, open, unmerged).
-- Windows CI Run #49: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036097281
-- Exact source/test SHA: \`cf7368d8bf1ba4afccc706df1976d0cb5db4fab0\`
-- 277 passed, 0 failed, 0 skipped; 0 warnings, 0 errors.
-- Windows x64 self-contained publish, JSON validation and CI artifact upload passed.
-- Added deterministic simulation execution, Feed Hold/Resume, Stop/Reset, Single Block including modal-only blocks, M0/M1 behavior, and active/completed/upcoming source-line visual states.
-- No physical controller I/O, pulses, spindle/coolant outputs, physical movement or physical E-STOP was added.
-- Manual desktop acceptance remains outstanding; no public release or merge is claimed.
+- Branch: `phase-20-program-execution`
+- PR #27: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/27 — merged into `docs/mach3-architecture-gap-review`.
+- Merge commit: `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b`.
+- Exact tested head: `16e302845848baf1f4ca8728c2ac51a6dc2bfc88`.
+- Dedicated Phase 20 Windows CI Run #55: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036272285 — success.
+- User-referenced Run #95: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53036272235 — success on the same exact head SHA. Its workflow display name still says Phase 19; the dedicated Phase 20 Run #55 confirms the correct Phase 20 workflow.
+- **277 passed, 0 failed, 0 skipped; 0 warnings, 0 errors.**
+- Windows x64 self-contained publish, JSON configuration validation and CI artifact upload passed.
+- Implemented deterministic simulation execution, Cycle Start, Feed Hold/Resume, Stop/Reset, Single Block including modal-only blocks, M0/M1 behavior, and active/completed/upcoming source-line visual states.
+- Engine remains controller-neutral and has no physical controller I/O, USB/Serial/LPT writes, pulses, spindle/coolant outputs, physical motion or physical E-STOP.
+- **Manual Windows desktop acceptance and formal user closure remain pending.** This merge is development integration only, not a public release or hardware approval.
+
+## Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics (implementation in progress)
+
+- Branch: `phase-21-motion-planner-4-axis`; PR #28 remains draft/open/unmerged against `docs/mach3-architecture-gap-review`. Main remains untouched.
+- Verified exact-head source SHA: `1fb414a3a0255b7cd964512e4a60fc6cfe3a1f4a`.
+- Plan and engineering report: [PHASE-21-PLAN.md](Documentation/PHASE-21-PLAN.md) and [PHASE-21-REPORT.md](Documentation/PHASE-21-REPORT.md).
+- Implemented on the feature branch: independent A-only angular planning; explicit-radius simultaneous XYZ+A mapping; 3-axis/A-disabled rejection; G61/G64 modal capture and junction planning; mandatory M0/M1/Single Block zero-speed boundaries; trapezoidal and jerk-limited S-curve profiles; planner-sampled external G-code playback; planned simulation Feed Hold deceleration and tail replan; bilingual persisted X/Y/Z/A limit and curve settings.
+- Windows CI Run #106 passed on the exact branch head: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124448757 — 292 passed, 0 failed, 0 skipped, 0 warnings, 0 errors; self-contained win-x64 publish, JSON validation and artifact upload succeeded.
+- Safety: simulation only; no controller I/O, pulses, drive/spindle/coolant output, physical E-STOP or physical motion. Missing axis limits or required rotary radius fail closed.
+- Manual Windows desktop acceptance remains outstanding. Full rotary stock-surface kinematics and generated-CAM playback integration remain future work. Do not merge this PR or main until user acceptance and phase review are complete.
+
+## Phase 20 / Phase 21 management checkpoint — 2026-12-31
+
+- PR #27 merged into the approved development integration branch `docs/mach3-architecture-gap-review`; merge SHA `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b`.
+- Phase 20 exact-head source SHA `16e302845848baf1f4ca8728c2ac51a6dc2bfc88`; dedicated Phase 20 Run #55 and Run #95 both succeeded with 277/277 tests, 0 warnings and 0 errors. Run #95 retains a stale Phase 19 workflow display name; Run #55 is the dedicated Phase 20 workflow.
+- Phase 20 manual Windows desktop acceptance remains outstanding; integration does not mean formal phase closure or hardware acceptance.
+- New branch `phase-21-motion-planner-4-axis` created from the Phase 20 merge commit.
+- Phase 21 plan: `Documentation/PHASE-21-PLAN.md`. Planning only; no runtime code.
+- Main remains unchanged at `8ead156342a643c2c46b16ea6f7d390903a7b76b`.

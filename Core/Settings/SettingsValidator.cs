@@ -61,6 +61,31 @@ public static class SettingsValidator
             }
         }
 
+        if (settings.MotionPlanner is null)
+            errors.Add("Motion planner settings section is required.");
+        else
+        {
+            var planner = settings.MotionPlanner;
+            if (planner.CurveType is not ("Trapezoidal" or "SCurve"))
+                errors.Add("Motion planner curveType must be Trapezoidal or SCurve.");
+            if (!double.IsFinite(planner.SamplePeriodSeconds) || planner.SamplePeriodSeconds <= 0 ||
+                planner.SamplePeriodSeconds > 1)
+                errors.Add("Motion planner samplePeriodSeconds must be finite and in (0, 1].");
+            if (!double.IsFinite(planner.JunctionDeviationMm) || planner.JunctionDeviationMm <= 0)
+                errors.Add("Motion planner junctionDeviationMm must be finite and positive.");
+            if (planner.RotaryRadiusMm.HasValue &&
+                (!double.IsFinite(planner.RotaryRadiusMm.Value) || planner.RotaryRadiusMm.Value <= 0))
+                errors.Add("Motion planner rotaryRadiusMm must be finite and positive when configured.");
+            if (planner.AAxisEnabled && !planner.FourAxisEnabled)
+                errors.Add("Motion planner A axis cannot be enabled while four-axis planning is disabled.");
+            if (planner.AAxisEnabled && settings.MachineSetup?.AxisMode != "FourAxis")
+                errors.Add("Motion planner A axis requires machineSetup.axisMode FourAxis.");
+            ValidateMotionAxis(planner.X, "X", errors, false);
+            ValidateMotionAxis(planner.Y, "Y", errors, false);
+            ValidateMotionAxis(planner.Z, "Z", errors, false);
+            ValidateMotionAxis(planner.A, "A", errors, planner.AAxisEnabled);
+        }
+
         if (settings.Controller is null)
             errors.Add("Controller section is required.");
         else if (settings.Controller.HardwareMotionEnabled)
@@ -106,6 +131,27 @@ public static class SettingsValidator
         }
 
         return new SettingsValidationResult(errors);
+    }
+
+    private static void ValidateMotionAxis(AxisMotionLimitSettings? axis, string name,
+        ICollection<string> errors, bool required)
+    {
+        if (axis is null)
+        {
+            if (required) errors.Add($"Motion planner {name} axis limits are required.");
+            return;
+        }
+        var configured = axis.MaximumVelocity != 0 || axis.MaximumAcceleration != 0 ||
+            axis.MaximumJerk != 0 || axis.Minimum.HasValue || axis.Maximum.HasValue;
+        if (!required && !configured) return;
+        if (!double.IsFinite(axis.MaximumVelocity) || axis.MaximumVelocity <= 0 ||
+            !double.IsFinite(axis.MaximumAcceleration) || axis.MaximumAcceleration <= 0 ||
+            !double.IsFinite(axis.MaximumJerk) || axis.MaximumJerk <= 0)
+            errors.Add($"Motion planner {name} maximum velocity, acceleration and jerk must be finite and positive when configured.");
+        if ((axis.Minimum.HasValue && !double.IsFinite(axis.Minimum.Value)) ||
+            (axis.Maximum.HasValue && !double.IsFinite(axis.Maximum.Value)) ||
+            (axis.Minimum.HasValue && axis.Maximum.HasValue && axis.Minimum.Value >= axis.Maximum.Value))
+            errors.Add($"Motion planner {name} travel bounds must be finite and minimum must be lower than maximum.");
     }
 
     private static void ValidateAxes(IReadOnlyCollection<string>? axes, string property,
