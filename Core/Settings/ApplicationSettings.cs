@@ -57,6 +57,11 @@ public sealed class SimulationSettings
     public bool Enabled { get; set; } = true;
     public double JogStepMm { get; set; } = 1.0;
     public double JogStepDegrees { get; set; } = 1.0;
+    public string MpgAxis { get; set; } = "X";
+    public double MpgLinearIncrementMm { get; set; } = 0.1;
+    public double MpgRotaryIncrementDegrees { get; set; } = 0.1;
+    public int MpgDetents { get; set; } = 10;
+    public bool ContinuousJogEnabled { get; set; }
     public SoftLimitSettings SoftLimitsMm { get; set; } = new();
     public SoftLimitSettings SoftLimitsDegrees { get; set; } = new()
     {
