@@ -107,7 +107,7 @@ public sealed class ManualMotionEngineTests
         Assert.Equal(1, engine.Snapshot.Position.A ?? 0, 8);
 
         var threeAxis = Engine(Planner(fourAxis: false));
-        Assert.Equal(ManualMotionCommandResult.RejectedPlanner,
+        Assert.Equal(ManualMotionCommandResult.RejectedUnsafe,
             threeAxis.StartMpgDetents(MotionAxis.A, 1, 1, 300, true));
     }
 
