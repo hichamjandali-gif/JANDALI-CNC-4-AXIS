@@ -40,7 +40,7 @@ jobs:
         run: dotnet test JandaliCnc4Axis.sln --configuration Release --no-build --logger "trx;LogFileName=phase22-tests.trx"
 
       - name: Publish self-contained Windows x64
-        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=false -o artifacts/win-x64
+        run: dotnet publish JandaliCnc4Axis.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -o artifacts/win-x64
 
       - name: Validate bundled Settings.json safety schema
         shell: pwsh
