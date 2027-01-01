@@ -136,6 +136,20 @@ public sealed class ManualMotionEngine
         }
     }
 
+    /// <summary>Disabling the simulated MPG deadman immediately terminates its current discrete move.</summary>
+    public ManualMotionCommandResult DisableMpgDeadman()
+    {
+        lock (_sync)
+        {
+            if (!_active || _owner != SimulationMotionOwner.Mpg)
+                return ManualMotionCommandResult.Idle;
+        }
+        return Stop();
+    }
+
+    /// <summary>Window or control focus loss immediately terminates the current simulated manual request.</summary>
+    public ManualMotionCommandResult OnFocusLost() => Stop();
+
     /// <summary>Advance one planned sample. Ownership is released only after the endpoint is reached.</summary>
     public ManualMotionCommandResult Advance()
     {
