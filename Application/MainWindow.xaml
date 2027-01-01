@@ -197,7 +197,7 @@
            <ComboBox x:Name="MpgStepCombo" Width="80" SelectedIndex="1" Margin="4,0"><ComboBoxItem Content="0.01"/><ComboBoxItem Content="0.1"/><ComboBoxItem Content="1.0"/><ComboBoxItem Content="10.0"/></ComboBox>
            <TextBlock x:Name="MpgDetentsLabel" Text="Detents" Foreground="White" VerticalAlignment="Center"/>
            <TextBox x:Name="MpgDetentsBox" Width="60" Text="10" Margin="4,0"/>
-           <CheckBox x:Name="MpgDeadmanCheckBox" Content="Deadman enabled" Foreground="White" Margin="8,0" VerticalAlignment="Center"/>
+           <CheckBox x:Name="MpgDeadmanCheckBox" Content="Deadman enabled" Foreground="White" Margin="8,0" VerticalAlignment="Center" Unchecked="MpgDeadman_Unchecked"/>
            <Button x:Name="MpgApplyButton" Content="APPLY MPG" Click="MpgApply_Click" Style="{StaticResource PrimaryButton}"/>
           </WrapPanel>
           <TextBlock x:Name="MpgNoteText" Text="Virtual detents only — no encoder or hardware input is connected." Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" FontSize="10"/>
