@@ -396,9 +396,9 @@ public sealed class SimulatedSpindle
     public bool Command(SimulatedSpindleDirection direction, double rpm)
     {
         if (_io is null || !_configuration.Enabled || !double.IsFinite(rpm) ||
-            rpm < _configuration.MinimumRpm || rpm > _configuration.MaximumRpm ||
             (direction == SimulatedSpindleDirection.Off && rpm != 0) ||
-            (direction != SimulatedSpindleDirection.Off && rpm <= 0))
+            (direction != SimulatedSpindleDirection.Off &&
+                (rpm <= 0 || rpm < _configuration.MinimumRpm || rpm > _configuration.MaximumRpm)))
             return false;
 
         _direction = direction;
