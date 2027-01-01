@@ -272,7 +272,7 @@ public static class UnifiedGCodeInterpreter
         if(!ended) warnings.Add("No M2/M30 program-end code was found; end-of-file was used for offline preview.");
         var finalWork=new ToolpathPosition(machine.X-GetWork().X-local.X-g92.X,
             machine.Y-GetWork().Y-local.Y-g92.Y,
-            machine.Z-GetWork().Z-local.Z-g92.Z-(toolLengthEnabled?toolLength:0));
+            machine.Z-GetWork().Z-local.Z-g92.Z-(toolLengthEnabled?toolLength:0), machine.A);
         var program=new ExternalGCodeProgram(sourceName,lines,moves,errors,warnings.ToArray(),inches);
         return new(program,snapshots,machine,finalWork);
 
@@ -326,7 +326,9 @@ public static class UnifiedGCodeInterpreter
         for(var i=1;i<=count;i++)
         {
             var t=(double)i/count;var a=angle0+sweep*t;var pU=cu+r0*Math.Cos(a);var pV=cv+r0*Math.Sin(a);var other=otherStart+(otherEnd-otherStart)*t;
-            points.Add(plane switch{17=>new(pU,pV,other),18=>new(pU,other,pV),_=>new(other,pU,pV)});
+            var point=plane switch{17=>new ToolpathPosition(pU,pV,other),18=>new ToolpathPosition(pU,other,pV),_=>new ToolpathPosition(other,pU,pV)};
+            var startA=start.A??0;var endA=end.A??startA;
+            points.Add(new ToolpathPosition(point.X,point.Y,point.Z,startA+(endA-startA)*t));
         }
         points[^1]=end;return true;
     }
