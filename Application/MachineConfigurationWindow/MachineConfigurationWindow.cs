@@ -86,7 +86,7 @@ public sealed class MachineConfigurationWindow : Window
         var save = new Button { Content = T("Validate & Save", "تحقق واحفظ"), MinWidth = 130, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsEnabled = !_monitorOnly };
         save.Click += Save_Click;
         var cancel = new Button { Content = T("Cancel", "إلغاء"), MinWidth = 90, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsCancel = true };
-        cancel.Click += (_, _) => { if (!_usesSharedIo) { try { _monitor.Configure(_initial); } catch { } } };
+        cancel.Click += (_, _) => { if (!_monitorOnly) { try { _monitor.Configure(_initial); } catch { } } };
         footer.Children.Add(_status); footer.Children.Add(save); footer.Children.Add(cancel);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
 
@@ -135,15 +135,16 @@ public sealed class MachineConfigurationWindow : Window
         var panel = new DockPanel { Margin = new Thickness(8) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
         var add = new Button { Content = T("Add virtual pin", "إضافة رجل افتراضية"), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(3) };
-        add.Click += (_, _) => _pins.Add(new PinRow { PinNumber = _pins.Count, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.GenericInput });
+        add.Click += (_, _) => { _pins.Add(new PinRow { PinNumber = _pins.Count, Direction = VirtualPinDirection.Input, Role = VirtualSignalRole.GenericInput }); RefreshMonitor(); };
         var remove = new Button { Content = T("Remove selected", "حذف المحدد"), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(3) };
-        remove.Click += (_, _) => { if (_pinGrid.SelectedItem is PinRow row) _pins.Remove(row); };
+        remove.Click += (_, _) => { if (_pinGrid.SelectedItem is PinRow row) { _pins.Remove(row); RefreshMonitor(); } };
         var toggle = new Button { Content = T("Toggle selected input (SIM)", "تبديل المدخل المحدد (محاكاة)"), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(3) };
         toggle.Click += ToggleInput_Click;
         add.IsEnabled = !_monitorOnly; remove.IsEnabled = !_monitorOnly;
         actions.Children.Add(add); actions.Children.Add(remove); actions.Children.Add(toggle);
         DockPanel.SetDock(actions, Dock.Top); panel.Children.Add(actions);
         _pinGrid.AutoGenerateColumns = false; _pinGrid.ItemsSource = _pins; _pinGrid.CanUserAddRows = false; _pinGrid.IsReadOnly = _monitorOnly;
+        _pinGrid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(RefreshMonitor));
         _pinGrid.Columns.Add(TextColumn("Port ID", "PortId"));
         _pinGrid.Columns.Add(new DataGridTextColumn { Header = T("Pin #", "رقم الرجل"), Binding = new Binding(nameof(PinRow.PinNumber)), Width = 65 });
         _pinGrid.Columns.Add(EnumColumn(T("Direction", "الاتجاه"), nameof(PinRow.Direction), Enum.GetValues<VirtualPinDirection>()));
@@ -200,7 +201,7 @@ public sealed class MachineConfigurationWindow : Window
         { _status.Text = T("Select a virtual input row.", "اختر صف مدخل افتراضي أولاً."); return; }
         try
         {
-            var active = row.State.EndsWith("ACTIVE", StringComparison.OrdinalIgnoreCase);
+            var active = string.Equals(row.State, "SIMULATION: ACTIVE", StringComparison.Ordinal);
             _monitor.SetSimulatedInput(row.PortId, row.PinNumber, !active);
             row.State = !active ? "SIMULATION: ACTIVE" : "SIMULATION: INACTIVE";
             _pinGrid.Items.Refresh();
@@ -214,7 +215,7 @@ public sealed class MachineConfigurationWindow : Window
         try
         {
             var config = BuildConfiguration();
-            if (!_usesSharedIo) _monitor.Configure(config);
+            if (!_monitorOnly) _monitor.Configure(config);
             RefreshMonitorStates();
         }
         catch { }
