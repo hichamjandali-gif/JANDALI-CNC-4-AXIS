@@ -282,6 +282,7 @@ public partial class MainWindow : Window
             direction is not (-1 or 1))
             return;
 
+        _machineSimulation?.RefreshSafety();
         if (_machineSimulation?.Snapshot.MotionInhibited == true)
         {
             SetStatus(_arabic ? "الحركة محظورة حتى إزالة العطل وتنفيذ RESET صريح." :
@@ -1329,6 +1330,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _machineSimulation?.RefreshSafety();
         if (_machineSimulation?.Snapshot.MotionInhibited == true)
         {
             _simulationTimer.Stop();
