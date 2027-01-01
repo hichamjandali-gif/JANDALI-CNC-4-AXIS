@@ -1,6 +1,6 @@
 # JANDALI CNC Phase 21 — Motion Planner & Coordinated 4-Axis Kinematics
 
-**Status:** Implementation in progress — rotary-aware planner, G61/G64 look-ahead, trapezoidal and jerk-limited profiles, settings UI and planned simulation playback have been implemented on the feature branch; exact-head Windows CI and runtime verification are pending.  
+**Status:** Implementation and automated Windows CI completed on the feature branch; manual Windows acceptance and user phase closure remain pending. Run #101 passed 292/292 tests on source SHA `dad065a3a0335e1a7672d5cb8a1fb4fccf3b2630` with 0 warnings and 0 errors.  
 **Branch:** `phase-21-motion-planner-4-axis`  
 **Development base:** `docs/mach3-architecture-gap-review` via Phase 20 merge commit `151e8ea72b0689f539ab2fda2e2f0597fef2dc6b`.  
 **Safety boundary:** offline and simulation-only. No controller I/O, motor pulses, spindle/coolant outputs or physical motion.
