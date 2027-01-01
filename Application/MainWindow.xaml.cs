@@ -846,6 +846,23 @@ public partial class MainWindow : Window
     private UnifiedGCodeOptions CreateInterpreterOptions() =>
         MachineSetupInterpreterOptionsFactory.Create(_settings.MachineSetup);
 
+    private void MachineConfiguration_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
+        var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
+            _settings.MachineConfiguration, _arabic) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
+        _settings.MachineConfiguration = dialog.UpdatedConfiguration;
+        _settings.MachineSetup.AxisMode = _settings.MachineConfiguration.AxisMode == global::JandaliCnc4Axis.Core.Machine.MachineAxisMode.FourAxis
+            ? "FourAxis" : "ThreeAxis";
+        _settings.Machine.ActiveAxes = _settings.MachineConfiguration.Axes
+            .Where(axis => axis.Enabled).Select(axis => axis.Axis.ToString()).ToList();
+        SaveSettingsButton_Click(this, new RoutedEventArgs());
+        SetStatus(_arabic
+            ? "تم تحديث إعداد الماكينة والمداخل والمخارج الافتراضية وحفظها. محاكاة فقط."
+            : "Machine configuration and virtual I/O settings saved. Simulation only.");
+    }
+
     private void MachineSetup_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new MachineSetupDialog(_settings, _arabic) { Owner = this };
@@ -1925,6 +1942,7 @@ public partial class MainWindow : Window
         LanguageButton.Content = _arabic ? "English" : "العربية";
         MachineSetupButton.Content = _arabic ? "إزاحات العمل / الأدوات" : "Work offsets / tools";
         MotionPlannerSettingsButton.Content = _arabic ? "إعدادات مخطط الحركة" : "Motion planner";
+        MachineConfigurationButton.Content = _arabic ? "إعداد الماكينة و I/O" : "Machine I/O";
         UpdateAxisModeButtonText();
         Title = _arabic ? "جندالي CNC أربعة محاور" : "JANDALI CNC 4 AXIS";
         AppTitle.Text = Title;
