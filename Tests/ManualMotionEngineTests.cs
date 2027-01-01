@@ -161,6 +161,23 @@ public sealed class ManualMotionEngineTests
     }
 
     [Fact]
+    public void DisablingMpgDeadmanOrLosingFocusStopsTheActiveSimulation()
+    {
+        var mpg = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            mpg.StartMpgDetents(MotionAxis.X, 10, 0.1, 300, true));
+        Assert.Equal(ManualMotionCommandResult.Stopped, mpg.DisableMpgDeadman());
+        Assert.False(mpg.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.None, mpg.Snapshot.Owner);
+
+        var jog = Engine();
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            jog.StartJogIncrement(MotionAxis.Y, 2, 200));
+        Assert.Equal(ManualMotionCommandResult.Stopped, jog.OnFocusLost());
+        Assert.False(jog.Snapshot.Active);
+    }
+
+    [Fact]
     public void ProgramOwnershipPreventsManualJogFromStarting()
     {
         var coordinator = new MachineSimulationCoordinator(new MachineConfiguration(),
