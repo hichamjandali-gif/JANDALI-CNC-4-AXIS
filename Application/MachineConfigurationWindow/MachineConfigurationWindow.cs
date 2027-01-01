@@ -27,6 +27,7 @@ public sealed class MachineConfigurationWindow : Window
 
     private readonly bool _arabic;
     private readonly bool _monitorOnly;
+    private readonly MachineSimulationCoordinator? _coordinator;
     private readonly ObservableCollection<PinRow> _pins = new();
     private readonly Dictionary<MachineAxis, CheckBox> _axisEnabled = new();
     private readonly Dictionary<MachineAxis, TextBox> _travelMin = new();
@@ -43,17 +44,20 @@ public sealed class MachineConfigurationWindow : Window
     private readonly CheckBox _floodEnabled = new();
     private readonly CheckBox _mistEnabled = new();
     private readonly TextBlock _status = new();
+    private readonly ComboBox _homingAxis = new();
+    private readonly TextBlock _homingStatus = new();
     private VirtualIoRegistry _monitor = new();
     private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private MachineConfiguration _initial;
 
     public MachineConfiguration? UpdatedConfiguration { get; private set; }
 
-    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic, VirtualIoRegistry? sharedIo = null, bool monitorOnly = false)
+    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic, VirtualIoRegistry? sharedIo = null, bool monitorOnly = false, MachineSimulationCoordinator? coordinator = null)
     {
         _initial = configuration ?? new MachineConfiguration();
         _arabic = arabic;
         _monitorOnly = monitorOnly;
+        _coordinator = coordinator;
         if (sharedIo is not null) _monitor = sharedIo;
         Title = T("Machine Configuration & Virtual I/O Monitor", "إعداد الماكينة ومراقبة المداخل والمخارج الافتراضية");
         Width = 1040; Height = 760; MinWidth = 760; MinHeight = 560;
@@ -125,6 +129,19 @@ public sealed class MachineConfigurationWindow : Window
         panel.Children.Add(grid);
         panel.Children.Add(new TextBlock { Text = T("Travel min/max are optional; leave both blank for no configured machine travel bound. A-axis values are degrees.", "حدود الحركة اختيارية؛ اترك الحدين فارغين إذا لم تحدد مدى. قيم المحور A بالدرجات."), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gold, Margin = new Thickness(3, 12, 3, 3) });
         panel.Children.Add(new TextBlock { Text = T("SIMULATED HOMING: Fast seek → switch detect → back-off → slow latch → pull-off → simulated zero. Configure Home and Limit inputs in the Virtual Pins tab.", "العودة للصفر الافتراضية: بحث سريع ← اكتشاف المفتاح ← ابتعاد ← التقاط بطيء ← ابتعاد نهائي ← صفر افتراضي. اضبط مداخل Home وLimit في تبويب الأرجل الافتراضية."), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightSkyBlue, Margin = new Thickness(3, 10, 3, 3) });
+        var homingControls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(3, 10, 3, 3) };
+        _homingAxis.ItemsSource = Enum.GetValues<MachineAxis>();
+        _homingAxis.SelectedItem = MachineAxis.X;
+        _homingAxis.Width = 80; _homingAxis.Margin = new Thickness(3);
+        var start = new Button { Content = T("Start homing", "بدء العودة للصفر"), Margin = new Thickness(3), Padding = new Thickness(7, 4, 7, 4), IsEnabled = !_monitorOnly && _coordinator is not null };
+        var advance = new Button { Content = T("Advance step", "الخطوة التالية"), Margin = new Thickness(3), Padding = new Thickness(7, 4, 7, 4), IsEnabled = !_monitorOnly && _coordinator is not null };
+        var abort = new Button { Content = T("Abort", "إلغاء"), Margin = new Thickness(3), Padding = new Thickness(7, 4, 7, 4), IsEnabled = !_monitorOnly && _coordinator is not null };
+        start.Click += StartHoming_Click; advance.Click += AdvanceHoming_Click; abort.Click += AbortHoming_Click;
+        homingControls.Children.Add(_homingAxis); homingControls.Children.Add(start); homingControls.Children.Add(advance); homingControls.Children.Add(abort);
+        panel.Children.Add(homingControls);
+        _homingStatus.Text = T("Homing state: Idle — SIMULATION", "حالة العودة للصفر: انتظار — محاكاة");
+        _homingStatus.Foreground = Brushes.Gold; _homingStatus.Margin = new Thickness(4);
+        panel.Children.Add(_homingStatus);
         return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
@@ -191,6 +208,35 @@ public sealed class MachineConfigurationWindow : Window
         _atSpeedDelay.Text = config.Spindle.AtSpeedDelayMilliseconds.ToString(CultureInfo.InvariantCulture);
         _floodEnabled.IsChecked = config.Coolant.FloodEnabled; _mistEnabled.IsChecked = config.Coolant.MistEnabled;
         RefreshMonitor();
+    }
+
+    private void StartHoming_Click(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator is null || _homingAxis.SelectedItem is not MachineAxis axis) return;
+        var started = _coordinator.StartHoming(axis);
+        UpdateHomingStatus(started ? _coordinator.Snapshot.Homing :
+            _coordinator.Snapshot.Homing);
+    }
+
+    private void AdvanceHoming_Click(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator is null) return;
+        UpdateHomingStatus(_coordinator.AdvanceHoming());
+    }
+
+    private void AbortHoming_Click(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator is null) return;
+        UpdateHomingStatus(_coordinator.AbortHoming());
+    }
+
+    private void UpdateHomingStatus(SimulatedHomingSnapshot snapshot)
+    {
+        _homingStatus.Text = T("Homing state: ", "حالة العودة للصفر: ") +
+            snapshot.State + " — SIMULATION" +
+            (string.IsNullOrWhiteSpace(snapshot.Message) ? "" : " | " + snapshot.Message);
+        if (_coordinator?.Snapshot.MotionInhibited == true)
+            _status.Text = T("Homing fault latched — release inputs and press RESET.", "عطل العودة للصفر مثبت — حرر المدخلات واضغط RESET.");
     }
 
     private void ToggleInput_Click(object sender, RoutedEventArgs e)
