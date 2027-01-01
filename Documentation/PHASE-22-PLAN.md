@@ -1,6 +1,6 @@
 # Phase 22 — Machine Configuration & Simulation I/O Plan
 
-Status: IMPLEMENTED — 22.0–22.8 source, UI, persistence and integration work recorded. Exact-head Windows CI verification and manual Windows acceptance remain outstanding.
+Status: IMPLEMENTED — 22.0–22.8 source, UI, persistence and integration work recorded. Windows CI Run #39 passed on branch head `1da86a6ab61322a18e91dd70bf657bc875963e72` (316/316 tests, 0 warnings, 0 errors). Manual Windows acceptance remains outstanding.
 Branch: `phase-22-machine-config-io`
 Base: `docs/mach3-architecture-gap-review`
 Parent integration commit: `0d934b54a81564136b8b2bcb4d60bb6050bfff44`
@@ -82,7 +82,7 @@ Create a machine-configuration model and a deterministic, fully simulated Pins/P
 ## Exit criteria
 
 - All 22.0–22.8 deliverables implemented and documented.
-- Complete Windows CI succeeds on the exact branch head with zero failed tests, zero build warnings and zero build errors.
+- Windows CI Run #39 succeeded on the exact branch head `1da86a6ab61322a18e91dd70bf657bc875963e72` with 316 passed, 0 failed/skipped, 0 build warnings and 0 build errors; publish, JSON validation and artifact upload passed.
 - Negative safety-boundary tests pass.
 - Manual Windows UI acceptance is recorded.
 - Phase 22 is not merged into the development base or main until the user explicitly approves the completed phase.
