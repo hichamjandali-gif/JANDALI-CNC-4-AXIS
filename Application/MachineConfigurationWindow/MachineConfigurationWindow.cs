@@ -27,7 +27,6 @@ public sealed class MachineConfigurationWindow : Window
 
     private readonly bool _arabic;
     private readonly bool _monitorOnly;
-    private readonly bool _usesSharedIo;
     private readonly ObservableCollection<PinRow> _pins = new();
     private readonly Dictionary<MachineAxis, CheckBox> _axisEnabled = new();
     private readonly Dictionary<MachineAxis, TextBox> _travelMin = new();
@@ -55,7 +54,6 @@ public sealed class MachineConfigurationWindow : Window
         _initial = configuration ?? new MachineConfiguration();
         _arabic = arabic;
         _monitorOnly = monitorOnly;
-        _usesSharedIo = sharedIo is not null;
         if (sharedIo is not null) _monitor = sharedIo;
         Title = T("Machine Configuration & Virtual I/O Monitor", "إعداد الماكينة ومراقبة المداخل والمخارج الافتراضية");
         Width = 1040; Height = 760; MinWidth = 760; MinHeight = 560;
