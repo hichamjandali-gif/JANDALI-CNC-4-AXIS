@@ -282,7 +282,7 @@ public partial class MainWindow : Window
             return;
 
         _machineSimulation?.RefreshSafety();
-        if (_machineSimulation?.Snapshot.MotionInhibited == true)
+        if (_machineSimulation?.MotionPermitted == false)
         {
             SetStatus(_arabic ? "الحركة محظورة حتى إزالة العطل وتنفيذ RESET صريح." :
                 "Motion is inhibited until the fault is released and an explicit RESET is performed.");
@@ -883,7 +883,7 @@ public partial class MainWindow : Window
     {
         _settings.MachineConfiguration ??= new global::JandaliCnc4Axis.Core.Machine.MachineConfiguration();
         _machineSimulation?.RefreshSafety();
-        var monitorOnly = _simulationTimer.IsEnabled || _machineSimulation?.Snapshot.MotionInhibited == true;
+        var monitorOnly = _simulationTimer.IsEnabled || _machineSimulation?.MotionPermitted == false;
         var dialog = new global::JandaliCnc4Axis.Application.MachineConfigurationWindow.MachineConfigurationWindow(
             _settings.MachineConfiguration, _arabic, _machineSimulation?.Io, monitorOnly, _machineSimulation) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedConfiguration is null) return;
