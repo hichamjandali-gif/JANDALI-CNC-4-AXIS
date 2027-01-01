@@ -18,6 +18,7 @@ public sealed record MotionPlannerOptions
     public double JunctionDeviationMm { get; init; } = 0.02;
     public double SamplePeriodSeconds { get; init; } = 0.01;
     public bool SingleBlock { get; init; }
+    public bool OptionalStopEnabled { get; init; }
     public IReadOnlySet<int> MandatoryStopSourceLines { get; init; } = new HashSet<int>();
     public IReadOnlyDictionary<int, MotionPathControlMode> PathControlBySourceLine { get; init; } =
         new Dictionary<int, MotionPathControlMode>();
@@ -45,8 +46,14 @@ public static class MotionPlanner
     private sealed record Phase(double Duration, double Jerk);
     private sealed record Profile(double Duration, IReadOnlyList<(double T, double S, double V, double A)> Samples);
 
-    public static MotionPlan Plan(UnifiedGCodeResult result, MotionPlannerOptions? options) =>
-        Plan(result?.Program, options, result?.ModalStates);
+    public static MotionPlan Plan(UnifiedGCodeResult result, MotionPlannerOptions? options)
+    {
+        if (result is null || options is null) return Plan(result?.Program, options, result?.ModalStates);
+        var modal = result.ModalStates.Where(x => x.SourceLine > 0)
+            .GroupBy(x => x.SourceLine).ToDictionary(x => x.Key, x => x.Last().PathControlMode == 61
+                ? MotionPathControlMode.ExactStop : MotionPathControlMode.Continuous);
+        return Plan(result.Program, options with { PathControlBySourceLine = modal }, result.ModalStates);
+    }
 
     public static MotionPlan Plan(ExternalGCodeProgram? program, MotionPlannerOptions? options) =>
         Plan(program, options, null);
@@ -81,7 +88,7 @@ public static class MotionPlanner
             var exactStop = options.SingleBlock ||
                 options.PathControlBySourceLine.GetValueOrDefault(current.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
                 options.PathControlBySourceLine.GetValueOrDefault(next.SourceLine, MotionPathControlMode.Continuous) == MotionPathControlMode.ExactStop ||
-                HasMandatoryStopBetween(program, current.SourceLine, next.SourceLine, options.MandatoryStopSourceLines);
+                HasMandatoryStopBetween(program, current.SourceLine, next.SourceLine, options);
             junction[i] = exactStop ? 0 : JunctionSpeed(geometries[i], geometries[i + 1], options.JunctionDeviationMm);
         }
 
@@ -201,9 +208,10 @@ public static class MotionPlanner
     }
 
     private static bool HasMandatoryStopBetween(ExternalGCodeProgram program, int current, int next,
-        IReadOnlySet<int> explicitStops) =>
+        MotionPlannerOptions options) =>
         program.Lines.Any(line => line.LineNumber > current && line.LineNumber <= next &&
-            (line.ProgramStopCode == 0 || line.ProgramStopCode == 1 || explicitStops.Contains(line.LineNumber)));
+            (line.ProgramStopCode == 0 || (line.ProgramStopCode == 1 && options.OptionalStopEnabled) ||
+             options.MandatoryStopSourceLines.Contains(line.LineNumber)));
 
     private static double JunctionSpeed(Geometry left, Geometry right, double deviation)
     {
@@ -243,12 +251,33 @@ public static class MotionPlanner
         var decelDistance = (peakVelocity * peakVelocity - exit * exit) / (2 * acceleration);
         var cruiseDistance = Math.Max(0, length - accelDistance - decelDistance);
         var cruiseTime = peakVelocity > Epsilon ? cruiseDistance / peakVelocity : 0;
-        var phases = new List<Phase>();
-        if (accelTime > Epsilon) phases.Add(new(accelTime, 0));
-        if (cruiseTime > Epsilon) phases.Add(new(cruiseTime, 0));
-        if (decelTime > Epsilon) phases.Add(new(decelTime, 0));
-        return SamplePhases(length, entry, phases, acceleration, peakVelocity, samplePeriod,
-            trapezoid: true);
+        var duration = accelTime + cruiseTime + decelTime;
+        var count = Math.Max(1, (int)Math.Ceiling(duration / samplePeriod));
+        var samples = new List<(double T, double S, double V, double A)>(count + 1);
+        for (var i = 0; i <= count; i++)
+        {
+            var t = i == count ? duration : Math.Min(duration, i * samplePeriod);
+            double distance, velocity, accel;
+            if (t <= accelTime)
+            {
+                accel = acceleration; velocity = entry + acceleration * t;
+                distance = entry * t + 0.5 * acceleration * t * t;
+            }
+            else if (t <= accelTime + cruiseTime)
+            {
+                var tc = t - accelTime; accel = 0; velocity = peakVelocity;
+                distance = accelDistance + peakVelocity * tc;
+            }
+            else
+            {
+                var td = t - accelTime - cruiseTime; accel = -acceleration;
+                velocity = Math.Max(exit, peakVelocity - acceleration * td);
+                distance = accelDistance + cruiseDistance + peakVelocity * td - 0.5 * acceleration * td * td;
+            }
+            if (i == count) { distance = length; velocity = exit; accel = 0; }
+            samples.Add((t, distance, velocity, accel));
+        }
+        return new(duration, samples);
     }
 
     private static Profile? BuildSCurve(double length, double entry, double exit, double vmax,
@@ -324,7 +353,6 @@ public static class MotionPlanner
         double accelerationLimit, double peak, double samplePeriod, bool trapezoid)
     {
         var duration = phases.Sum(x => x.Duration);
-        var count = Math.Max(1, (int)Math.Ceiling(duration / samplePeriod));
         var samples = new List<(double T, double S, double V, double A)> { (0, 0, entry, 0) };
         var state = (T: 0d, S: 0d, V: entry, A: 0d);
         var nextSample = samplePeriod;
@@ -333,10 +361,11 @@ public static class MotionPlanner
             var elapsed = 0d;
             while (elapsed < phase.Duration - Epsilon)
             {
-                var dt = Math.Min(phase.Duration - elapsed, nextSample - state.T);
-                if (dt <= Epsilon) { samples.Add(state); nextSample += samplePeriod; continue; }
-                state = Integrate(new[] { new Phase(dt, phase.Jerk) }, state.T, state.V, state.S);
-                state = (state.T, state.S, Math.Clamp(state.V, 0, Math.Max(peak, entry)), state.A);
+                var dt = Math.Min(phase.Duration - elapsed, Math.Max(Epsilon, nextSample - state.T));
+                var sNext = state.S + state.V * dt + 0.5 * state.A * dt * dt + phase.Jerk * dt * dt * dt / 6d;
+                var vNext = state.V + state.A * dt + 0.5 * phase.Jerk * dt * dt;
+                var aNext = state.A + phase.Jerk * dt;
+                state = (state.T + dt, sNext, vNext, aNext);
                 elapsed += dt;
                 if (state.T + Epsilon >= nextSample || elapsed >= phase.Duration - Epsilon)
                 {
