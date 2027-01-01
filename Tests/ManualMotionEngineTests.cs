@@ -20,8 +20,9 @@ public sealed class ManualMotionEngineTests
         SamplePeriodSeconds = 0.01
     };
 
-    private static ManualMotionEngine Engine(MotionPlannerOptions? options = null) =>
-        new(new MachineSimulationCoordinator(new MachineConfiguration(),
+    private static ManualMotionEngine Engine(MotionPlannerOptions? options = null,
+        MachineConfiguration? configuration = null) =>
+        new(new MachineSimulationCoordinator(configuration ?? new MachineConfiguration(),
             new VirtualIoRegistry(), new ProgramExecutionEngine()),
             options ?? Planner(), new ToolpathPosition(0, 0, 0, 0));
 
@@ -85,11 +86,25 @@ public sealed class ManualMotionEngineTests
     [Fact]
     public void MpgAIncrementUsesDegreesAndRequiresFourAxisPlannerConfiguration()
     {
-        var engine = Engine();
+        var fourAxisConfig = new MachineConfiguration
+        {
+            AxisMode = MachineAxisMode.FourAxis,
+            Axes = new[]
+            {
+                new AxisMachineConfiguration { Axis = MachineAxis.X },
+                new AxisMachineConfiguration { Axis = MachineAxis.Y },
+                new AxisMachineConfiguration { Axis = MachineAxis.Z },
+                new AxisMachineConfiguration { Axis = MachineAxis.A, Enabled = true }
+            }
+        };
+        var engine = Engine(configuration: fourAxisConfig);
         Assert.Equal(ManualMotionCommandResult.Accepted,
             engine.StartMpgDetents(MotionAxis.A, 10, 0.1, 300, true));
+        var result = ManualMotionCommandResult.Accepted;
+        for (var i = 0; i < 10000 && result == ManualMotionCommandResult.Accepted; i++)
+            result = engine.Advance();
+        Assert.Equal(ManualMotionCommandResult.Completed, result);
         Assert.Equal(1, engine.Snapshot.Position.A ?? 0, 8);
-        engine.Stop();
 
         var threeAxis = Engine(Planner(fourAxis: false));
         Assert.Equal(ManualMotionCommandResult.RejectedPlanner,
@@ -106,6 +121,43 @@ public sealed class ManualMotionEngineTests
         Assert.False(engine.Snapshot.Active);
         Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
         Assert.Equal(ManualMotionCommandResult.Idle, engine.Advance());
+    }
+
+    [Fact]
+    public void DisabledAxisIsRejectedByMachineConfigurationEvenIfPlannerAllowsIt()
+    {
+        var engine = Engine();
+        Assert.Equal(ManualMotionCommandResult.RejectedUnsafe,
+            engine.StartMpgDetents(MotionAxis.A, 1, 1, 300, true));
+        Assert.Equal(SimulationMotionOwner.None, engine.Snapshot.Owner);
+    }
+
+    [Fact]
+    public void ActiveVirtualLimitStopsManualMotionBeforeAnotherSample()
+    {
+        var config = new MachineConfiguration
+        {
+            Pins = new[]
+            {
+                new VirtualPinAssignment
+                {
+                    PortId = "V1", PinNumber = 1,
+                    Direction = VirtualPinDirection.Input,
+                    Role = VirtualSignalRole.MinimumLimit,
+                    Axis = MachineAxis.X
+                }
+            }
+        };
+        var coordinator = new MachineSimulationCoordinator(config,
+            new VirtualIoRegistry(), new ProgramExecutionEngine());
+        var engine = new ManualMotionEngine(coordinator, Planner(), new ToolpathPosition(0, 0, 0));
+        Assert.Equal(ManualMotionCommandResult.Accepted,
+            engine.StartJogIncrement(MotionAxis.X, 5, 300));
+        coordinator.SetVirtualInput("V1", 1, true);
+        Assert.Equal(ManualMotionCommandResult.RejectedUnsafe, engine.Advance());
+        Assert.False(engine.Snapshot.Active);
+        Assert.Equal(SimulationMotionOwner.Faulted, coordinator.Ownership.Owner);
+        Assert.Equal(0, engine.Snapshot.Position.X, 8);
     }
 
     [Fact]
