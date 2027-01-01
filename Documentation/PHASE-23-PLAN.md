@@ -1,6 +1,6 @@
 # Phase 23 — MDI, Manual Jog & MPG
 
-**Status:** Engineering plan created; implementation has not started.  
+**Status:** 23.0 audit complete; 23.4 shared simulation motion ownership is implemented in the core and under automated verification. MDI, Jog, MPG motion generation and operator UI remain in progress.  
 **Branch:** `phase-23-mdi-jog-mpg`  
 **Base:** Phase 22 feature head `62e2d3c3c6f662ceb78ea497112e2ae4f5deb6df` on `phase-22-machine-config-io`.  
 **Integration target:** `docs/mach3-architecture-gap-review` after Phase 22 review/approval.  
@@ -115,3 +115,25 @@ Phase 23 is complete only when:
 4. Integrate UI and safe preferences.
 5. Run full Windows CI, fix failures on this branch, and update reports.
 6. Submit a reviewable PR to the development integration branch. Do not merge without explicit user approval.
+
+
+## Implementation progress — 2027-01-01
+
+### Completed first implementation slice
+- Added `Core/Machine/MotionOwnershipArbiter.cs`: thread-safe exclusive owner model for Program, MDI, Jog, MPG and Homing, with fail-closed fault latch, explicit safe-reset gate, no implicit queueing or owner transfer.
+- Integrated ownership into `MachineSimulationCoordinator`: Program owns the pipeline across Feed Hold/Held/Resume; STOP releases the active owner; Homing claims the same owner; manual MDI/Jog/MPG claims are exposed through a narrow simulation-only API; latched limit/homing faults block new claims until explicit safe Reset.
+- Added unit and coordinator integration tests, including concurrent acquisition with exactly one winner, owner release, conflict rejection, fault latch/reset, program hold/resume/stop and homing exclusion.
+- Added `.github/workflows/phase-23-windows-ci.yml` for exact-branch Windows Release build, full test suite, self-contained publish, Settings.json safety validation and artifact packaging.
+
+### Verified Phase 21 planner API
+The actual source is `Core/Cam/MotionPlanner.cs`. Verified entry points:
+- `MotionPlanner.Plan(ExternalGCodeProgram?, MotionPlannerOptions?)`
+- `MotionPlanner.Plan(UnifiedGCodeResult, MotionPlannerOptions?)`
+- `MotionPlanner.CreateFeedHoldDeceleration(...)`
+
+Manual motion work must create a canonical, validated `ExternalGCodeProgram` and use the planner with explicit axis limits. It must not bypass planner validation or fabricate missing machine limits.
+
+### Verification status
+- Windows CI run #1 is running against the exact branch head that added the workflow; final outcome is not yet available.
+- No manual Windows visual/runtime test is claimed.
+- No physical controller or machine test is claimed.
