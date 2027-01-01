@@ -370,9 +370,12 @@ public partial class MainWindow : Window
             };
             if (usesInches && axis.Axis is AxisId.X or AxisId.Y or AxisId.Z)
                 value = LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch);
+            if (!double.IsFinite(value) || value < axis.Minimum || value > axis.Maximum)
+                return null;
             return new AxisState(axis.Axis, value, axis.Minimum, axis.Maximum, axis.IsEnabled);
         }).ToArray();
-        _machineState = new MachineState(axes, isSimulation: true,
+        if (axes.Any(axis => axis is null)) return;
+        _machineState = new MachineState(axes!, isSimulation: true,
             isEmergencyStopActive: _machineState.IsEmergencyStopActive);
     }
 
