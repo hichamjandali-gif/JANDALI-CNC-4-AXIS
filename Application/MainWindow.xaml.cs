@@ -107,6 +107,7 @@ public partial class MainWindow : Window
 
         ConfigureJogStep(GetDisplayJogStepFromSettings());
         ConfigureRotaryJogStep(_settings.Simulation.JogStepDegrees);
+        ConfigureMpgPreferences();
         LoadBoardProfiles();
         RefreshBoardList();
         ApplyLanguage();
@@ -457,6 +458,55 @@ public partial class MainWindow : Window
         _manualMotionEngine?.SynchronizePosition(position);
         _mdiSession?.SynchronizePosition(position);
         UpdateMachineStateFromMachinePosition(position);
+    }
+
+    private void ConfigureMpgPreferences()
+    {
+        var axis = _settings.Simulation.MpgAxis;
+        MpgAxisCombo.SelectedItem = MpgAxisCombo.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(item => string.Equals(item.Content?.ToString(), axis, StringComparison.OrdinalIgnoreCase))
+            ?? MpgAxisCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
+        MpgDetentsBox.Text = _settings.Simulation.MpgDetents.ToString(CultureInfo.InvariantCulture);
+        ContinuousJogCheckBox.IsChecked = _settings.Simulation.ContinuousJogEnabled;
+        SetMpgStepForSelectedAxis();
+    }
+
+    private void SetMpgStepForSelectedAxis()
+    {
+        if (MpgAxisCombo.SelectedItem is not ComboBoxItem axisItem) return;
+        var axis = axisItem.Content?.ToString();
+        var desired = string.Equals(axis, "A", StringComparison.OrdinalIgnoreCase)
+            ? _settings.Simulation.MpgRotaryIncrementDegrees
+            : _settings.Simulation.MpgLinearIncrementMm;
+        var item = MpgStepCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(candidate =>
+            double.TryParse(candidate.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var value) && Math.Abs(value - desired) < 1e-9);
+        if (item is not null) MpgStepCombo.SelectedItem = item;
+    }
+
+    private void MpgAxisCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        SetMpgStepForSelectedAxis();
+    }
+
+    private void MpgStepCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized || MpgAxisCombo.SelectedItem is not ComboBoxItem axisItem ||
+            MpgStepCombo.SelectedItem is not ComboBoxItem stepItem ||
+            !double.TryParse(stepItem.Content?.ToString(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var increment))
+            return;
+        if (axisItem.Content?.ToString() == "A")
+            _settings.Simulation.MpgRotaryIncrementDegrees = increment;
+        else
+            _settings.Simulation.MpgLinearIncrementMm = increment;
+    }
+
+    private void ContinuousJogPreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (IsInitialized)
+            _settings.Simulation.ContinuousJogEnabled = ContinuousJogCheckBox.IsChecked == true;
     }
 
     private void MpgApply_Click(object sender, RoutedEventArgs e)
@@ -2016,6 +2066,23 @@ public partial class MainWindow : Window
             ? LengthUnitConverter.Convert(JogStep, LengthUnit.Inch, LengthUnit.Millimeter)
             : JogStep;
         _settings.Simulation.JogStepDegrees = RotaryJogStep;
+        if (MpgAxisCombo.SelectedItem is not ComboBoxItem mpgAxisItem ||
+            !int.TryParse(MpgDetentsBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var mpgDetents) ||
+            mpgDetents is < 1 or > 1000 ||
+            MpgStepCombo.SelectedItem is not ComboBoxItem mpgStepItem ||
+            !double.TryParse(mpgStepItem.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var mpgIncrement))
+        {
+            SetStatus(_arabic ? "إعدادات MPG غير صالحة؛ أدخل 1 إلى 1000 نقرة وقيمة خطوة صحيحة." :
+                "MPG preferences are invalid; enter 1–1000 detents and a supported increment.");
+            return;
+        }
+        _settings.Simulation.MpgAxis = mpgAxisItem.Content?.ToString() ?? "X";
+        _settings.Simulation.MpgDetents = mpgDetents;
+        if (_settings.Simulation.MpgAxis == "A")
+            _settings.Simulation.MpgRotaryIncrementDegrees = mpgIncrement;
+        else
+            _settings.Simulation.MpgLinearIncrementMm = mpgIncrement;
+        _settings.Simulation.ContinuousJogEnabled = ContinuousJogCheckBox.IsChecked == true;
         _settings.Machine.ActiveAxes = MachineAxisMode.GetActiveAxes(_settings.MachineSetup.AxisMode).ToList();
         if (BoardCombo.SelectedIndex >= 0 && BoardCombo.SelectedIndex < _boards.Count)
             _settings.Controller.SelectedProfile = _boards[BoardCombo.SelectedIndex].FileName;
@@ -2241,7 +2308,7 @@ public partial class MainWindow : Window
         MdiCommandBox.ToolTip = _arabic ? "أدخل سطراً واحداً مثل G1 X10 F300" : "One G-code block only, e.g. G1 X10 F300";
         MpgHeading.Text = _arabic ? "عجلة MPG افتراضية" : "SIMULATED MPG HANDWHEEL";
         MpgAxisLabel.Text = _arabic ? "المحور" : "Axis";
-        MpgStepLabel.Text = _arabic ? "قيمة النقرة" : "Increment";
+        MpgStepLabel.Text = _arabic ? "قيمة النقرة (مم / درجة)" : "Increment (mm / deg)";
         MpgDetentsLabel.Text = _arabic ? "عدد النقرات" : "Detents";
         MpgDeadmanCheckBox.Content = _arabic ? "تفعيل مفتاح الأمان" : "Deadman enabled";
         MpgApplyButton.Content = _arabic ? "تنفيذ MPG" : "APPLY MPG";
