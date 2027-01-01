@@ -136,8 +136,8 @@ public sealed class MachineSimulationCoordinator
 
     public bool ApplyCoolantMCode(int mCode) => mCode switch
     {
-        7 => _coolant.Set(false, true),
-        8 => _coolant.Set(true, false),
+        7 => _coolant.Set(_coolant.Snapshot.FloodOn, true),
+        8 => _coolant.Set(true, _coolant.Snapshot.MistOn),
         9 => StopCoolant(),
         _ => false
     };
