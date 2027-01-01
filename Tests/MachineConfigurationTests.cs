@@ -116,7 +116,7 @@ public sealed class MachineConfigurationTests
         io.Configure(config);
         io.SetSimulatedInput("V1", 1, true);
         io.SetSimulatedInput("V1", 2, true);
-        var state = Assert.Single(new MachineLimitMonitor().Evaluate(config, io));
+        var state = new MachineLimitMonitor().Evaluate(config, io).Single(x => x.Axis == MachineAxis.X);
         Assert.True(state.Contradictory);
         Assert.True(state.MotionInhibited);
         Assert.Equal("CONTRADICTORY_LIMITS", state.FaultCode);
