@@ -38,6 +38,12 @@ public sealed class ManualMotionEngine
     private int _nextSampleIndex;
     private bool _active;
     private string? _message;
+    private bool _continuousJog;
+    private bool _continuousStopRequested;
+    private MotionAxis _continuousAxis;
+    private int _continuousDirection;
+    private double _continuousStep;
+    private double _continuousFeedRate;
 
     public ManualMotionEngine(MachineSimulationCoordinator coordinator,
         MotionPlannerOptions plannerOptions, ToolpathPosition initialPosition)
@@ -61,6 +67,96 @@ public sealed class ManualMotionEngine
 
     public ManualMotionCommandResult StartJogIncrement(MotionAxis axis, double distance, double feedRate) =>
         StartIncremental(SimulationMotionOwner.Jog, axis, distance, feedRate);
+
+    /// <summary>
+    /// Hold-to-jog using short planner-generated segments. Releasing the control lets the
+    /// active segment reach its planned endpoint (zero velocity) before ownership is released.
+    /// </summary>
+    public ManualMotionCommandResult StartJogContinuous(MotionAxis axis, int direction,
+        double feedRate, double segmentDistance = 0.1)
+    {
+        if (direction is not (-1 or 1) || !double.IsFinite(segmentDistance) ||
+            segmentDistance <= 0 || segmentDistance > 1)
+            return ManualMotionCommandResult.RejectedInvalidRequest;
+        var result = StartIncremental(SimulationMotionOwner.Jog, axis,
+            direction * segmentDistance, feedRate);
+        if (result != ManualMotionCommandResult.Accepted)
+            return result;
+        lock (_sync)
+        {
+            _continuousJog = true;
+            _continuousStopRequested = false;
+            _continuousAxis = axis;
+            _continuousDirection = direction;
+            _continuousStep = segmentDistance;
+            _continuousFeedRate = feedRate;
+        }
+        return result;
+    }
+
+    /// <summary>Release request: stop after the currently planned micro-segment reaches rest.</summary>
+    public ManualMotionCommandResult RequestContinuousJogStop()
+    {
+        lock (_sync)
+        {
+            if (!_continuousJog || !_active || _owner != SimulationMotionOwner.Jog)
+                return ManualMotionCommandResult.Idle;
+            _continuousStopRequested = true;
+            return ManualMotionCommandResult.Accepted;
+        }
+    }
+
+    private bool PrepareNextContinuousSegment()
+    {
+        var target = _continuousAxis switch
+        {
+            MotionAxis.X => _position with { X = _position.X + _continuousDirection * _continuousStep },
+            MotionAxis.Y => _position with { Y = _position.Y + _continuousDirection * _continuousStep },
+            MotionAxis.Z => _position with { Z = _position.Z + _continuousDirection * _continuousStep },
+            MotionAxis.A => _position with { A = (_position.A ?? 0) + _continuousDirection * _continuousStep },
+            _ => _position
+        };
+        var machineAxis = _continuousAxis switch
+        {
+            MotionAxis.X => MachineAxis.X,
+            MotionAxis.Y => MachineAxis.Y,
+            MotionAxis.Z => MachineAxis.Z,
+            MotionAxis.A => MachineAxis.A,
+            _ => (MachineAxis)(-1)
+        };
+        if (!_coordinator.IsAxisEnabled(machineAxis) ||
+            !_coordinator.IsPositionWithinConfiguredTravel(target))
+        {
+            _message = "Continuous Jog reached a configured machine travel boundary.";
+            return false;
+        }
+
+        var lineText = $"G1 {_continuousAxis}{targetValue(_continuousAxis, target)} F{_continuousFeedRate}";
+        var program = new ExternalGCodeProgram(
+            "Simulated continuous Jog segment",
+            new[] { new ExternalGCodeLine(1, lineText, 0, null, true) },
+            new[] { new ExternalGCodeMove(1, ToolpathMoveKind.Cutting,
+                _position, target, _continuousFeedRate, null, false, 1) },
+            Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
+        var plan = MotionPlanner.Plan(program, _plannerOptions);
+        if (!plan.IsValid || plan.Blocks.Count != 1)
+        {
+            _message = string.Join("; ", plan.Issues.Select(issue => issue.Message));
+            return false;
+        }
+        _samples = plan.Blocks.SelectMany(block => block.Samples).ToArray();
+        _nextSampleIndex = _samples.Count > 1 ? 1 : 0;
+        return true;
+    }
+
+    private void ClearContinuousJog()
+    {
+        _continuousJog = false;
+        _continuousStopRequested = false;
+        _continuousDirection = 0;
+        _continuousStep = 0;
+        _continuousFeedRate = 0;
+    }
 
     /// <summary>Execute a validated one-command MDI result through the same planner and interlocks as Jog.</summary>
     public ManualMotionCommandResult StartMdiProgram(UnifiedGCodeResult result)
@@ -260,6 +356,7 @@ public sealed class ManualMotionEngine
                 _owner = SimulationMotionOwner.None;
                 _samples = Array.Empty<MotionPlanSample>();
                 _nextSampleIndex = 0;
+                ClearContinuousJog();
                 _message = "Simulation interlock inhibited manual motion.";
                 return ManualMotionCommandResult.RejectedUnsafe;
             }
@@ -272,11 +369,21 @@ public sealed class ManualMotionEngine
 
             if (_nextSampleIndex >= _samples.Count)
             {
+                if (_continuousJog && !_continuousStopRequested)
+                {
+                    if (PrepareNextContinuousSegment())
+                        return ManualMotionCommandResult.Accepted;
+                    _continuousJog = false;
+                }
+                var wasContinuous = _continuousJog || _continuousStopRequested;
                 _active = false;
                 _coordinator.ReleaseManualMotion(_owner);
                 _owner = SimulationMotionOwner.None;
-                _message = "SIMULATED manual move completed.";
-                return ManualMotionCommandResult.Completed;
+                ClearContinuousJog();
+                _message ??= wasContinuous
+                    ? "Continuous Jog stopped at a planned segment boundary."
+                    : "SIMULATED manual move completed.";
+                return wasContinuous ? ManualMotionCommandResult.Stopped : ManualMotionCommandResult.Completed;
             }
 
             return ManualMotionCommandResult.Accepted;
@@ -295,6 +402,7 @@ public sealed class ManualMotionEngine
             _owner = SimulationMotionOwner.None;
             _samples = Array.Empty<MotionPlanSample>();
             _nextSampleIndex = 0;
+            ClearContinuousJog();
             _message = "STOP: simulated manual action terminated; it cannot be resumed.";
             return ManualMotionCommandResult.Stopped;
         }
