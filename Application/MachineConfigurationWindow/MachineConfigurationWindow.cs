@@ -45,10 +45,11 @@ public sealed class MachineConfigurationWindow : Window
 
     public MachineConfiguration? UpdatedConfiguration { get; private set; }
 
-    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic)
+    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic, VirtualIoRegistry? sharedIo = null)
     {
         _initial = configuration ?? new MachineConfiguration();
         _arabic = arabic;
+        if (sharedIo is not null) _monitor.Configure(_initial);
         Title = T("Machine Configuration & Virtual I/O Monitor", "إعداد الماكينة ومراقبة المداخل والمخارج الافتراضية");
         Width = 1040; Height = 760; MinWidth = 760; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
