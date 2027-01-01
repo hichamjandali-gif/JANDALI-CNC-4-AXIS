@@ -56,9 +56,12 @@ public partial class MotionPlannerSettingsWindow : Window
         _ => (AVelocity, AAcceleration, AJerk, AMinimum, AMaximum)
     };
 
-    private AxisMotionLimitSettings ReadAxis(string axis)
+    private AxisMotionLimitSettings ReadAxis(string axis, bool required = true)
     {
         var b = Boxes(axis);
+        if (!required && string.IsNullOrWhiteSpace(b.V.Text) && string.IsNullOrWhiteSpace(b.Acc.Text) &&
+            string.IsNullOrWhiteSpace(b.J.Text))
+            return new AxisMotionLimitSettings();
         if (!TryPositive(b.V.Text, out var velocity) || !TryPositive(b.Acc.Text, out var acceleration) ||
             !TryPositive(b.J.Text, out var jerk))
             throw new InvalidOperationException($"{axis}: velocity, acceleration and jerk must be positive finite values.");
@@ -99,7 +102,7 @@ public partial class MotionPlannerSettingsWindow : Window
                 RotaryRadiusMm = radius,
                 JunctionDeviationMm = junction.Value,
                 SamplePeriodSeconds = sample.Value,
-                X = ReadAxis("X"), Y = ReadAxis("Y"), Z = ReadAxis("Z"), A = ReadAxis("A")
+                X = ReadAxis("X"), Y = ReadAxis("Y"), Z = ReadAxis("Z"), A = ReadAxis("A", AAxisCheck.IsChecked == true)
             };
             DialogResult = true;
         }
