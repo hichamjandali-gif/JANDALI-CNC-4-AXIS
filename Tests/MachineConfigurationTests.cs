@@ -1,3 +1,4 @@
+using JandaliCnc4Axis.Core.Cam;
 using JandaliCnc4Axis.Core.Machine;
 using Xunit;
 
