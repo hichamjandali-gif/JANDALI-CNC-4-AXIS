@@ -448,8 +448,12 @@ public partial class MainWindow : Window
             : _manualMotionEngine?.Stop() ?? global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Idle;
         _manualMotionTimer.Stop();
         _continuousJogHeld = false;
-        UpdateDroFromPosition(_manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0));
-        MdiStatusText.Text = _mdiSession?.LastMessage ?? result.ToString();
+        var stoppedPosition = _manualMotionEngine?.Snapshot.Position ?? new ToolpathPosition(0, 0, 0);
+        UpdateMachineStateFromMachinePosition(stoppedPosition);
+        UpdateDroFromPosition(stoppedPosition);
+        MdiStatusText.Text = _manualMotionEngine?.Snapshot.Owner == global::JandaliCnc4Axis.Core.Machine.SimulationMotionOwner.None &&
+            result == global::JandaliCnc4Axis.Core.Machine.ManualMotionCommandResult.Stopped
+            ? (_mdiSession?.LastMessage ?? result.ToString()) : result.ToString();
     }
 
     private void StopManualMotionOnFocusLoss()
@@ -462,6 +466,8 @@ public partial class MainWindow : Window
             _manualMotionEngine.Stop();
         _continuousJogHeld = false;
         _manualMotionTimer.Stop();
+        MpgDeadmanCheckBox.IsChecked = false;
+        UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
         UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
     }
 
@@ -548,7 +554,12 @@ public partial class MainWindow : Window
     private void MpgDeadman_Unchecked(object sender, RoutedEventArgs e)
     {
         _manualMotionEngine?.DisableMpgDeadman();
-        if (_manualMotionEngine?.Snapshot.Active != true) _manualMotionTimer.Stop();
+        if (_manualMotionEngine is not null)
+        {
+            if (!_manualMotionEngine.Snapshot.Active) _manualMotionTimer.Stop();
+            UpdateMachineStateFromMachinePosition(_manualMotionEngine.Snapshot.Position);
+            UpdateDroFromPosition(_manualMotionEngine.Snapshot.Position);
+        }
     }
 
     private void UpdateMdiModalDisplay()
