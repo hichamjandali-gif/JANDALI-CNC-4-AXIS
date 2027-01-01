@@ -286,7 +286,8 @@ public static class UnifiedGCodeInterpreter
         var finalWork=new ToolpathPosition(machine.X-GetWork().X-local.X-g92.X,
             machine.Y-GetWork().Y-local.Y-g92.Y,
             machine.Z-GetWork().Z-local.Z-g92.Z-(toolLengthEnabled?toolLength:0), machine.A);
-        var program=new ExternalGCodeProgram(sourceName,lines,moves,errors,warnings.ToArray(),inches);
+        var program=new ExternalGCodeProgram(sourceName,lines,moves,errors,warnings.ToArray(),inches,
+            options.AllowModalOnlyProgram);
         return new(program,snapshots,machine,finalWork);
 
         GCodeOffset GetWork()
