@@ -56,8 +56,8 @@ public static class UnifiedGCodeInterpreter
         var lines = new List<ExternalGCodeLine>();
         var moves = new List<ExternalGCodeMove>();
         var snapshots = new List<GCodeModalSnapshot>();
-        var programmed = new ToolpathPosition(0, 0, 0, 0);
-        var machine = new ToolpathPosition(0, 0, 0, 0);
+        var programmed = new ToolpathPosition(0, 0, 0);
+        var machine = new ToolpathPosition(0, 0, 0);
         var inches = false; var absolute = true; var arcAbsolute = false;
         var plane = 17; var motion = 0; var feedMode = 94; var feed = 0d; var pathControlMode = 64;
         var spindleRpm = (double?)null; var spindleOn = false; var ended = false;
@@ -177,7 +177,7 @@ public static class UnifiedGCodeInterpreter
                 words.TryGetValue('X',out var x)?(absolute?x*scale:programmed.X+x*scale):programmed.X,
                 words.TryGetValue('Y',out var y)?(absolute?y*scale:programmed.Y+y*scale):programmed.Y,
                 words.TryGetValue('Z',out var z)?(absolute?z*scale:programmed.Z+z*scale):programmed.Z,
-                words.TryGetValue('A',out var a)?(absolute?a:(programmed.A??0)+a):(programmed.A??0));
+                words.TryGetValue('A',out var a)?(absolute?a:(programmed.A??0)+a):programmed.A);
             if(workSystem!=54 && !options.WorkOffsets.ContainsKey(workSystem)) AddError(line,"WORK_OFFSET_MISSING",$"G{workSystem} requires an explicitly configured work offset.");
             var coordinateOnly=gs.Any(g=>Near(g,52)||Near(g,92)||Near(g,92.1));
             var offset=GetWork();
