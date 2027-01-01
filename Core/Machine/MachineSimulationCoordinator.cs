@@ -112,6 +112,8 @@ public sealed class MachineSimulationCoordinator
         if (_lastLimits.Any(x => x.MinimumActive || x.MaximumActive || x.Contradictory))
             return ProgramExecutionCommandResult.RejectedInvalidState;
         var result = _execution.Reset();
+        if (result == ProgramExecutionCommandResult.RejectedInvalidProgram)
+            result = ProgramExecutionCommandResult.Accepted;
         if (result == ProgramExecutionCommandResult.Accepted)
         {
             _motionInhibited = false;
