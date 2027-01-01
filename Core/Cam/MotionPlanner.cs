@@ -274,7 +274,7 @@ public static class MotionPlanner
 
     private static double JunctionSpeed(Geometry left, Geometry right, double deviation)
     {
-        if (left.Length <= Epsilon || right.Length <= Epsilon) return 0;
+        if (left.Length <= Epsilon || right.Length <= Epsilon || left.RotaryOnly != right.RotaryOnly) return 0;
         var dot = Math.Clamp(left.Direction.Zip(right.Direction, (a, b) => a * b).Sum(), -1, 1);
         if (dot >= 1 - 1e-8) return Math.Min(left.Vmax, right.Vmax);
         if (dot <= -1 + 1e-8) return 0;
