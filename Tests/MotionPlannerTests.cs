@@ -65,7 +65,8 @@ public sealed class MotionPlannerTests
         var plan = MotionPlanner.Plan(interpreted, Limits());
         Assert.True(plan.IsValid);
         Assert.Equal(90, plan.Blocks[0].PathLengthMm, 8);
-        Assert.Equal(90, plan.Blocks[0].Samples[^1].Position.A, 8);
+        Assert.True(plan.Blocks[0].Samples[^1].Position.A.HasValue);
+        Assert.Equal(90d, plan.Blocks[0].Samples[^1].Position.A!.Value, 8);
     }
 
     [Fact]
@@ -183,7 +184,8 @@ public sealed class MotionPlannerTests
         Assert.True(result.IsValid);
         Assert.Equal(61, result.ModalStates.First(x => x.SourceLine == 2).PathControlMode);
         Assert.Equal(64, result.ModalStates.First(x => x.SourceLine == 4).PathControlMode);
-        Assert.Equal(90, result.Program.Moves[^1].End.A, 8);
+        Assert.True(result.Program.Moves[^1].End.A.HasValue);
+        Assert.Equal(90d, result.Program.Moves[^1].End.A!.Value, 8);
     }
 
     [Fact]
