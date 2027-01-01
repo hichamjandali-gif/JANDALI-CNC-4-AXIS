@@ -1338,14 +1338,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_machineSimulation?.Snapshot.MotionInhibited == true)
-        {
-            _simulationTimer.Stop();
-            SetStatus(_arabic ? "حُظرت الحركة بسبب عطل حد افتراضي. استخدم RESET بعد إزالة سبب العطل." :
-                "Motion inhibited by a virtual limit fault. Use RESET after the fault input is released.");
-            return;
-        }
-
         var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
         SetSimulationFrame(nextFrame);
         var frame = _activeSimulation.Frames[nextFrame];
