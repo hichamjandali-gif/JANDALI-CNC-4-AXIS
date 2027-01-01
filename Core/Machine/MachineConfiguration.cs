@@ -253,7 +253,7 @@ public sealed class VirtualIoRegistry
     {
         var key = Key(portId, pinNumber);
         var assignment = Require(key, VirtualPinDirection.Output);
-        return IsActive(assignment, _levels[key]) ^ assignment.Inverted;
+        return IsActive(assignment, _levels[key]);
     }
 
     private VirtualPinAssignment Require((string Port, int Pin) key, VirtualPinDirection direction)
