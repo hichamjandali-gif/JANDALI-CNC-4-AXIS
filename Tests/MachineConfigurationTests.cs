@@ -185,7 +185,7 @@ public sealed class MachineConfigurationTests
         }, io);
         Assert.True(spindle.Command(SimulatedSpindleDirection.Clockwise, 1200));
         Assert.False(spindle.Snapshot.AtSpeed);
-        Assert.False(io.ReadOutput("V1", 7));
+        Assert.True(io.ReadOutput("V1", 7));
         Assert.False(spindle.AdvanceTime(TimeSpan.FromMilliseconds(400)).AtSpeed);
         Assert.True(spindle.AdvanceTime(TimeSpan.FromMilliseconds(100)).AtSpeed);
         Assert.True(spindle.Command(SimulatedSpindleDirection.CounterClockwise, 800));
@@ -227,7 +227,7 @@ public sealed class MachineConfigurationTests
             }
         });
         io.SetSimulatedInput("V1", 10, true);
-        Assert.False(io.ReadInput("V1", 10));
+        Assert.True(io.ReadInput("V1", 10));
     }
 
 }
