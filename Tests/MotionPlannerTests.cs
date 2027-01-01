@@ -123,6 +123,23 @@ public sealed class MotionPlannerTests
     }
 
     [Fact]
+    public void SingleBlockDoesNotStopInsideOneExpandedSourceBlock()
+    {
+        var program = new ExternalGCodeProgram("arc-expansion",
+            new[] { new ExternalGCodeLine(1, "G2 ...", 0, null, true) },
+            new[]
+            {
+                new ExternalGCodeMove(1, ToolpathMoveKind.Cutting, new ToolpathPosition(0,0,0), new ToolpathPosition(10,0,0), 600, null, false, 1),
+                new ExternalGCodeMove(1, ToolpathMoveKind.Cutting, new ToolpathPosition(10,0,0), new ToolpathPosition(20,0,0), 600, null, false, 1)
+            },
+            Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
+        var plan = MotionPlanner.Plan(program, Limits() with { SingleBlock = true });
+        Assert.True(plan.IsValid);
+        Assert.True(plan.Blocks[0].ExitVelocity > 0);
+        Assert.Equal(0, plan.Blocks[^1].ExitVelocity, 8);
+    }
+
+    [Fact]
     public void SCurveIsJerkLimitedAndDoesNotFallBackToTrapezoid()
     {
         var program = UnifiedGCodeInterpreter.Interpret("G1 X100 F600").Program;
