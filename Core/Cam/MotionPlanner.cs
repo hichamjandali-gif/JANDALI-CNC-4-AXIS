@@ -151,6 +151,48 @@ public static class MotionPlanner
             new(Array.Empty<PlannedMotionBlock>(), new[] { new MotionPlannerIssue(null, code, message) }, 0);
     }
 
+    /// <summary>
+    /// Builds a simulation-only feed-hold tail from the current point to the active segment end,
+    /// ending at zero velocity. It fails closed when the remaining segment is too short to stop.
+    /// </summary>
+    public static MotionPlan CreateFeedHoldDeceleration(ToolpathPosition current, ToolpathPosition segmentEnd,
+        int sourceLine, double currentVelocity, MotionPlannerOptions options)
+    {
+        if (options is null || !double.IsFinite(currentVelocity) || currentVelocity < 0)
+            return new MotionPlan(Array.Empty<PlannedMotionBlock>(),
+                new[] { new MotionPlannerIssue(sourceLine, "FEED_HOLD_OPTIONS_INVALID", "Feed-hold state is invalid.") }, 0);
+        if (currentVelocity <= Epsilon)
+            return new MotionPlan(Array.Empty<PlannedMotionBlock>(), Array.Empty<MotionPlannerIssue>(), 0);
+        var move = new ExternalGCodeMove(sourceLine, ToolpathMoveKind.Rapid, current, segmentEnd, 0, null, false, 0);
+        var issues = new List<MotionPlannerIssue>();
+        var geometry = BuildGeometry(move, options, issues);
+        if (geometry is null || issues.Count > 0)
+            return new MotionPlan(Array.Empty<PlannedMotionBlock>(), issues, 0);
+        var profile = options.CurveType == MotionCurveType.SCurve
+            ? BuildSCurve(geometry.Length, currentVelocity, 0, currentVelocity, geometry.Amax,
+                geometry.Jmax, options.SamplePeriodSeconds)
+            : BuildTrapezoid(geometry.Length, currentVelocity, 0, currentVelocity,
+                geometry.Amax, options.SamplePeriodSeconds);
+        if (profile is null)
+            return new MotionPlan(Array.Empty<PlannedMotionBlock>(),
+                new[] { new MotionPlannerIssue(sourceLine, "FEED_HOLD_DISTANCE_INSUFFICIENT",
+                    "The remaining canonical segment is too short for the configured controlled deceleration.") }, 0);
+        var dx = segmentEnd.X - current.X;
+        var dy = segmentEnd.Y - current.Y;
+        var dz = segmentEnd.Z - current.Z;
+        var da = (segmentEnd.A ?? 0) - (current.A ?? 0);
+        var samples = profile.Samples.Select(sample =>
+        {
+            var ratio = Math.Clamp(sample.S / geometry.Length, 0, 1);
+            return new MotionPlanSample(sample.T, sample.S, sample.V, sample.A,
+                new ToolpathPosition(current.X + dx * ratio, current.Y + dy * ratio,
+                    current.Z + dz * ratio, (current.A ?? 0) + da * ratio), sourceLine);
+        }).ToArray();
+        return new MotionPlan(new[] { new PlannedMotionBlock(sourceLine, -1, current, segmentEnd,
+            geometry.Length, profile.Duration, currentVelocity, 0, samples) },
+            Array.Empty<MotionPlannerIssue>(), profile.Duration);
+    }
+
     private static Geometry? BuildGeometry(ExternalGCodeMove move, MotionPlannerOptions options,
         List<MotionPlannerIssue> issues)
     {
