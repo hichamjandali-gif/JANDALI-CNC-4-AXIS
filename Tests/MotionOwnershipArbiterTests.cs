@@ -101,7 +101,6 @@ public sealed class MotionOwnershipArbiterTests
         var results = await Task.WhenAll(owners.Select(owner =>
             Task.Run(() => arbiter.TryAcquire(owner))));
 
-        Assert.Single(results.Where(result => result == MotionOwnershipResult.Acquired));
         Assert.Equal(4, results.Count(result => result == MotionOwnershipResult.Busy));
         Assert.Equal(1, results.Count(result => result == MotionOwnershipResult.Acquired));
         Assert.Contains(arbiter.Snapshot.Owner, owners);
