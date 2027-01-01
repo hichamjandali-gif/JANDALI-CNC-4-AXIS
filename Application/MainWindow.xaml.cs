@@ -358,7 +358,8 @@ public partial class MainWindow : Window
     private void UpdateMachineStateFromMachinePosition(ToolpathPosition position)
     {
         var usesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
-        var axes = _machineState.Axes.Values.Select(axis =>
+        var axes = new List<AxisState>();
+        foreach (var axis in _machineState.Axes.Values)
         {
             var value = axis.Axis switch
             {
@@ -371,11 +372,10 @@ public partial class MainWindow : Window
             if (usesInches && axis.Axis is AxisId.X or AxisId.Y or AxisId.Z)
                 value = LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch);
             if (!double.IsFinite(value) || value < axis.Minimum || value > axis.Maximum)
-                return null;
-            return new AxisState(axis.Axis, value, axis.Minimum, axis.Maximum, axis.IsEnabled);
-        }).ToArray();
-        if (axes.Any(axis => axis is null)) return;
-        _machineState = new MachineState(axes!, isSimulation: true,
+                return;
+            axes.Add(new AxisState(axis.Axis, value, axis.Minimum, axis.Maximum, axis.IsEnabled));
+        }
+        _machineState = new MachineState(axes, isSimulation: true,
             isEmergencyStopActive: _machineState.IsEmergencyStopActive);
     }
 
