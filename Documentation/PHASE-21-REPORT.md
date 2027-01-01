@@ -3,8 +3,8 @@
 **Status:** Implementation and automated CI completed on the feature branch; manual Windows acceptance and user phase closure remain pending.  
 **Branch:** `phase-21-motion-planner-4-axis`  
 **PR:** [#28](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/28) — draft, open, unmerged.  
-**Verified source SHA:** `dad065a3a0335e1a7672d5cb8a1fb4fccf3b2630`  
-**Windows CI:** [Run #101](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124252572) — completed successfully.  
+**Verified source SHA:** `1fb414a3a0255b7cd964512e4a60fc6cfe3a1f4a`  
+**Windows CI:** [Run #106](https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/actions/runs/53124448757) — completed successfully on this exact head.  
 **Scope:** simulation-only, controller-neutral planning.
 
 ## Implementation delivered on the feature branch
@@ -53,16 +53,16 @@
 - `SettingsValidator` validates curve type, sample period, junction deviation, rotary radius, A-axis mode and partially configured axis limits. Unset zero limits are allowed at rest but block planning when that axis participates.
 
 ### 21.8 — Tests and Windows CI
-- Windows CI Run #101 completed successfully on exact source SHA `dad065a3a0335e1a7672d5cb8a1fb4fccf3b2630`.
+- Windows CI Run #106 completed successfully on exact source SHA `1fb414a3a0255b7cd964512e4a60fc6cfe3a1f4a`.
 - **292 passed, 0 failed, 0 skipped.**
 - Release build: **0 warnings, 0 errors.**
 - Self-contained Windows x64 publish succeeded.
 - Settings/profile JSON validation succeeded.
 - CI artifact uploaded:
-  - Artifact ID: `18395855770`
+  - Artifact ID: `18396325065`
   - Name: `JANDALI-CNC-Phase-21-win-x64`
-  - Size: 72,202,862 bytes
-  - Digest: `sha256:883e1d002dc960492794783bd1f34a35945fdce9a4cc6296d916a9d3362727eb`
+  - Size: 72,202,859 bytes
+  - Digest: `sha256:78fe929d3b12f068e866d91d649849c23a64b027357fdbe274a90883a38c6672`
   - Expires: 2027-01-15.
 
 ## Remaining acceptance and limitations
