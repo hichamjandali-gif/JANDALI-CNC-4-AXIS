@@ -2013,6 +2013,7 @@ public partial class MainWindow : Window
             _settings.MotionPlanner, _arabic) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.UpdatedSettings is null) return;
         _settings.MotionPlanner = dialog.UpdatedSettings;
+        RebuildManualMotionServices();
         SaveSettingsButton_Click(this, new RoutedEventArgs());
         SetStatus(_arabic
             ? "تم تحديث إعدادات مخطط الحركة. لا تُستخدم إلا في المحاكاة."
@@ -2121,9 +2122,18 @@ public partial class MainWindow : Window
     private void UpdateDroFromPosition(ToolpathPosition position)
     {
         var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
-        XValue.Text = position.X.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        var x = position.X;
+        var y = position.Y;
+        var z = position.Z;
+        if (string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase))
+        {
+            x = LengthUnitConverter.Convert(x, LengthUnit.Millimeter, LengthUnit.Inch);
+            y = LengthUnitConverter.Convert(y, LengthUnit.Millimeter, LengthUnit.Inch);
+            z = LengthUnitConverter.Convert(z, LengthUnit.Millimeter, LengthUnit.Inch);
+        }
+        XValue.Text = x.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        YValue.Text = y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        ZValue.Text = z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
         ApplyAxisModeUi();
     }
@@ -2171,6 +2181,20 @@ public partial class MainWindow : Window
         DroHeading.Text = _arabic ? "قراءة الإحداثيات الرقمية" : "DIGITAL READOUT";
         ControlHeading.Text = _arabic ? "لوحة التحريك" : "JOG CONTROL";
         SimulationModeTab.Header = _arabic ? "التحكم بالماكينة" : "MACHINE CONTROL";
+        MdiTab.Header = _arabic ? "MDI / يدوي" : "MDI / MANUAL";
+        MdiHeading.Text = _arabic ? "إدخال أوامر G-code يدوياً — محاكاة فقط" : "MANUAL DATA INPUT — SIMULATION ONLY";
+        MdiSubmitButton.Content = _arabic ? "تنفيذ السطر" : "EXECUTE BLOCK";
+        MdiStopButton.Content = _arabic ? "إيقاف" : "STOP";
+        MdiCommandBox.ToolTip = _arabic ? "أدخل سطراً واحداً مثل G1 X10 F300" : "One G-code block only, e.g. G1 X10 F300";
+        MpgHeading.Text = _arabic ? "عجلة MPG افتراضية" : "SIMULATED MPG HANDWHEEL";
+        MpgAxisLabel.Text = _arabic ? "المحور" : "Axis";
+        MpgStepLabel.Text = _arabic ? "قيمة النقرة" : "Increment";
+        MpgDetentsLabel.Text = _arabic ? "عدد النقرات" : "Detents";
+        MpgDeadmanCheckBox.Content = _arabic ? "تفعيل مفتاح الأمان" : "Deadman enabled";
+        MpgApplyButton.Content = _arabic ? "تنفيذ MPG" : "APPLY MPG";
+        MpgNoteText.Text = _arabic ? "نقرات افتراضية فقط — لا يوجد مشفر أو جهاز عتادي متصل." :
+            "Virtual detents only — no encoder or hardware input is connected.";
+        ContinuousJogCheckBox.Content = _arabic ? "التحريك بالضغط المستمر (مقاطع مخططة)" : "Hold to Jog (planned segments)";
         WizardsTab.Header = _arabic ? "أدوات CAD/CAM" : "WIZARDS / CAD-CAM";
         XCoordinateCaption.Text = YCoordinateCaption.Text = ZCoordinateCaption.Text =
             _arabic ? "إحداثيات المحاكاة / صفر العمل غير منفصل" : "SIMULATED POSITION / NO SEPARATE WORK OFFSET";
