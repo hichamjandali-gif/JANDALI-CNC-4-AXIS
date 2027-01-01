@@ -44,6 +44,65 @@ public sealed class MachineSetupSettingsTests
     }
 
     [Fact]
+    public void MotionPlannerSettingsRoundTripPersistsCurveRotaryRadiusAndAxisLimits()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "JandaliCnc4Axis-" + Guid.NewGuid().ToString("N"), "Settings.json");
+        try
+        {
+            var settings = new ApplicationSettings
+            {
+                SchemaVersion = 1,
+                Machine = new MachineSettings { Units = "mm", ActiveAxes = new() { "X", "Y", "Z", "A" }, PreparedAxes = new() { "X", "Y", "Z", "A" } },
+                Controller = new ControllerSettings { HardwareMotionEnabled = false },
+                Simulation = new SimulationSettings(),
+                Safety = new SafetySettings(),
+                MachineSetup = new MachineSetupSettings { AxisMode = MachineAxisMode.FourAxis },
+                MotionPlanner = new MotionPlannerSettings
+                {
+                    CurveType = "SCurve", FourAxisEnabled = true, AAxisEnabled = true,
+                    RotaryRadiusMm = 32.5, JunctionDeviationMm = 0.03, SamplePeriodSeconds = 0.005,
+                    X = new AxisMotionLimitSettings { MaximumVelocity = 120, MaximumAcceleration = 300, MaximumJerk = 1500 },
+                    Y = new AxisMotionLimitSettings { MaximumVelocity = 110, MaximumAcceleration = 280, MaximumJerk = 1400 },
+                    Z = new AxisMotionLimitSettings { MaximumVelocity = 80, MaximumAcceleration = 200, MaximumJerk = 1000 },
+                    A = new AxisMotionLimitSettings { MaximumVelocity = 90, MaximumAcceleration = 180, MaximumJerk = 720 }
+                }
+            };
+            var saved = SettingsStore.SaveToFile(path, settings);
+            Assert.True(saved.IsSuccess, string.Join("|", saved.Errors));
+            var loaded = SettingsLoader.LoadFromFile(path);
+            Assert.True(loaded.IsSuccess, string.Join("|", loaded.Errors));
+            Assert.Equal("SCurve", loaded.Settings!.MotionPlanner.CurveType);
+            Assert.True(loaded.Settings.MotionPlanner.FourAxisEnabled);
+            Assert.True(loaded.Settings.MotionPlanner.AAxisEnabled);
+            Assert.Equal(32.5, loaded.Settings.MotionPlanner.RotaryRadiusMm);
+            Assert.Equal(90, loaded.Settings.MotionPlanner.A.MaximumVelocity);
+            Assert.Equal(720, loaded.Settings.MotionPlanner.A.MaximumJerk);
+        }
+        finally
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (directory is not null && Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SettingsValidatorRejectsPartialMotionPlannerLimits()
+    {
+        var settings = new ApplicationSettings
+        {
+            SchemaVersion = 1,
+            Machine = new MachineSettings { Units = "mm", ActiveAxes = new() { "X", "Y", "Z" }, PreparedAxes = new() { "X", "Y", "Z", "A" } },
+            Controller = new ControllerSettings(),
+            Simulation = new SimulationSettings(),
+            Safety = new SafetySettings()
+        };
+        settings.MotionPlanner.X.MaximumVelocity = 100;
+        var result = SettingsValidator.Validate(settings);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("Motion planner X maximum velocity"));
+    }
+
+    [Fact]
     public void AxisModeReturnsOnlyXyzOrXyza()
     {
         Assert.Equal(new[] { "X", "Y", "Z" }, MachineAxisMode.GetActiveAxes(MachineAxisMode.ThreeAxis));
