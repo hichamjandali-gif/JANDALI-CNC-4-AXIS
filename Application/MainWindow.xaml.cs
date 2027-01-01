@@ -48,6 +48,11 @@ public partial class MainWindow : Window
     private ToolpathSimulationResult? _activeSimulation;
     private ExternalGCodeProgram? _externalProgram;
     private MotionPlan? _externalMotionPlan;
+    private readonly List<int> _externalFrameMoveIndexes = new();
+    private readonly List<MotionPlanSample> _externalFrameSamples = new();
+    private readonly HashSet<int> _externalMoveEndFrames = new();
+    private bool _feedHoldDecelerating;
+    private int _feedHoldStopFrame = -1;
     private readonly ProgramExecutionEngine _programExecution = new();
     private bool _syncingExternalLine;
     private bool _simulatedSpindleOn;
@@ -908,7 +913,8 @@ public partial class MainWindow : Window
             }
 
             var source = File.ReadAllText(dialog.FileName);
-            var parsed = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions()).Program;
+            var interpreted = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions());
+            var parsed = interpreted.Program;
             if (!parsed.IsValid)
             {
                 var details = string.Join(Environment.NewLine, parsed.Errors.Take(20)
@@ -936,7 +942,35 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var motionPlan = MotionPlanner.Plan(interpreted, CreateMotionPlannerOptions());
+            if (!motionPlan.IsValid)
+            {
+                _externalProgram = parsed;
+                _externalMotionPlan = null;
+                ExternalGCodeLines.ItemsSource = parsed.Lines;
+                ExternalGCodeFileText.Text = $"{parsed.SourceName} | {parsed.Moves.Count} moves — planning blocked";
+                RenderExternalGCodePreview(parsed);
+                SimPlayButton.IsEnabled = false;
+                SimPauseButton.IsEnabled = false;
+                SimStopButton.IsEnabled = false;
+                SimResetButton.IsEnabled = false;
+                var planningErrors = string.Join(Environment.NewLine, motionPlan.Issues.Take(12)
+                    .Select(issue => $"Line {issue.SourceLine?.ToString() ?? "—"} [{issue.Code}]: {issue.Message}"));
+                MessageBox.Show(this, planningErrors, _arabic ? "تعذر تخطيط الحركة" : "Motion planning blocked",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetStatus(_arabic
+                    ? "تم تحميل المعاينة الهندسية، لكن التشغيل محجوب. أدخل حدود المحاور المقاسة وإعدادات الدوران أولاً."
+                    : "Geometry preview loaded, but playback is blocked. Enter measured axis limits and rotary settings first.");
+                return;
+            }
+
             _externalProgram = parsed;
+            _externalMotionPlan = motionPlan;
+            _externalFrameMoveIndexes.Clear();
+            _externalFrameSamples.Clear();
+            _externalMoveEndFrames.Clear();
+            _feedHoldDecelerating = false;
+            _feedHoldStopFrame = -1;
             _programExecution.Load(parsed, new ProgramExecutionOptions
             {
                 SingleBlock = SingleBlockCheckBox.IsChecked == true,
@@ -955,35 +989,36 @@ public partial class MainWindow : Window
             var findings = parsed.Warnings.Select(warning =>
                 new SimulationFinding(SimulationSeverity.Warning, "EXTERNAL_PREVIEW_ONLY", warning)).ToArray();
             var frames = new List<SimulationFrame>();
-            var first = parsed.Moves[0];
-            frames.Add(new SimulationFrame(first.SourceLine, 0, parsed.Moves.Count,
-                first.Start, 0, 0, 0));
-            double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0, elapsed = 0;
-            for (var i = 0; i < parsed.Moves.Count; i++)
+            double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0;
+            foreach (var block in motionPlan.Blocks)
             {
-                var move = parsed.Moves[i];
-                var dx = move.End.X - move.Start.X;
-                var dy = move.End.Y - move.Start.Y;
-                var dz = move.End.Z - move.Start.Z;
-                var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                if (move.Kind == ToolpathMoveKind.Rapid)
+                var move = parsed.Moves[block.CanonicalMoveIndex];
+                var previousDistance = 0d;
+                for (var sampleIndex = 0; sampleIndex < block.Samples.Count; sampleIndex++)
                 {
-                    rapidDistance += distance;
-                    rapidTime += distance / 3000d * 60d;
+                    if (frames.Count > 0 && sampleIndex == 0) continue;
+                    var sample = block.Samples[sampleIndex];
+                    var deltaDistance = Math.Max(0, sample.PathDistanceMm - previousDistance);
+                    if (move.Kind == ToolpathMoveKind.Rapid) rapidDistance += deltaDistance;
+                    else feedDistance += deltaDistance;
+                    previousDistance = sample.PathDistanceMm;
+                    frames.Add(new SimulationFrame(block.SourceLine, block.SourceLine, parsed.Moves.Count,
+                        sample.Position, sample.TimeSeconds, feedDistance, rapidDistance));
+                    _externalFrameMoveIndexes.Add(block.CanonicalMoveIndex);
+                    _externalFrameSamples.Add(sample);
                 }
-                else
-                {
-                    feedDistance += distance;
-                    if (move.FeedRate > 0) feedTime += distance / move.FeedRate * 60d;
-                }
-                elapsed = feedTime + rapidTime;
-                frames.Add(new SimulationFrame(move.SourceLine, i + 1, parsed.Moves.Count,
-                    move.End, elapsed, feedDistance, rapidDistance));
+                _externalMoveEndFrames.Add(frames.Count - 1);
+                if (move.Kind == ToolpathMoveKind.Rapid) rapidTime += block.DurationSeconds;
+                else feedTime += block.DurationSeconds;
             }
-
+            if (frames.Count == 0)
+            {
+                SetStatus(_arabic ? "لم ينتج مخطط الحركة أي عينات." : "The motion planner produced no samples.");
+                return;
+            }
             _activeSimulation = new ToolpathSimulationResult(frames,
                 new ToolpathVerificationReport(findings), feedDistance, rapidDistance,
-                feedTime, rapidTime, elapsed, 0);
+                feedTime, rapidTime, motionPlan.TotalDurationSeconds, 0);
             _simulationTimer.Stop();
             _simulationFrameIndex = 0;
             SimProgressSlider.Maximum = Math.Max(0, frames.Count - 1);
