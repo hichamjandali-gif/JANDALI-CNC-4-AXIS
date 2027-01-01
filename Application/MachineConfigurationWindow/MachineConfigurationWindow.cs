@@ -26,6 +26,9 @@ public sealed class MachineConfigurationWindow : Window
     }
 
     private readonly bool _arabic;
+    private readonly bool _monitorOnly;
+    private readonly bool _usesSharedIo;
+    private Button? _saveButton;
     private readonly ObservableCollection<PinRow> _pins = new();
     private readonly Dictionary<MachineAxis, CheckBox> _axisEnabled = new();
     private readonly Dictionary<MachineAxis, TextBox> _travelMin = new();
@@ -42,17 +45,19 @@ public sealed class MachineConfigurationWindow : Window
     private readonly CheckBox _floodEnabled = new();
     private readonly CheckBox _mistEnabled = new();
     private readonly TextBlock _status = new();
-    private readonly VirtualIoRegistry _monitor = new();
+    private VirtualIoRegistry _monitor = new();
     private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private MachineConfiguration _initial;
 
     public MachineConfiguration? UpdatedConfiguration { get; private set; }
 
-    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic, VirtualIoRegistry? sharedIo = null)
+    public MachineConfigurationWindow(MachineConfiguration configuration, bool arabic, VirtualIoRegistry? sharedIo = null, bool monitorOnly = false)
     {
         _initial = configuration ?? new MachineConfiguration();
         _arabic = arabic;
-        if (sharedIo is not null) _monitor.Configure(_initial);
+        _monitorOnly = monitorOnly;
+        _usesSharedIo = sharedIo is not null;
+        if (sharedIo is not null) _monitor = sharedIo;
         Title = T("Machine Configuration & Virtual I/O Monitor", "إعداد الماكينة ومراقبة المداخل والمخارج الافتراضية");
         Width = 1040; Height = 760; MinWidth = 760; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -79,17 +84,19 @@ public sealed class MachineConfigurationWindow : Window
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
         _status.Text = T("SIMULATION MONITOR — no hardware", "مراقبة المحاكاة — لا يوجد عتاد");
         _status.VerticalAlignment = VerticalAlignment.Center; _status.Margin = new Thickness(8);
-        var save = new Button { Content = T("Validate & Save", "تحقق واحفظ"), MinWidth = 130, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4) };
+        var save = new Button { Content = T("Validate & Save", "تحقق واحفظ"), MinWidth = 130, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsEnabled = !_monitorOnly };
+        _saveButton = save;
         save.Click += Save_Click;
         var cancel = new Button { Content = T("Cancel", "إلغاء"), MinWidth = 90, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4), IsCancel = true };
-        cancel.Click += (_, _) => { try { _monitor.Configure(_initial); } catch { } };
+        cancel.Click += (_, _) => { if (!_usesSharedIo) { try { _monitor.Configure(_initial); } catch { } } };
         footer.Children.Add(_status); footer.Children.Add(save); footer.Children.Add(cancel);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
 
         var tabs = new TabControl();
-        tabs.Items.Add(new TabItem { Header = T("Axes & Homing", "المحاور والعودة للصفر"), Content = BuildAxesTab() });
-        tabs.Items.Add(new TabItem { Header = T("Virtual Pins / Ports", "المداخل والمخارج الافتراضية"), Content = BuildPinsTab() });
-        tabs.Items.Add(new TabItem { Header = T("Spindle & Coolant", "المغزل والتبريد"), Content = BuildSpindleTab() });
+        var axesTab = new TabItem { Header = T("Axes & Homing", "المحاور والعودة للصفر"), Content = BuildAxesTab(), IsEnabled = !_monitorOnly };
+        var pinsTab = new TabItem { Header = T("Virtual Pins / Ports", "المداخل والمخارج الافتراضية"), Content = BuildPinsTab() };
+        var spindleTab = new TabItem { Header = T("Spindle & Coolant", "المغزل والتبريد"), Content = BuildSpindleTab(), IsEnabled = !_monitorOnly };
+        tabs.Items.Add(axesTab); tabs.Items.Add(pinsTab); tabs.Items.Add(spindleTab);
         root.Children.Add(tabs);
         return root;
     }
@@ -135,9 +142,10 @@ public sealed class MachineConfigurationWindow : Window
         remove.Click += (_, _) => { if (_pinGrid.SelectedItem is PinRow row) _pins.Remove(row); };
         var toggle = new Button { Content = T("Toggle selected input (SIM)", "تبديل المدخل المحدد (محاكاة)"), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(3) };
         toggle.Click += ToggleInput_Click;
+        add.IsEnabled = !_monitorOnly; remove.IsEnabled = !_monitorOnly;
         actions.Children.Add(add); actions.Children.Add(remove); actions.Children.Add(toggle);
         DockPanel.SetDock(actions, Dock.Top); panel.Children.Add(actions);
-        _pinGrid.AutoGenerateColumns = false; _pinGrid.ItemsSource = _pins; _pinGrid.CanUserAddRows = false; _pinGrid.IsReadOnly = false;
+        _pinGrid.AutoGenerateColumns = false; _pinGrid.ItemsSource = _pins; _pinGrid.CanUserAddRows = false; _pinGrid.IsReadOnly = _monitorOnly;
         _pinGrid.Columns.Add(TextColumn("Port ID", "PortId"));
         _pinGrid.Columns.Add(new DataGridTextColumn { Header = T("Pin #", "رقم الرجل"), Binding = new Binding(nameof(PinRow.PinNumber)), Width = 65 });
         _pinGrid.Columns.Add(EnumColumn(T("Direction", "الاتجاه"), nameof(PinRow.Direction), Enum.GetValues<VirtualPinDirection>()));
@@ -208,7 +216,7 @@ public sealed class MachineConfigurationWindow : Window
         try
         {
             var config = BuildConfiguration();
-            _monitor.Configure(config);
+            if (!_usesSharedIo) _monitor.Configure(config);
             RefreshMonitorStates();
         }
         catch { }
@@ -236,6 +244,7 @@ public sealed class MachineConfigurationWindow : Window
     {
         try
         {
+            if (_monitorOnly) return;
             var config = BuildConfiguration();
             var validation = MachineConfigurationValidator.Validate(config);
             if (!validation.IsValid) { _status.Text = string.Join(" | ", validation.Errors); return; }
