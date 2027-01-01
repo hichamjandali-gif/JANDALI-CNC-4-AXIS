@@ -26,7 +26,6 @@ public sealed class MdiSession
 
     private readonly MachineSimulationCoordinator _coordinator;
     private readonly ManualMotionEngine _motion;
-    private readonly MotionPlannerOptions _plannerOptions;
     private readonly UnifiedGCodeOptions _baseInterpreterOptions;
     private GCodeModalSnapshot _modal;
     private ToolpathPosition _workPosition;
@@ -38,7 +37,7 @@ public sealed class MdiSession
     {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _motion = motion ?? throw new ArgumentNullException(nameof(motion));
-        _plannerOptions = plannerOptions ?? throw new ArgumentNullException(nameof(plannerOptions));
+        ArgumentNullException.ThrowIfNull(plannerOptions);
         _baseInterpreterOptions = interpreterOptions ?? throw new ArgumentNullException(nameof(interpreterOptions));
         if (!Finite(initialPosition))
             throw new ArgumentException("Initial MDI position must be finite.", nameof(initialPosition));
