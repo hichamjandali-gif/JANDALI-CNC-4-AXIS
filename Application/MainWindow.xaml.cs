@@ -491,6 +491,10 @@ public partial class MainWindow : Window
             return;
 
         var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        _externalPreviewScale = scale;
+        _externalPreviewCenterX = originX + length / 2;
+        _externalPreviewCenterY = originY + width / 2;
+        _externalPreviewCenterZ = originZ - height / 2;
         Point3D Map(ToolpathPosition p) => new(
             (p.X - originX - length / 2) * scale,
             (p.Z - originZ + height / 2) * scale,
@@ -614,6 +618,9 @@ public partial class MainWindow : Window
         }
 
         ExternalGCodeLines.ItemsSource = canonicalProgram.Lines;
+        if (_toolPositionVisual is not null)
+            _toolPositionVisual.Content = CreateBox(-1.8, -1.8, -1.8, 3.6, 3.6, 3.6,
+                Color.FromRgb(250, 210, 70), Color.FromRgb(255, 245, 180));
         ExternalGCodeLinesHeading.Text = _arabic ? "كتل عمليات CAM" : "CAM OPERATION BLOCKS";
         ExternalGCodeFileText.Text = _arabic
             ? "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " عمليات | " + canonicalProgram.Moves.Count + " مقطعاً مخططاً"
