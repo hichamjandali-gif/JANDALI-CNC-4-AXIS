@@ -1,3 +1,5 @@
+using JandaliCnc4Axis.Core.Projects;
+
 namespace JandaliCnc4Axis.Core.Cam;
 
 /// <summary>Fully validated CAM execution payload; it is still simulation-only.</summary>
