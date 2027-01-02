@@ -79,8 +79,12 @@ public static class CamExecutionAdapter
                     !double.IsFinite(move.FeedRate) || move.FeedRate <= 0 || !Enum.IsDefined(move.Kind))
                     return Fail($"Operation '{path.OperationName}', move {moveIndex}: invalid position, feed, kind or arc metadata.");
 
-                var kind = move.Kind is ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract
-                    ? ToolpathMoveKind.Rapid : ToolpathMoveKind.Cutting;
+                var kind = move.Kind switch
+                {
+                    ToolpathMoveKind.Rapid => ToolpathMoveKind.Rapid,
+                    ToolpathMoveKind.Retract => ToolpathMoveKind.Retract,
+                    _ => ToolpathMoveKind.Cutting
+                };
                 var rate = kind == ToolpathMoveKind.Rapid ? options.RapidRateMmPerMinute : move.FeedRate;
                 if (!double.IsFinite(rate) || rate <= 0)
                     return Fail($"Operation '{path.OperationName}', move {moveIndex}: motion feed is invalid.");
