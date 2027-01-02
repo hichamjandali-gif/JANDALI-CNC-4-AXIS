@@ -502,14 +502,32 @@ public partial class MainWindow : Window
 
         var meshes = Enum.GetValues<ToolpathMoveKind>()
             .ToDictionary(kind => kind, _ => new MeshGeometry3D());
-        foreach (var path in toolpaths)
+        if (_activeCamExecution is not null && _externalMotionPlan is not null && _externalProgram is not null)
         {
-            ToolpathPosition? previous = null;
-            foreach (var move in path.Moves)
+            var projectScale = string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase) ? 1d / 25.4 : 1d;
+            ToolpathPosition ToProjectUnits(ToolpathPosition p) =>
+                new(p.X * projectScale, p.Y * projectScale, p.Z * projectScale, p.A);
+            foreach (var block in _externalMotionPlan.Blocks)
             {
-                if (previous is not null)
-                    AddToolpathRibbon(meshes[move.Kind], Map(previous), Map(move.Position), Math.Max(0.28, scale * 0.12));
-                previous = move.Position;
+                var kind = _externalProgram.Moves[block.CanonicalMoveIndex].Kind;
+                for (var sampleIndex = 1; sampleIndex < block.Samples.Count; sampleIndex++)
+                    AddToolpathRibbon(meshes[kind],
+                        Map(ToProjectUnits(block.Samples[sampleIndex - 1].Position)),
+                        Map(ToProjectUnits(block.Samples[sampleIndex].Position)),
+                        Math.Max(0.28, scale * 0.12));
+            }
+        }
+        else
+        {
+            foreach (var path in toolpaths)
+            {
+                ToolpathPosition? previous = null;
+                foreach (var move in path.Moves)
+                {
+                    if (previous is not null)
+                        AddToolpathRibbon(meshes[move.Kind], Map(previous), Map(move.Position), Math.Max(0.28, scale * 0.12));
+                    previous = move.Position;
+                }
             }
         }
 
@@ -517,7 +535,7 @@ public partial class MainWindow : Window
         {
             var color = item.Key switch
             {
-                ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract => Color.FromRgb(45, 155, 235),
+                ToolpathMoveKind.Rapid => Color.FromRgb(45, 155, 235),
                 ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut => Color.FromRgb(165, 105, 235),
                 _ => Color.FromRgb(245, 145, 55)
             };
