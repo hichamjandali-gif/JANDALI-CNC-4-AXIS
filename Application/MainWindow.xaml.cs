@@ -587,14 +587,14 @@ public partial class MainWindow : Window
         ExternalGCodeLines.ItemsSource = canonicalProgram.Lines;
         ExternalGCodeLinesHeading.Text = _arabic ? "كتل عمليات CAM" : "CAM OPERATION BLOCKS";
         ExternalGCodeFileText.Text = _arabic
-            ? "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " عمليات | " + _externalProgram.Moves.Count + " مقطعاً مخططاً"
+            ? "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " عمليات | " + canonicalProgram.Moves.Count + " مقطعاً مخططاً"
             : "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " operations | " + canonicalProgram.Moves.Count + " planned segments";
 
         var frames = new List<SimulationFrame>();
         double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0;
         foreach (var block in prepared.MotionPlan.Blocks)
         {
-            var move = _externalProgram.Moves[block.CanonicalMoveIndex];
+            var move = canonicalProgram.Moves[block.CanonicalMoveIndex];
             var previousDistance = 0d;
             for (var sampleIndex = 0; sampleIndex < block.Samples.Count; sampleIndex++)
             {
