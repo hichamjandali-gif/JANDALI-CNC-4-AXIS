@@ -336,7 +336,9 @@ public sealed class IndustrialUiContractTests
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         var source = reader.ReadToEnd();
-        Assert.Contains("_activeSimulation = verification.Verification.HasErrors ? null : verification;", source);
+        Assert.Contains("PrepareCamExecutionPlayback();", source);
+        Assert.Contains("private void PrepareCamExecutionPlayback()", source);
+        Assert.Contains("CamExecutionPipeline.Prepare(", source);
         Assert.Contains("private void SetSimulationFrame(int index", source);
         Assert.Contains("var frame = simulation.Frames[_simulationFrameIndex];", source);
     }

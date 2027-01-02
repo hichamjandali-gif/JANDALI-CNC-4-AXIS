@@ -42,6 +42,8 @@ public partial class MainWindow : Window
     private ToolpathSweptVolumeResult? _lastSweptVolume;
     private ToolpathSimulationOptions? _lastSimulationOptions;
     private ProjectDocument? _activeProject;
+    private ProjectDocument? _lastCamProject;
+    private PreparedCamExecution? _activeCamExecution;
     private ProjectDocument? _camWorkingCopy;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
@@ -267,6 +269,13 @@ public partial class MainWindow : Window
 
     private void JogButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "التحريك اليدوي محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Manual Jog is blocked while program execution is running or held.");
+            return;
+        }
         if (sender is not Button button || button.Tag is not string tag)
             return;
 
@@ -294,6 +303,13 @@ public partial class MainWindow : Window
 
     private void AxisZero_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "تصفير المحاور محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Axis zeroing is blocked while program execution is running or held.");
+            return;
+        }
         if (sender is not Button button || button.Tag is not string axisName ||
             !Enum.TryParse<AxisId>(axisName, true, out var selectedAxis) ||
             !_machineState.Axes.ContainsKey(selectedAxis))
@@ -356,7 +372,11 @@ public partial class MainWindow : Window
     private void UpdateProjectPreview(ProjectDocument project)
     {
         _activeProject = project;
+        _lastCamProject = null;
+        _activeCamExecution = null;
         _externalProgram = null;
+        _externalMotionPlan = null;
+        _externalBaseSimulation = null;
         if (ExternalGCodeLines is not null) ExternalGCodeLines.ItemsSource = null;
         if (ExternalGCodeFileText is not null) ExternalGCodeFileText.Text = _arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded";
         if (SimVerificationExpander is not null) SimVerificationExpander.Visibility = Visibility.Visible;
@@ -427,20 +447,30 @@ public partial class MainWindow : Window
         _lastSimulationOptions = simulationOptions ?? new ToolpathSimulationOptions();
         _lastToolpaths = toolpaths;
         _lastVerification = verification;
-        _activeSimulation = verification.Verification.HasErrors ? null : verification;
+        _lastCamProject = project;
+        CamWarningsAcknowledgedCheckBox.IsChecked = false;
+        CamWarningsAcknowledgedCheckBox.IsEnabled = verification.Verification.HasWarnings;
         _simulationTimer.Stop();
+        PrepareCamExecutionPlayback();
         _simulationFrameIndex = 0;
         SimProgressSlider.Maximum = Math.Max(0, (_activeSimulation?.Frames.Count ?? 0) - 1);
         SimProgressSlider.Value = 0;
-        SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
-        SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
-        SimBackButton.IsEnabled = false;
-        SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 } && _externalProgram is null;
+        SimPlayButton.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
+        SimPauseButton.IsEnabled = SimPlayButton.IsEnabled;
+        SimStopButton.IsEnabled = SimPlayButton.IsEnabled;
+        SimResetButton.IsEnabled = SimPlayButton.IsEnabled;
+        SimBackButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled;
+        SimForwardButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
+        SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
+        SimVerificationExpander.IsExpanded = verification.Verification.HasWarnings;
         UpdateVerificationSummary(verification);
         EmbeddedGCodePreview.BindProgram(project, toolpaths, verification, BuildGCodeOptions(project), _arabic, SelectSimulationMove);
         if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
-        else SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق" : "Playback blocked by verification errors";
+        else if (verification.Verification.HasErrors)
+            SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق." : "Playback blocked by verification errors.";
+        else if (string.IsNullOrWhiteSpace(SimCoordinateText.Text))
+            SimCoordinateText.Text = _arabic ? "التشغيل محجوب حتى استيفاء شروط التخطيط." : "Playback blocked until planner requirements are satisfied.";
         UpdateToolEnvelope();
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
         group.Children.Clear();
@@ -461,6 +491,10 @@ public partial class MainWindow : Window
             return;
 
         var scale = 100.0 / Math.Max(length, Math.Max(width, height));
+        _externalPreviewScale = scale;
+        _externalPreviewCenterX = originX + length / 2;
+        _externalPreviewCenterY = originY + width / 2;
+        _externalPreviewCenterZ = originZ - height / 2;
         Point3D Map(ToolpathPosition p) => new(
             (p.X - originX - length / 2) * scale,
             (p.Z - originZ + height / 2) * scale,
@@ -468,14 +502,32 @@ public partial class MainWindow : Window
 
         var meshes = Enum.GetValues<ToolpathMoveKind>()
             .ToDictionary(kind => kind, _ => new MeshGeometry3D());
-        foreach (var path in toolpaths)
+        if (_activeCamExecution is not null && _externalMotionPlan is not null && _externalProgram is not null)
         {
-            ToolpathPosition? previous = null;
-            foreach (var move in path.Moves)
+            var projectScale = string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase) ? 1d / 25.4 : 1d;
+            ToolpathPosition ToProjectUnits(ToolpathPosition p) =>
+                new(p.X * projectScale, p.Y * projectScale, p.Z * projectScale, p.A);
+            foreach (var block in _externalMotionPlan.Blocks)
             {
-                if (previous is not null)
-                    AddToolpathRibbon(meshes[move.Kind], Map(previous), Map(move.Position), Math.Max(0.28, scale * 0.12));
-                previous = move.Position;
+                var kind = _externalProgram.Moves[block.CanonicalMoveIndex].Kind;
+                for (var sampleIndex = 1; sampleIndex < block.Samples.Count; sampleIndex++)
+                    AddToolpathRibbon(meshes[kind],
+                        Map(ToProjectUnits(block.Samples[sampleIndex - 1].Position)),
+                        Map(ToProjectUnits(block.Samples[sampleIndex].Position)),
+                        Math.Max(0.28, scale * 0.12));
+            }
+        }
+        else
+        {
+            foreach (var path in toolpaths)
+            {
+                ToolpathPosition? previous = null;
+                foreach (var move in path.Moves)
+                {
+                    if (previous is not null)
+                        AddToolpathRibbon(meshes[move.Kind], Map(previous), Map(move.Position), Math.Max(0.28, scale * 0.12));
+                    previous = move.Position;
+                }
             }
         }
 
@@ -483,7 +535,7 @@ public partial class MainWindow : Window
         {
             var color = item.Key switch
             {
-                ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract => Color.FromRgb(45, 155, 235),
+                ToolpathMoveKind.Rapid => Color.FromRgb(45, 155, 235),
                 ToolpathMoveKind.LeadIn or ToolpathMoveKind.LeadOut => Color.FromRgb(165, 105, 235),
                 _ => Color.FromRgb(245, 145, 55)
             };
@@ -510,6 +562,154 @@ public partial class MainWindow : Window
         if (_lastSweptVolume?.IsTruncated == true)
             envelopeNote += _arabic ? " (تم تطبيق حد الأداء)." : " (preview segment limit applied).";
         Viewport3DNoteText.Text += $" | {removalNote} | {envelopeNote}";
+    }
+
+    private void PrepareCamExecutionPlayback()
+    {
+        _simulationTimer.Stop();
+        _externalProgram = null;
+        _externalMotionPlan = null;
+        _externalPathControlBySourceLine = new Dictionary<int, MotionPathControlMode>();
+        _externalFrameMoveIndexes.Clear();
+        _externalFrameSamples.Clear();
+        _externalMoveEndFrames.Clear();
+        _feedHoldDecelerating = false;
+        _feedHoldStopFrame = -1;
+        _activeSimulation = null;
+        _activeCamExecution = null;
+        ExternalGCodeLines.ItemsSource = null;
+
+        if (_lastCamProject is null || _lastToolpaths is null || _lastVerification is null ||
+            _lastVerification.Verification.HasErrors)
+            return;
+
+        double AxisPosition(AxisId axis) =>
+            _machineState.Axes.TryGetValue(axis, out var state) ? state.Position : 0;
+        var machineUsesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        double MachineToMm(double value) => machineUsesInches
+            ? LengthUnitConverter.Convert(value, LengthUnit.Inch, LengthUnit.Millimeter)
+            : value;
+        var hasRotary = _lastToolpaths.SelectMany(path => path.Moves)
+            .Any(move => move.Position.A.HasValue);
+        var current = new ToolpathPosition(MachineToMm(AxisPosition(AxisId.X)),
+            MachineToMm(AxisPosition(AxisId.Y)), MachineToMm(AxisPosition(AxisId.Z)),
+            hasRotary ? AxisPosition(AxisId.A) : null);
+        var preparation = CamExecutionPipeline.Prepare(
+            _lastCamProject, _lastToolpaths, _lastVerification, current,
+            CreateMotionPlannerOptions(),
+            new CamExecutionAdapterOptions
+            {
+                RapidRateMmPerMinute = _lastSimulationOptions?.RapidRate ?? 3000
+            },
+            CamWarningsAcknowledgedCheckBox.IsChecked == true);
+
+        if (!preparation.IsValid || preparation.Prepared is null)
+        {
+            ExternalGCodeFileText.Text = _arabic
+                ? "مسارات CAM — التشغيل محجوب حتى استيفاء شروط التخطيط والتحقق."
+                : "CAM toolpaths — execution blocked by planning/verification gates.";
+            SimCoordinateText.Text = preparation.Errors.FirstOrDefault() ??
+                (_arabic ? "التشغيل غير متاح." : "Execution is unavailable.");
+            SetStatus((_arabic ? "تم حجب تشغيل CAM: " : "CAM execution blocked: ") +
+                string.Join(" | ", preparation.Errors.Take(3)));
+            return;
+        }
+
+        var prepared = preparation.Prepared;
+        _activeCamExecution = prepared;
+        var canonicalProgram = prepared.CamProgram.Program;
+        _externalProgram = canonicalProgram;
+        _externalMotionPlan = prepared.MotionPlan;
+        var load = _programExecution.Load(canonicalProgram, new ProgramExecutionOptions
+        {
+            SingleBlock = SingleBlockCheckBox.IsChecked == true,
+            OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
+        });
+        if (load != ProgramExecutionCommandResult.Accepted)
+        {
+            _externalProgram = null;
+            _externalMotionPlan = null;
+            SimCoordinateText.Text = _arabic
+                ? "تعذر تحميل برنامج CAM إلى محرك التنفيذ."
+                : "CAM program could not be loaded into the execution engine.";
+            return;
+        }
+
+        ExternalGCodeLines.ItemsSource = canonicalProgram.Lines;
+        if (_toolPositionVisual is not null)
+            _toolPositionVisual.Content = CreateBox(-1.8, -1.8, -1.8, 3.6, 3.6, 3.6,
+                Color.FromRgb(250, 210, 70), Color.FromRgb(255, 245, 180));
+        ExternalGCodeLinesHeading.Text = _arabic ? "كتل عمليات CAM" : "CAM OPERATION BLOCKS";
+        ExternalGCodeFileText.Text = _arabic
+            ? "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " عمليات | " + canonicalProgram.Moves.Count + " مقطعاً مخططاً"
+            : "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " operations | " + canonicalProgram.Moves.Count + " planned segments";
+
+        var frames = new List<SimulationFrame>();
+        double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0;
+        foreach (var block in prepared.MotionPlan.Blocks)
+        {
+            var move = canonicalProgram.Moves[block.CanonicalMoveIndex];
+            var previousDistance = 0d;
+            for (var sampleIndex = 0; sampleIndex < block.Samples.Count; sampleIndex++)
+            {
+                var sample = block.Samples[sampleIndex];
+                var delta = Math.Max(0, sample.PathDistanceMm - previousDistance);
+                previousDistance = sample.PathDistanceMm;
+                if (move.Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
+                else feedDistance += delta;
+                if (frames.Count > 0 && sampleIndex == 0) continue;
+                var camSource = prepared.CamProgram.Sources[block.CanonicalMoveIndex];
+                frames.Add(new SimulationFrame(camSource.OriginalMoveIndex, sampleIndex, block.Samples.Count,
+                    sample.Position, sample.TimeSeconds, feedDistance, rapidDistance, camSource.OperationId));
+                _externalFrameMoveIndexes.Add(block.CanonicalMoveIndex);
+                _externalFrameSamples.Add(sample);
+            }
+            _externalMoveEndFrames.Add(frames.Count - 1);
+            if (move.Kind == ToolpathMoveKind.Rapid) rapidTime += block.DurationSeconds;
+            else feedTime += block.DurationSeconds;
+        }
+
+        if (frames.Count == 0)
+        {
+            _externalProgram = null;
+            _externalMotionPlan = null;
+            SimCoordinateText.Text = _arabic ? "لم ينتج مخطط CAM أي عينات." : "CAM planner produced no samples.";
+            return;
+        }
+
+        _activeSimulation = new ToolpathSimulationResult(frames, prepared.Verification.Verification,
+            feedDistance, rapidDistance, feedTime, rapidTime, prepared.MotionPlan.TotalDurationSeconds,
+            prepared.Verification.RotaryTravelDegrees, prepared.Verification.VerifiedToolpathFingerprint,
+            prepared.Verification.VerifiedProjectFingerprint);
+        _simulationFrameIndex = 0;
+        _externalBaseSimulation = _activeSimulation;
+        _externalBaseFrameMoveIndexes.Clear();
+        _externalBaseFrameMoveIndexes.AddRange(_externalFrameMoveIndexes);
+        _externalBaseFrameSamples.Clear();
+        _externalBaseFrameSamples.AddRange(_externalFrameSamples);
+        _externalBaseMoveEndFrames.Clear();
+        foreach (var endFrame in _externalMoveEndFrames) _externalBaseMoveEndFrames.Add(endFrame);
+    }
+
+    private void CamWarningsAcknowledgement_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastCamProject is null || _lastToolpaths is null || _lastVerification is null) return;
+        PrepareCamExecutionPlayback();
+        var available = _activeSimulation is { Frames.Count: > 0 };
+        SimProgressSlider.Maximum = Math.Max(0, (_activeSimulation?.Frames.Count ?? 0) - 1);
+        SimProgressSlider.Value = 0;
+        SimProgressSlider.IsEnabled = available && _externalProgram is null;
+        SimPlayButton.IsEnabled = available;
+        SimPauseButton.IsEnabled = available;
+        SimStopButton.IsEnabled = available;
+        SimResetButton.IsEnabled = available;
+        SimBackButton.IsEnabled = false;
+        SimForwardButton.IsEnabled = available && _externalProgram is null && SimProgressSlider.Maximum > 0;
+        if (available) SetSimulationFrame(0);
+        SetStatus(available
+            ? (_arabic ? "تم قبول تحذيرات التحقق لهذه المعاينة فقط؛ التشغيل ما زال محاكاة." :
+                "Verification warnings acknowledged for this preview only; execution remains simulation-only.")
+            : (_arabic ? "ما زال تشغيل CAM محجوباً." : "CAM execution remains blocked."));
     }
 
     private void UpdateStockRemovalPreview(ProjectDocument project,
@@ -918,6 +1118,8 @@ public partial class MainWindow : Window
             }
 
             var source = File.ReadAllText(dialog.FileName);
+            _lastCamProject = null;
+            _activeCamExecution = null;
             var interpreted = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions());
             var parsed = interpreted.Program;
             if (!parsed.IsValid)
@@ -1131,7 +1333,7 @@ public partial class MainWindow : Window
 
     private void ExternalGCodeLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingExternalLine || _externalProgram is null ||
+        if (_syncingExternalLine || _externalProgram is not null ||
             ExternalGCodeLines.SelectedItem is not ExternalGCodeLine line || !line.MoveIndex.HasValue ||
             _activeSimulation is null) return;
         for (var i = 0; i < _activeSimulation.Frames.Count; i++)
@@ -1193,11 +1395,13 @@ public partial class MainWindow : Window
             return;
         }
         UpdateToolpathPreviewWithOptions(project, paths, result, options);
-        SetStatus(result.Verification.HasErrors
-            ? (_arabic ? "فشل تحقق المسار؛ تم حجب التشغيل ومعاينة G-code." : "Toolpath verification failed; playback and G-code preview are blocked.")
+        SetStatus(_activeSimulation is null
+            ? (_arabic
+                ? "اكتمل التحقق، لكن تشغيل CAM محجوب بسبب متطلبات التخطيط أو موضع البداية الآمن. راجع التفاصيل."
+                : "Verification completed, but CAM execution is blocked by planner requirements or the safe start position. Review the details.")
             : result.Verification.HasWarnings
-                ? (_arabic ? "اكتمل التحقق مع تحذيرات. راجع التقرير قبل أي استخدام." : "Verification completed with warnings. Review findings before any use.")
-                : (_arabic ? "اجتاز المسار التحقق الهندسي ضمن القيود المدخلة." : "Toolpath passed geometric verification within the entered limits."));
+                ? (_arabic ? "اكتمل التحقق مع تحذيرات؛ يلزم إقرارها صراحة قبل تشغيل المحاكاة." : "Verification completed with warnings; acknowledge them explicitly before simulation playback.")
+                : (_arabic ? "اجتاز المسار التحقق والتخطيط؛ التشغيل محاكاة فقط." : "Toolpath verification and motion planning passed; playback is simulation only."));
     }
 
     private static bool TrySimulationLimits(TextBox minBox, TextBox maxBox, string axis, out SimulationAxisLimits? limits)
@@ -1246,6 +1450,35 @@ public partial class MainWindow : Window
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
+        if (_machineState.IsEmergencyStopActive)
+        {
+            SetStatus(_arabic ? "بدء الدورة محجوب: إيقاف الطوارئ الافتراضي مفعل." :
+                "Cycle Start is blocked: simulated E-STOP is active.");
+            return;
+        }
+        if (_activeCamExecution is not null)
+        {
+            double AxisPosition(AxisId axis) =>
+                _machineState.Axes.TryGetValue(axis, out var state) ? state.Position : 0;
+            var machineUsesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+            double MachineToMm(double value) => machineUsesInches
+                ? LengthUnitConverter.Convert(value, LengthUnit.Inch, LengthUnit.Millimeter)
+                : value;
+            var expected = _activeCamExecution.CamProgram.InitialPosition;
+            var actual = new ToolpathPosition(MachineToMm(AxisPosition(AxisId.X)),
+                MachineToMm(AxisPosition(AxisId.Y)), MachineToMm(AxisPosition(AxisId.Z)),
+                expected.A.HasValue ? AxisPosition(AxisId.A) : null);
+            if (Math.Abs(actual.X - expected.X) > 1e-6 ||
+                Math.Abs(actual.Y - expected.Y) > 1e-6 ||
+                Math.Abs(actual.Z - expected.Z) > 1e-6 ||
+                (expected.A.HasValue && Math.Abs((actual.A ?? 0) - expected.A.Value) > 1e-6))
+            {
+                SetStatus(_arabic
+                    ? "تغير موضع الماكينة بعد تخطيط CAM. أعد التحقق والتخطيط من موضع البداية الحالي."
+                    : "Machine position changed after CAM planning. Re-verify and re-plan from the current start position.");
+                return;
+            }
+        }
         if (_externalProgram is not null)
         {
             var state = _programExecution.Snapshot.State;
@@ -1277,7 +1510,25 @@ public partial class MainWindow : Window
         var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
         SetSimulationFrame(nextFrame);
         var frame = _activeSimulation.Frames[nextFrame];
-        UpdateExternalLineVisuals(frame.SegmentIndex);
+        var activeSourceLine = frame.SegmentIndex;
+        if (_externalProgram is not null && nextFrame < _externalFrameMoveIndexes.Count)
+        {
+            var activeMoveIndex = _externalFrameMoveIndexes[nextFrame];
+            if (activeMoveIndex >= 0 && activeMoveIndex < _externalProgram.Moves.Count)
+                activeSourceLine = _externalProgram.Moves[activeMoveIndex].SourceLine;
+        }
+        UpdateExternalLineVisuals(activeSourceLine);
+        if (_activeCamExecution is not null && nextFrame < _externalFrameMoveIndexes.Count)
+        {
+            var moveIndex = _externalFrameMoveIndexes[nextFrame];
+            if (moveIndex >= 0 && moveIndex < _activeCamExecution.CamProgram.Sources.Count)
+            {
+                var source = _activeCamExecution.CamProgram.Sources[moveIndex];
+                SetStatus(_arabic
+                    ? "عملية CAM: " + source.OperationName + " | حركة المصدر: " + (source.OriginalMoveIndex + 1)
+                    : "CAM operation: " + source.OperationName + " | source move: " + (source.OriginalMoveIndex + 1));
+            }
+        }
 
         if (_feedHoldDecelerating && nextFrame >= _feedHoldStopFrame)
         {
@@ -1495,7 +1746,7 @@ public partial class MainWindow : Window
     {
         if (_externalProgram is not null) _programExecution.Stop();
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+        SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
         SetStatus(_arabic ? "أُوقف تنفيذ البرنامج في المحاكاة." : "Simulation program execution stopped.");
     }
 
@@ -1541,9 +1792,9 @@ public partial class MainWindow : Window
 
     private void SimProgress_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_changingSimulationSlider || _activeSimulation is null) return;
+        if (_changingSimulationSlider || _activeSimulation is null || _simulationTimer.IsEnabled) return;
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
         SetSimulationFrame((int)Math.Round(SimProgressSlider.Value), updateSlider: false);
     }
 
@@ -1562,9 +1813,12 @@ public partial class MainWindow : Window
         UpdateDroFromPosition(p);
         if (_externalProgram is not null && _toolPositionVisual is not null)
         {
-            var marker = new Point3D((p.X - _externalPreviewCenterX) * _externalPreviewScale,
-                (p.Z - _externalPreviewCenterZ) * _externalPreviewScale,
-                (p.Y - _externalPreviewCenterY) * _externalPreviewScale);
+            var camUsesInches = _activeCamExecution is not null &&
+                string.Equals(_lastCamProject?.Units, "inch", StringComparison.OrdinalIgnoreCase);
+            var projectScale = camUsesInches ? 1d / 25.4 : 1d;
+            var marker = new Point3D((p.X * projectScale - _externalPreviewCenterX) * _externalPreviewScale,
+                (p.Z * projectScale - _externalPreviewCenterZ) * _externalPreviewScale,
+                (p.Y * projectScale - _externalPreviewCenterY) * _externalPreviewScale);
             var markerTransform = new Transform3DGroup();
             markerTransform.Children.Add(new RotateTransform3D(
                 new AxisAngleRotation3D(new Vector3D(1, 0, 0), p.A ?? 0)));
@@ -1574,7 +1828,14 @@ public partial class MainWindow : Window
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         if (_externalProgram is not null)
         {
-            var sourceLine = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == frame.SegmentIndex);
+            var activeSourceLine = frame.SegmentIndex;
+            if (_simulationFrameIndex < _externalFrameMoveIndexes.Count)
+            {
+                var moveIndex = _externalFrameMoveIndexes[_simulationFrameIndex];
+                if (moveIndex >= 0 && moveIndex < _externalProgram.Moves.Count)
+                    activeSourceLine = _externalProgram.Moves[moveIndex].SourceLine;
+            }
+            var sourceLine = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == activeSourceLine);
             if (sourceLine is not null)
             {
                 _syncingExternalLine = true;
@@ -1661,7 +1922,8 @@ public partial class MainWindow : Window
 
     private void SelectSimulationMove(Guid? operationId, int? segmentIndex)
     {
-        if (_activeSimulation is null || !segmentIndex.HasValue) return;
+        if (_externalProgram is not null || _activeSimulation is null || !segmentIndex.HasValue)
+            return;
         for (var i = 0; i < _activeSimulation.Frames.Count; i++)
         {
             var frame = _activeSimulation.Frames[i];
@@ -1712,6 +1974,13 @@ public partial class MainWindow : Window
 
     private void ZeroButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "تصفير المحاور محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Axis zeroing is blocked while program execution is running or held.");
+            return;
+        }
         try
         {
             _machineState = _machineState.ZeroAll();
@@ -1888,10 +2157,14 @@ public partial class MainWindow : Window
 
     private void UpdateDroFromPosition(ToolpathPosition position)
     {
-        var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
-        XValue.Text = position.X.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        var usesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        var linearUnit = usesInches ? " in" : " mm";
+        double DisplayLinear(double value) => usesInches
+            ? LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch)
+            : value;
+        XValue.Text = DisplayLinear(position.X).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        YValue.Text = DisplayLinear(position.Y).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        ZValue.Text = DisplayLinear(position.Z).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
         ApplyAxisModeUi();
     }
@@ -1954,7 +2227,9 @@ public partial class MainWindow : Window
         OpenSimulationWorkflowButton.Content = _arabic ? "فتح أدوات CAD/CAM" : "OPEN WIZARDS / CAD-CAM";
         LoadExternalGCodeButton.Content = _arabic ? "تحميل G-code خارجي" : "LOAD EXTERNAL G-CODE";
         MachineControlTitleText.Text = _arabic ? "التحكم بالماكينة / برنامج G-code خارجي" : "MACHINE CONTROL / EXTERNAL G-CODE";
-        ExternalGCodeLinesHeading.Text = _arabic ? "أسطر برنامج G-code" : "G-CODE SOURCE LINES";
+        ExternalGCodeLinesHeading.Text = _lastCamProject is not null && _externalProgram is not null
+            ? (_arabic ? "كتل عمليات CAM" : "CAM OPERATION BLOCKS")
+            : (_arabic ? "أسطر برنامج G-code" : "G-CODE SOURCE LINES");
         ExternalGCodeFileText.Text = _externalProgram?.SourceName ?? (_arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded");
         SpindleFeedHeading.Text = _arabic ? "المغزل وسرعة التغذية — محاكاة فقط" : "SPINDLE / FEED OVERRIDE — SIMULATION";
         SpindleStartButton.Content = _arabic ? "تشغيل M3 (محاكاة)" : "M3 / START (SIM)";
@@ -1980,6 +2255,9 @@ public partial class MainWindow : Window
         SimToolStickoutLabel.Text = _arabic ? "بروز الأداة" : "Stickout";
         SimRapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة المقاسة" : "Measured rapid mm/min";
         SimVerifyButton.Content = _arabic ? "تحقق" : "VERIFY";
+        CamWarningsAcknowledgedCheckBox.Content = _arabic
+            ? "أوافق على تحذيرات CAM لهذه المحاكاة فقط"
+            : "Acknowledge CAM warnings for simulation only";
         SimulationNoteText.Text = _arabic ? "شغّل المسارات وتقدم بينها هنا بعد نجاح التحقق. هذه معاينة برمجية فقط ولا تحرّك الماكينة." :
             "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :

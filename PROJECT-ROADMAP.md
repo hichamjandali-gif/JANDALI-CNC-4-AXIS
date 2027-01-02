@@ -579,3 +579,22 @@ Release target: `v1.0.0-simulation`, a simulation/preparation release. Physical 
 - New branch `phase-21-motion-planner-4-axis` created from the Phase 20 merge commit.
 - Phase 21 plan: `Documentation/PHASE-21-PLAN.md`. Planning only; no runtime code.
 - Main remains unchanged at `8ead156342a643c2c46b16ea6f7d390903a7b76b`.
+
+
+---
+
+## Phase 24 — Unified CAM Toolpath Planning & Execution (2027-01-02)
+
+**Status:** Implementation in progress; exact-head Windows CI and manual Windows acceptance are pending. No phase closure or merge is claimed.
+
+- Branch: `phase-24-cam-execution-pipeline`, created from development integration base `0d934b54a81564136b8b2bcb4d60bb6050bfff44`.
+- Plan: [Documentation/PHASE-24-PLAN.md](Documentation/PHASE-24-PLAN.md).
+- Report: [Documentation/PHASE-24-REPORT.md](Documentation/PHASE-24-REPORT.md).
+- Draft PR #31: https://github.com/hichamjandali-gif/JANDALI-CNC-4-AXIS/pull/31 — base `docs/mach3-architecture-gap-review`, open/unmerged.
+- Added a direct CAM-to-canonical motion adapter with deterministic bounded XY arc tessellation and operation/source-move provenance.
+- Added a fingerprint-gated preparation pipeline that requires exact ToolpathSimulator project/toolpath fingerprints, explicit machine start position, Safe Z, explicit planner axis limits and no verification errors. Warnings require explicit operator acknowledgement and remain visible.
+- Integrated generated CAM preview playback with the Phase 21 MotionPlanner and ProgramExecutionEngine in the WPF operator UI. Planner samples drive the DRO and simulation marker; operation/source move identity is retained. STOP, Feed Hold/Resume, Reset and Single Block remain distinct.
+- Added adapter and pipeline regression tests. Final exact-head CI result will be recorded only after the current branch head is tested.
+- Simulation only: no controller transport, USB/Serial/LPT/GPIO, vendor SDK, pulses, relays, PWM, VFD, physical spindle/coolant outputs or physical machine movement.
+- Manual Windows visual/runtime acceptance remains outstanding. No physical safety certification is claimed.
+- Phase 22 PR #29 and Phase 23 PR #30 remain independent and untouched. Protected `main` remains unchanged.
