@@ -453,7 +453,10 @@ public partial class MainWindow : Window
         UpdateVerificationSummary(verification);
         EmbeddedGCodePreview.BindProgram(project, toolpaths, verification, BuildGCodeOptions(project), _arabic, SelectSimulationMove);
         if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
-        else SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق" : "Playback blocked by verification errors";
+        else if (verification.Verification.HasErrors)
+            SimCoordinateText.Text = _arabic ? "المسار محجوب بسبب أخطاء التحقق." : "Playback blocked by verification errors.";
+        else if (string.IsNullOrWhiteSpace(SimCoordinateText.Text))
+            SimCoordinateText.Text = _arabic ? "التشغيل محجوب حتى استيفاء شروط التخطيط." : "Playback blocked until planner requirements are satisfied.";
         UpdateToolEnvelope();
         if (_toolpathVisual?.Content is not Model3DGroup group) return;
         group.Children.Clear();
@@ -1348,11 +1351,13 @@ public partial class MainWindow : Window
             return;
         }
         UpdateToolpathPreviewWithOptions(project, paths, result, options);
-        SetStatus(result.Verification.HasErrors
-            ? (_arabic ? "فشل تحقق المسار؛ تم حجب التشغيل ومعاينة G-code." : "Toolpath verification failed; playback and G-code preview are blocked.")
+        SetStatus(_activeSimulation is null
+            ? (_arabic
+                ? "اكتمل التحقق، لكن تشغيل CAM محجوب بسبب متطلبات التخطيط أو موضع البداية الآمن. راجع التفاصيل."
+                : "Verification completed, but CAM execution is blocked by planner requirements or the safe start position. Review the details.")
             : result.Verification.HasWarnings
-                ? (_arabic ? "اكتمل التحقق مع تحذيرات. راجع التقرير قبل أي استخدام." : "Verification completed with warnings. Review findings before any use.")
-                : (_arabic ? "اجتاز المسار التحقق الهندسي ضمن القيود المدخلة." : "Toolpath passed geometric verification within the entered limits."));
+                ? (_arabic ? "اكتمل التحقق مع تحذيرات؛ يلزم إقرارها صراحة قبل تشغيل المحاكاة." : "Verification completed with warnings; acknowledge them explicitly before simulation playback.")
+                : (_arabic ? "اجتاز المسار التحقق والتخطيط؛ التشغيل محاكاة فقط." : "Toolpath verification and motion planning passed; playback is simulation only."));
     }
 
     private static bool TrySimulationLimits(TextBox minBox, TextBox maxBox, string axis, out SimulationAxisLimits? limits)
