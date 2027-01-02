@@ -31,7 +31,7 @@ public sealed class CamExecutionAdapterTests
         Assert.Equal(path.OperationId, execution.Sources[1].OperationId);
         Assert.Equal("Contour A", execution.Sources[1].OperationName);
         Assert.Equal(1, execution.Sources[1].OriginalMoveIndex);
-        Assert.Equal(1, execution.Program.Moves[1].SourceLine);
+        Assert.Equal(2, execution.Program.Moves[1].SourceLine);
     }
 
     [Fact]
