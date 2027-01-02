@@ -213,4 +213,42 @@ public sealed class CamExecutionPipelineTests
             .CamProgram.Program.Moves[0].End.X, 6);
     }
 
+    [Fact]
+    public void RejectsOperationTransitionWithoutSafeZBoundary()
+    {
+        var (project, paths, _) = VerifiedFixture();
+        var secondId = Guid.NewGuid();
+        var invalidSecond = new GeneratedOperationToolpath(secondId, "Unsafe second operation", new[]
+        {
+            new ToolpathMove(ToolpathMoveKind.Rapid, new ToolpathPosition(40, 20, 5), 100),
+            new ToolpathMove(ToolpathMoveKind.Retract, new ToolpathPosition(40, 20, 5), 80)
+        });
+        var secondTool = new ProjectTool
+        {
+            Name = "Second tool", Type = "EndMill", Diameter = 6, Flutes = 2,
+            CuttingLength = 10, FeedRate = 120, PlungeRate = 60,
+            MaxStepDown = 2, MaxStepOver = 3
+        };
+        var secondOperation = new ProjectOperation
+        {
+            Id = secondId, Name = "Unsafe second operation", Type = "Profile",
+            ToolId = secondTool.Id, Depth = 2, StepDown = 1, StepOver = 2
+        };
+        secondOperation.Parameters["ShapeIndex"] = 0;
+        project.Tools.Add(secondTool);
+        project.Operations.Add(secondOperation);
+        var allPaths = paths.Concat(new[] { invalidSecond }).ToArray();
+        var verification = ToolpathSimulator.Simulate(project, allPaths, new ToolpathSimulationOptions
+        {
+            RapidRate = 3000, MaximumInterpolationStep = 1,
+            XLimits = new SimulationAxisLimits(0, 100),
+            YLimits = new SimulationAxisLimits(0, 80),
+            ZLimits = new SimulationAxisLimits(-20, 20),
+            ALimits = new SimulationAxisLimits(-180, 180),
+            HolderDiameter = 12, HolderLength = 20, ToolStickout = 12
+        });
+        Assert.False(CamExecutionPipeline.Prepare(project, allPaths, verification,
+            new ToolpathPosition(10, 20, 10), Planner()).IsValid);
+    }
+
 }
