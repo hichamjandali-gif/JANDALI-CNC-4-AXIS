@@ -45,8 +45,9 @@ public static class CamExecutionPipeline
             return Fail("CAM verification fingerprints do not match the current project and ordered toolpaths.");
         if (verification.Verification.HasWarnings && !acknowledgeVerificationWarnings)
             return Fail("CAM verification has warnings; explicit operator acknowledgement is required.");
-        if (project.Cam?.WorkOriginZ is not double workOriginZ ||
-            project.Cam.SafeHeight is not double safeHeight ||
+        var camSetup = project.Cam;
+        if (camSetup is null || camSetup.WorkOriginZ is not double workOriginZ ||
+            camSetup.SafeHeight is not double safeHeight ||
             !double.IsFinite(workOriginZ) || !double.IsFinite(safeHeight) || safeHeight <= 0)
             return Fail("Explicit work-origin Z and positive Safe Z are required for CAM execution.");
         if (currentMachinePosition is null || currentMachinePosition.Z < workOriginZ + safeHeight - 1e-8)
