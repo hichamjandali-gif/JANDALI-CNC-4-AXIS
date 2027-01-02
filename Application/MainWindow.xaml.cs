@@ -358,7 +358,11 @@ public partial class MainWindow : Window
     private void UpdateProjectPreview(ProjectDocument project)
     {
         _activeProject = project;
+        _lastCamProject = null;
+        _activeCamExecution = null;
         _externalProgram = null;
+        _externalMotionPlan = null;
+        _externalBaseSimulation = null;
         if (ExternalGCodeLines is not null) ExternalGCodeLines.ItemsSource = null;
         if (ExternalGCodeFileText is not null) ExternalGCodeFileText.Text = _arabic ? "لم يتم تحميل برنامج خارجي" : "No external program loaded";
         if (SimVerificationExpander is not null) SimVerificationExpander.Visibility = Visibility.Visible;
