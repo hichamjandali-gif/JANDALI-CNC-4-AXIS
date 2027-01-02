@@ -232,7 +232,7 @@ public sealed class CamExecutionPipelineTests
         var secondOperation = new ProjectOperation
         {
             Id = secondId, Name = "Unsafe second operation", Type = "Profile",
-            ToolId = secondTool.Id, Depth = 2, StepDown = 1, StepOver = 2
+            ToolId = secondTool.Id, Order = 2, Depth = 2, StepDown = 1, StepOver = 2
         };
         secondOperation.Parameters["ShapeIndex"] = 0;
         project.Tools.Add(secondTool);
