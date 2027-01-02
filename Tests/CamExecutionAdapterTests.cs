@@ -127,4 +127,17 @@ public sealed class CamExecutionAdapterTests
             new CamExecutionAdapterOptions { MaximumCanonicalMoves = 1 });
         Assert.False(result.IsValid);
     }
+    [Fact]
+    public void PreservesControlledRetractAsFeedMotionRatherThanRapid()
+    {
+        var path = Path(
+            new ToolpathMove(ToolpathMoveKind.Retract, new ToolpathPosition(10, 0, 5), 80));
+        var result = CamExecutionAdapter.Convert(new[] { path }, new ToolpathPosition(10, 0, 0));
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        var move = Assert.Single(Assert.IsType<CamExecutionProgram>(result.ExecutionProgram).Program.Moves);
+        Assert.Equal(ToolpathMoveKind.Retract, move.Kind);
+        Assert.Equal(80, move.FeedRate);
+        Assert.Equal(1, move.MotionCode);
+    }
+
 }
