@@ -269,6 +269,13 @@ public partial class MainWindow : Window
 
     private void JogButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "التحريك اليدوي محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Manual Jog is blocked while program execution is running or held.");
+            return;
+        }
         if (sender is not Button button || button.Tag is not string tag)
             return;
 
@@ -296,6 +303,13 @@ public partial class MainWindow : Window
 
     private void AxisZero_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "تصفير المحاور محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Axis zeroing is blocked while program execution is running or held.");
+            return;
+        }
         if (sender is not Button button || button.Tag is not string axisName ||
             !Enum.TryParse<AxisId>(axisName, true, out var selectedAxis) ||
             !_machineState.Axes.ContainsKey(selectedAxis))
@@ -1406,6 +1420,24 @@ public partial class MainWindow : Window
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
+        if (_activeCamExecution is not null)
+        {
+            double AxisPosition(AxisId axis) =>
+                _machineState.Axes.TryGetValue(axis, out var state) ? state.Position : 0;
+            var expected = _activeCamExecution.CamProgram.InitialPosition;
+            var actual = new ToolpathPosition(AxisPosition(AxisId.X), AxisPosition(AxisId.Y),
+                AxisPosition(AxisId.Z), expected.A.HasValue ? AxisPosition(AxisId.A) : null);
+            if (Math.Abs(actual.X - expected.X) > 1e-6 ||
+                Math.Abs(actual.Y - expected.Y) > 1e-6 ||
+                Math.Abs(actual.Z - expected.Z) > 1e-6 ||
+                (expected.A.HasValue && Math.Abs((actual.A ?? 0) - expected.A.Value) > 1e-6))
+            {
+                SetStatus(_arabic
+                    ? "تغير موضع الماكينة بعد تخطيط CAM. أعد التحقق والتخطيط من موضع البداية الحالي."
+                    : "Machine position changed after CAM planning. Re-verify and re-plan from the current start position.");
+                return;
+            }
+        }
         if (_externalProgram is not null)
         {
             var state = _programExecution.Snapshot.State;
