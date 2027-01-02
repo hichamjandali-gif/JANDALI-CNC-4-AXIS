@@ -1,4 +1,5 @@
 using JandaliCnc4Axis.Core.Cam;
+using JandaliCnc4Axis.Core.Drawing;
 using JandaliCnc4Axis.Core.Projects;
 using Xunit;
 
@@ -20,6 +21,7 @@ public sealed class CamExecutionPipelineTests
             Name = "CAM contour", Type = "Profile", ToolId = tool.Id,
             Depth = 2, StepDown = 1, StepOver = 2
         };
+        operation.Parameters["ShapeIndex"] = 0;
         var project = new ProjectDocument
         {
             Stock = new ProjectStock { Material = "Test", Length = 100, Width = 80, Height = 20 },
@@ -29,7 +31,8 @@ public sealed class CamExecutionPipelineTests
                 ClearanceHeight = 5, SafeHeight = 10
             },
             Tools = new() { tool },
-            Operations = new() { operation }
+            Operations = new() { operation },
+            Shapes = new() { DrawingShape.Create(DrawingShapeType.Rectangle, new Point2D(10, 10), new Point2D(50, 40)) }
         };
         var paths = new[]
         {
@@ -109,7 +112,6 @@ public sealed class CamExecutionPipelineTests
             new ToolpathPosition(10, 20, 10), Planner()).IsValid);
 
         var (project2, paths2, verification2) = VerifiedFixture();
-        paths2[0].Moves[0].Position.ToString();
         var changed = new[]
         {
             new GeneratedOperationToolpath(paths2[0].OperationId, paths2[0].OperationName,
