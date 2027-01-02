@@ -443,6 +443,9 @@ public partial class MainWindow : Window
         SimProgressSlider.Value = 0;
         SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 } && _externalProgram is null;
         SimPlayButton.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
+        SimPauseButton.IsEnabled = SimPlayButton.IsEnabled;
+        SimStopButton.IsEnabled = SimPlayButton.IsEnabled;
+        SimResetButton.IsEnabled = SimPlayButton.IsEnabled;
         SimBackButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled;
         SimForwardButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
         SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
