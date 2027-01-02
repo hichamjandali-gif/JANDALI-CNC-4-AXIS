@@ -153,4 +153,15 @@ public sealed class CamExecutionAdapterTests
         Assert.Equal(2540, move.FeedRate, 8);
     }
 
+    [Fact]
+    public void RejectsArcCenterWithContradictoryRotaryMetadata()
+    {
+        var path = Path(new ToolpathMove(ToolpathMoveKind.Cutting,
+            new ToolpathPosition(0, 10, 0, 45), 100,
+            new ToolpathPosition(0, 0, 0, 90), ArcClockwise: false));
+        var result = CamExecutionAdapter.Convert(new[] { path },
+            new ToolpathPosition(10, 0, 0, 45));
+        Assert.False(result.IsValid);
+    }
+
 }
