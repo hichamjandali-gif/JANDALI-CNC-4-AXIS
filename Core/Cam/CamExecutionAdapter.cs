@@ -67,7 +67,6 @@ public static class CamExecutionAdapter
             options.MaximumCanonicalMoves is < 1 or > 250_000)
             return Fail("Adapter rates, tolerances and segment caps must be finite and within supported bounds.");
 
-        var fingerprint = ToolpathFingerprint.Compute(toolpaths);
         var current = initialPosition;
         var sourceLine = 0;
         var total = 0;
@@ -152,6 +151,7 @@ public static class CamExecutionAdapter
         }
 
         if (moves.Count == 0) return Fail("CAM conversion produced no executable canonical motion.");
+        var fingerprint = ToolpathFingerprint.Compute(toolpaths);
         var program = new ExternalGCodeProgram("Generated CAM operations", lines, moves,
             Array.Empty<ExternalGCodeIssue>(), Array.Empty<string>(), false);
         return new CamExecutionProgramResult(new CamExecutionProgram(program, sources, fingerprint, initialPosition), errors);
