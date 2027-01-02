@@ -50,15 +50,27 @@ public static class CamExecutionPipeline
             camSetup.SafeHeight is not double safeHeight ||
             !double.IsFinite(workOriginZ) || !double.IsFinite(safeHeight) || safeHeight <= 0)
             return Fail("Explicit work-origin Z and positive Safe Z are required for CAM execution.");
-        if (currentMachinePosition is null || currentMachinePosition.Z < workOriginZ + safeHeight - 1e-8)
+        var scaleToMm = string.Equals(project.Units, "inch", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(project.Units, "in", StringComparison.OrdinalIgnoreCase) ? 25.4 :
+            string.Equals(project.Units, "mm", StringComparison.OrdinalIgnoreCase) ? 1d : double.NaN;
+        if (!double.IsFinite(scaleToMm))
+            return Fail("Project units must be explicitly mm or inch before CAM execution.");
+        var safeZMm = (workOriginZ + safeHeight) * scaleToMm;
+        if (!double.IsFinite(safeZMm))
+            return Fail("Configured Safe Z overflows after project-unit conversion.");
+        if (currentMachinePosition is null || currentMachinePosition.Z < safeZMm - 1e-8)
             return Fail("Current machine Z must already be at or above the configured Safe Z before CAM execution can be prepared.");
         var firstMove = toolpaths[0].Moves.FirstOrDefault();
         if (firstMove is null ||
             firstMove.Kind is not (ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract) ||
-            firstMove.Position.Z < workOriginZ + safeHeight - 1e-8)
+            firstMove.Position.Z * scaleToMm < safeZMm - 1e-8)
             return Fail("The first CAM move must begin with an explicit rapid/retract at or above Safe Z.");
 
-        var conversion = CamExecutionAdapter.Convert(toolpaths, currentMachinePosition, adapterOptions);
+        var effectiveAdapterOptions = (adapterOptions ?? new CamExecutionAdapterOptions()) with
+        {
+            InputUnits = project.Units
+        };
+        var conversion = CamExecutionAdapter.Convert(toolpaths, currentMachinePosition, effectiveAdapterOptions);
         if (!conversion.IsValid || conversion.ExecutionProgram is null)
             return Fail(conversion.Errors.ToArray());
         if (plannerOptions is null)
