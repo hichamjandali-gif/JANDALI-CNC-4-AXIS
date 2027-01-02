@@ -437,10 +437,10 @@ public partial class MainWindow : Window
         _simulationFrameIndex = 0;
         SimProgressSlider.Maximum = Math.Max(0, (_activeSimulation?.Frames.Count ?? 0) - 1);
         SimProgressSlider.Value = 0;
-        SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
-        SimPlayButton.IsEnabled = SimProgressSlider.IsEnabled;
-        SimBackButton.IsEnabled = false;
-        SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
+        SimProgressSlider.IsEnabled = _activeSimulation is { Frames.Count: > 0 } && _externalProgram is null;
+        SimPlayButton.IsEnabled = _activeSimulation is { Frames.Count: > 0 };
+        SimBackButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled;
+        SimForwardButton.IsEnabled = _externalProgram is null && SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
         SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
         SimVerificationExpander.IsExpanded = verification.Verification.HasWarnings;
         UpdateVerificationSummary(verification);
@@ -643,13 +643,13 @@ public partial class MainWindow : Window
         var available = _activeSimulation is { Frames.Count: > 0 };
         SimProgressSlider.Maximum = Math.Max(0, (_activeSimulation?.Frames.Count ?? 0) - 1);
         SimProgressSlider.Value = 0;
-        SimProgressSlider.IsEnabled = available;
+        SimProgressSlider.IsEnabled = available && _externalProgram is null;
         SimPlayButton.IsEnabled = available;
         SimPauseButton.IsEnabled = available;
         SimStopButton.IsEnabled = available;
         SimResetButton.IsEnabled = available;
         SimBackButton.IsEnabled = false;
-        SimForwardButton.IsEnabled = available && SimProgressSlider.Maximum > 0;
+        SimForwardButton.IsEnabled = available && _externalProgram is null && SimProgressSlider.Maximum > 0;
         if (available) SetSimulationFrame(0);
         SetStatus(available
             ? (_arabic ? "تم قبول تحذيرات التحقق لهذه المعاينة فقط؛ التشغيل ما زال محاكاة." :
@@ -1064,6 +1064,7 @@ public partial class MainWindow : Window
 
             var source = File.ReadAllText(dialog.FileName);
             _lastCamProject = null;
+            _activeCamExecution = null;
             var interpreted = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions());
             var parsed = interpreted.Program;
             if (!parsed.IsValid)
