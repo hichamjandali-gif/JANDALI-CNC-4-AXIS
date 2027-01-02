@@ -11,11 +11,11 @@
 ### Canonical CAM adapter
 - Added `Core/Cam/CamExecutionAdapter.cs`.
 - Converts ordered `GeneratedOperationToolpath` records directly into `ExternalGCodeProgram`; it does not generate text G-code or reparse text.
-- Rapid and Retract map to rapid canonical moves; LeadIn/Cutting/LeadOut map to feed canonical moves.
+- Rapid maps to rapid canonical motion. Retract, LeadIn, Cutting and LeadOut preserve feed-motion semantics from ToolpathSimulator and MotionPlanner.
 - Preserves operation ID/name, original CAM move index, segment index/count and original move kind in a sidecar provenance map.
 - Uses deterministic bounded XY arc tessellation with explicit chord tolerance, radius tolerance and per-arc/global segment caps.
 - Rejects malformed arcs, non-finite values, invalid rates, unsupported non-planar arc motion and cap overflow.
-- Requires an explicit finite current machine position; no starting position is inferred.
+- Requires an explicit finite current machine position; no starting position is inferred. Project mm/inch coordinates and linear feeds are normalized to planner millimeters. Every operation must start and finish at or above Safe Z, and the current position must already be at/above Safe Z.
 
 ### Verification and planner gate
 - Added `Core/Cam/CamExecutionPipeline.cs`.
