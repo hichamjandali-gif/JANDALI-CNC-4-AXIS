@@ -42,7 +42,9 @@
 
 The dedicated workflow is `.github/workflows/phase-24-windows-ci.yml`. It runs restore, Release build with warnings as errors, the complete test suite, self-contained Windows x64 publish, Settings.json safety validation, portable ZIP, SHA-256 manifest and artifact upload.
 
-**Do not record CI as passed until a completed run tests the exact current branch head.** Older runs may refer to earlier commits and do not certify later changes.
+**Checkpoint evidence (not final acceptance):** Run #53278399382 tested commit `b19202d4241eb9772dec5a8ec7a75ba8d2c5066b` and completed successfully: 310 passed, 0 failed, 0 skipped; Release build 0 warnings/0 errors; self-contained Windows x64 publish, Settings.json validation, ZIP packaging, SHA-256 and artifact upload all succeeded. Artifact ID `18458170980`, size 144,468,366 bytes, digest `sha256:95d297941829374a9050a35e2f3dbcf3bb29a3226de7a2010fab1f46e22befdd`.
+
+This checkpoint predates later UI/unit/marker and arc-metadata changes. **Do not record CI as final acceptance until a completed run tests the exact current branch head.** The current head is newer and its dedicated run is still pending/in progress.
 
 ## Remaining work / review gates
 
