@@ -43,6 +43,17 @@ public static class CamExecutionPipeline
             return Fail("CAM verification fingerprints do not match the current project and ordered toolpaths.");
         if (verification.Verification.HasWarnings && !acknowledgeVerificationWarnings)
             return Fail("CAM verification has warnings; explicit operator acknowledgement is required.");
+        if (project.Cam?.WorkOriginZ is not double workOriginZ ||
+            project.Cam.SafeHeight is not double safeHeight ||
+            !double.IsFinite(workOriginZ) || !double.IsFinite(safeHeight) || safeHeight <= 0)
+            return Fail("Explicit work-origin Z and positive Safe Z are required for CAM execution.");
+        if (currentMachinePosition is null || currentMachinePosition.Z < workOriginZ + safeHeight - 1e-8)
+            return Fail("Current machine Z must already be at or above the configured Safe Z before CAM execution can be prepared.");
+        var firstMove = toolpaths[0].Moves.FirstOrDefault();
+        if (firstMove is null ||
+            firstMove.Kind is not (ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract) ||
+            firstMove.Position.Z < workOriginZ + safeHeight - 1e-8)
+            return Fail("The first CAM move must begin with an explicit rapid/retract at or above Safe Z.");
 
         var conversion = CamExecutionAdapter.Convert(toolpaths, currentMachinePosition, adapterOptions);
         if (!conversion.IsValid || conversion.ExecutionProgram is null)
