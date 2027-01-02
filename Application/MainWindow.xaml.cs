@@ -633,9 +633,9 @@ public partial class MainWindow : Window
                 if (move.Kind == ToolpathMoveKind.Rapid) rapidDistance += delta;
                 else feedDistance += delta;
                 if (frames.Count > 0 && sampleIndex == 0) continue;
-                frames.Add(new SimulationFrame(block.SourceLine, sampleIndex, block.Samples.Count,
-                    sample.Position, sample.TimeSeconds, feedDistance, rapidDistance,
-                    prepared.CamProgram.Sources[block.CanonicalMoveIndex].OperationId));
+                var camSource = prepared.CamProgram.Sources[block.CanonicalMoveIndex];
+                frames.Add(new SimulationFrame(camSource.OriginalMoveIndex, sampleIndex, block.Samples.Count,
+                    sample.Position, sample.TimeSeconds, feedDistance, rapidDistance, camSource.OperationId));
                 _externalFrameMoveIndexes.Add(block.CanonicalMoveIndex);
                 _externalFrameSamples.Add(sample);
             }
@@ -1479,7 +1479,14 @@ public partial class MainWindow : Window
         var nextFrame = Math.Min(_simulationFrameIndex + 1, _activeSimulation.Frames.Count - 1);
         SetSimulationFrame(nextFrame);
         var frame = _activeSimulation.Frames[nextFrame];
-        UpdateExternalLineVisuals(frame.SegmentIndex);
+        var activeSourceLine = frame.SegmentIndex;
+        if (_externalProgram is not null && nextFrame < _externalFrameMoveIndexes.Count)
+        {
+            var activeMoveIndex = _externalFrameMoveIndexes[nextFrame];
+            if (activeMoveIndex >= 0 && activeMoveIndex < _externalProgram.Moves.Count)
+                activeSourceLine = _externalProgram.Moves[activeMoveIndex].SourceLine;
+        }
+        UpdateExternalLineVisuals(activeSourceLine);
         if (_activeCamExecution is not null && nextFrame < _externalFrameMoveIndexes.Count)
         {
             var moveIndex = _externalFrameMoveIndexes[nextFrame];
@@ -1787,7 +1794,14 @@ public partial class MainWindow : Window
         EmbeddedGCodePreview.SyncToFrame(frame.OperationId, frame.SegmentIndex);
         if (_externalProgram is not null)
         {
-            var sourceLine = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == frame.SegmentIndex);
+            var activeSourceLine = frame.SegmentIndex;
+            if (_simulationFrameIndex < _externalFrameMoveIndexes.Count)
+            {
+                var moveIndex = _externalFrameMoveIndexes[_simulationFrameIndex];
+                if (moveIndex >= 0 && moveIndex < _externalProgram.Moves.Count)
+                    activeSourceLine = _externalProgram.Moves[moveIndex].SourceLine;
+            }
+            var sourceLine = _externalProgram.Lines.FirstOrDefault(line => line.LineNumber == activeSourceLine);
             if (sourceLine is not null)
             {
                 _syncingExternalLine = true;
