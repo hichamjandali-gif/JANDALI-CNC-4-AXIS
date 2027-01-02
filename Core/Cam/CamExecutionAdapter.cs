@@ -170,6 +170,9 @@ public static class CamExecutionAdapter
         if (Math.Abs(start.Z - end.Z) > Epsilon ||
             Math.Abs((start.A ?? 0) - (end.A ?? 0)) > Epsilon)
             return (false, Array.Empty<ToolpathPosition>(), "Only planar XY arcs with constant Z and A are supported.");
+        if (center.A.HasValue != start.A.HasValue ||
+            (center.A.HasValue && Math.Abs(center.A.Value - start.A!.Value) > Epsilon))
+            return (false, Array.Empty<ToolpathPosition>(), "Arc center A metadata must match the explicit rotary position.");
         if (Math.Abs(start.Z - center.Z) > options.ArcRadiusToleranceMm)
             return (false, Array.Empty<ToolpathPosition>(), "Arc center Z must match the arc plane.");
 
