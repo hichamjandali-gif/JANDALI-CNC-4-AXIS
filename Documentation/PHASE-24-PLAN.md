@@ -39,11 +39,11 @@ Audited on the development integration base `0d934b54a81564136b8b2bcb4d60bb6050b
 
 ### 24.1 — Canonical CAM-to-motion adapter
 - Convert generated operation paths into a canonical `ExternalGCodeProgram` without emitting textual G-code and reparsing it.
-- Map Rapid/Retract to rapid motion and LeadIn/Cutting/LeadOut to feed motion with explicit finite positive rates.
+- Map Rapid to rapid motion; preserve Retract, LeadIn, Cutting and LeadOut as feed motion so planner/execution semantics match the existing ToolpathSimulator contract. Use explicit finite positive rates.
 - Preserve operation and move provenance in a sidecar source map; source-line numbers must be deterministic and unique.
-- Preserve explicit A values only when present and valid. Never infer A-axis enablement or rotary radius.
+- Normalize project linear positions, arc centers and feeds from mm/inch into planner millimeters; the explicit current machine position remains in machine millimeters. Preserve A values in degrees only when present and valid. Never infer A-axis enablement or rotary radius.
 - Convert arc moves into deterministic linear chords using explicit tolerance and hard segment caps. Reject malformed radii, inconsistent start/end planes, non-finite data and segment-cap overflow.
-- Validate continuity, feed semantics, coordinate finiteness, move count and safe-height transitions. No silent repair.
+- Validate continuity, feed semantics, coordinate finiteness, move count and safe-height transitions. Require every operation to begin and end at or above explicit Safe Z, and require the current machine position to start at or above Safe Z. No silent repair.
 
 ### 24.2 — Shared MotionPlanner integration
 - Plan the canonical CAM program through the existing Phase 21 MotionPlanner.
