@@ -60,11 +60,16 @@ public static class CamExecutionPipeline
             return Fail("Configured Safe Z overflows after project-unit conversion.");
         if (currentMachinePosition is null || currentMachinePosition.Z < safeZMm - 1e-8)
             return Fail("Current machine Z must already be at or above the configured Safe Z before CAM execution can be prepared.");
-        var firstMove = toolpaths[0].Moves.FirstOrDefault();
-        if (firstMove is null ||
-            firstMove.Kind is not (ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract) ||
-            firstMove.Position.Z * scaleToMm < safeZMm - 1e-8)
-            return Fail("The first CAM move must begin with an explicit rapid/retract at or above Safe Z.");
+        foreach (var path in toolpaths)
+        {
+            var firstMove = path.Moves.FirstOrDefault();
+            var lastMove = path.Moves.LastOrDefault();
+            if (firstMove is null || lastMove is null ||
+                firstMove.Kind is not (ToolpathMoveKind.Rapid or ToolpathMoveKind.Retract) ||
+                firstMove.Position.Z * scaleToMm < safeZMm - 1e-8 ||
+                lastMove.Position.Z * scaleToMm < safeZMm - 1e-8)
+                return Fail("Every CAM operation must start and finish with an explicit rapid/retract at or above Safe Z.");
+        }
 
         var effectiveAdapterOptions = (adapterOptions ?? new CamExecutionAdapterOptions()) with
         {
