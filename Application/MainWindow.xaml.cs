@@ -563,10 +563,15 @@ public partial class MainWindow : Window
 
         double AxisPosition(AxisId axis) =>
             _machineState.Axes.TryGetValue(axis, out var state) ? state.Position : 0;
+        var machineUsesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        double MachineToMm(double value) => machineUsesInches
+            ? LengthUnitConverter.Convert(value, LengthUnit.Inch, LengthUnit.Millimeter)
+            : value;
         var hasRotary = _lastToolpaths.SelectMany(path => path.Moves)
             .Any(move => move.Position.A.HasValue);
-        var current = new ToolpathPosition(AxisPosition(AxisId.X), AxisPosition(AxisId.Y),
-            AxisPosition(AxisId.Z), hasRotary ? AxisPosition(AxisId.A) : null);
+        var current = new ToolpathPosition(MachineToMm(AxisPosition(AxisId.X)),
+            MachineToMm(AxisPosition(AxisId.Y)), MachineToMm(AxisPosition(AxisId.Z)),
+            hasRotary ? AxisPosition(AxisId.A) : null);
         var preparation = CamExecutionPipeline.Prepare(
             _lastCamProject, _lastToolpaths, _lastVerification, current,
             CreateMotionPlannerOptions(),
@@ -1424,9 +1429,14 @@ public partial class MainWindow : Window
         {
             double AxisPosition(AxisId axis) =>
                 _machineState.Axes.TryGetValue(axis, out var state) ? state.Position : 0;
+            var machineUsesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+            double MachineToMm(double value) => machineUsesInches
+                ? LengthUnitConverter.Convert(value, LengthUnit.Inch, LengthUnit.Millimeter)
+                : value;
             var expected = _activeCamExecution.CamProgram.InitialPosition;
-            var actual = new ToolpathPosition(AxisPosition(AxisId.X), AxisPosition(AxisId.Y),
-                AxisPosition(AxisId.Z), expected.A.HasValue ? AxisPosition(AxisId.A) : null);
+            var actual = new ToolpathPosition(MachineToMm(AxisPosition(AxisId.X)),
+                MachineToMm(AxisPosition(AxisId.Y)), MachineToMm(AxisPosition(AxisId.Z)),
+                expected.A.HasValue ? AxisPosition(AxisId.A) : null);
             if (Math.Abs(actual.X - expected.X) > 1e-6 ||
                 Math.Abs(actual.Y - expected.Y) > 1e-6 ||
                 Math.Abs(actual.Z - expected.Z) > 1e-6 ||
@@ -2099,10 +2109,14 @@ public partial class MainWindow : Window
 
     private void UpdateDroFromPosition(ToolpathPosition position)
     {
-        var linearUnit = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase) ? " in" : " mm";
-        XValue.Text = position.X.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        YValue.Text = position.Y.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
-        ZValue.Text = position.Z.ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        var usesInches = string.Equals(_settings.Machine.Units, "inch", StringComparison.OrdinalIgnoreCase);
+        var linearUnit = usesInches ? " in" : " mm";
+        double DisplayLinear(double value) => usesInches
+            ? LengthUnitConverter.Convert(value, LengthUnit.Millimeter, LengthUnit.Inch)
+            : value;
+        XValue.Text = DisplayLinear(position.X).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        YValue.Text = DisplayLinear(position.Y).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
+        ZValue.Text = DisplayLinear(position.Z).ToString("F3", CultureInfo.InvariantCulture) + linearUnit;
         AValue.Text = (position.A ?? 0d).ToString("F3", CultureInfo.InvariantCulture) + "°";
         ApplyAxisModeUi();
     }
