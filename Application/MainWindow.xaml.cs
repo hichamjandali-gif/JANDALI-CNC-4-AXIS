@@ -1315,7 +1315,7 @@ public partial class MainWindow : Window
 
     private void ExternalGCodeLines_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingExternalLine || _externalProgram is null ||
+        if (_syncingExternalLine || _externalProgram is not null ||
             ExternalGCodeLines.SelectedItem is not ExternalGCodeLine line || !line.MoveIndex.HasValue ||
             _activeSimulation is null) return;
         for (var i = 0; i < _activeSimulation.Frames.Count; i++)
