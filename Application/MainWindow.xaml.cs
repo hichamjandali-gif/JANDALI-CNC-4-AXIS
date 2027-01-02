@@ -566,9 +566,10 @@ public partial class MainWindow : Window
 
         var prepared = preparation.Prepared;
         _activeCamExecution = prepared;
-        _externalProgram = prepared.CamProgram.Program;
+        var canonicalProgram = prepared.CamProgram.Program;
+        _externalProgram = canonicalProgram;
         _externalMotionPlan = prepared.MotionPlan;
-        var load = _programExecution.Load(_externalProgram, new ProgramExecutionOptions
+        var load = _programExecution.Load(canonicalProgram, new ProgramExecutionOptions
         {
             SingleBlock = SingleBlockCheckBox.IsChecked == true,
             OptionalStopEnabled = OptionalStopCheckBox.IsChecked == true
@@ -583,11 +584,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        ExternalGCodeLines.ItemsSource = _externalProgram.Lines;
+        ExternalGCodeLines.ItemsSource = canonicalProgram.Lines;
         ExternalGCodeLinesHeading.Text = _arabic ? "كتل عمليات CAM" : "CAM OPERATION BLOCKS";
         ExternalGCodeFileText.Text = _arabic
             ? "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " عمليات | " + _externalProgram.Moves.Count + " مقطعاً مخططاً"
-            : "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " operations | " + _externalProgram.Moves.Count + " planned segments";
+            : "CAM | " + prepared.CamProgram.Sources.Select(x => x.OperationId).Distinct().Count() + " operations | " + canonicalProgram.Moves.Count + " planned segments";
 
         var frames = new List<SimulationFrame>();
         double feedDistance = 0, rapidDistance = 0, feedTime = 0, rapidTime = 0;
