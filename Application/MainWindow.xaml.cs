@@ -441,6 +441,7 @@ public partial class MainWindow : Window
         SimBackButton.IsEnabled = false;
         SimForwardButton.IsEnabled = SimProgressSlider.IsEnabled && SimProgressSlider.Maximum > 0;
         SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
+        SimVerificationExpander.IsExpanded = verification.Verification.HasWarnings;
         UpdateVerificationSummary(verification);
         EmbeddedGCodePreview.BindProgram(project, toolpaths, verification, BuildGCodeOptions(project), _arabic, SelectSimulationMove);
         if (_activeSimulation is { Frames.Count: > 0 }) SetSimulationFrame(0);
@@ -1052,6 +1053,7 @@ public partial class MainWindow : Window
             }
 
             var source = File.ReadAllText(dialog.FileName);
+            _lastCamProject = null;
             var interpreted = ExternalGCodeParser.Interpret(source, Path.GetFileName(dialog.FileName), CreateInterpreterOptions());
             var parsed = interpreted.Program;
             if (!parsed.IsValid)
@@ -2116,6 +2118,9 @@ public partial class MainWindow : Window
         SimToolStickoutLabel.Text = _arabic ? "بروز الأداة" : "Stickout";
         SimRapidRateLabel.Text = _arabic ? "سرعة الحركة السريعة المقاسة" : "Measured rapid mm/min";
         SimVerifyButton.Content = _arabic ? "تحقق" : "VERIFY";
+        CamWarningsAcknowledgedCheckBox.Content = _arabic
+            ? "أوافق على تحذيرات CAM لهذه المحاكاة فقط"
+            : "Acknowledge CAM warnings for simulation only";
         SimulationNoteText.Text = _arabic ? "شغّل المسارات وتقدم بينها هنا بعد نجاح التحقق. هذه معاينة برمجية فقط ولا تحرّك الماكينة." :
             "Play and scrub verified toolpath frames here. This is a software preview only and never moves the machine.";
         Viewport3DNoteText.Text = _arabic ? "معاينة الخامة ومسارات الأداة المتحققة — ليست مقياساً للآلة ولا شهادة أمان." :
