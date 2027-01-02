@@ -4,6 +4,8 @@ namespace JandaliCnc4Axis.Core.Cam;
 public sealed record CamExecutionAdapterOptions
 {
     public double RapidRateMmPerMinute { get; init; } = 3000;
+    /// <summary>Units used by generated CAM positions and linear feeds; machine start position is always mm.</summary>
+    public string InputUnits { get; init; } = "mm";
     public double ArcChordToleranceMm { get; init; } = 0.02;
     public int MaximumSegmentsPerArc { get; init; } = 10_000;
     public int MaximumCanonicalMoves { get; init; } = 250_000;
@@ -53,7 +55,12 @@ public static class CamExecutionAdapter
             return Fail("At least one generated CAM operation toolpath is required.");
         if (initialPosition is null || !Finite(initialPosition))
             return Fail("An explicit finite current machine position is required; the adapter will not assume a start position.");
-        if (!double.IsFinite(options.RapidRateMmPerMinute) || options.RapidRateMmPerMinute <= 0 ||
+        var inputUnits = options.InputUnits?.Trim();
+        var scaleToMm = string.Equals(inputUnits, "inch", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(inputUnits, "in", StringComparison.OrdinalIgnoreCase) ? 25.4 :
+            string.Equals(inputUnits, "mm", StringComparison.OrdinalIgnoreCase) ? 1d : double.NaN;
+        if (!double.IsFinite(scaleToMm) ||
+            !double.IsFinite(options.RapidRateMmPerMinute) || options.RapidRateMmPerMinute <= 0 ||
             !double.IsFinite(options.ArcChordToleranceMm) || options.ArcChordToleranceMm <= 0 ||
             !double.IsFinite(options.ArcRadiusToleranceMm) || options.ArcRadiusToleranceMm < 0 ||
             options.MaximumSegmentsPerArc is < 1 or > 100_000 ||
@@ -78,6 +85,11 @@ public static class CamExecutionAdapter
                 if (move is null || !Finite(move.Position) || !FiniteOptional(move.ArcCenter) ||
                     !double.IsFinite(move.FeedRate) || move.FeedRate <= 0 || !Enum.IsDefined(move.Kind))
                     return Fail($"Operation '{path.OperationName}', move {moveIndex}: invalid position, feed, kind or arc metadata.");
+                var targetPosition = ScalePosition(move.Position, scaleToMm);
+                var arcCenter = move.ArcCenter is null ? null : ScalePosition(move.ArcCenter, scaleToMm);
+                var feedRateMmPerMinute = move.FeedRate * scaleToMm;
+                if (!Finite(targetPosition) || !FiniteOptional(arcCenter) || !double.IsFinite(feedRateMmPerMinute))
+                    return Fail($"Operation '{path.OperationName}', move {moveIndex}: unit conversion overflowed.");
 
                 var kind = move.Kind switch
                 {
@@ -85,18 +97,18 @@ public static class CamExecutionAdapter
                     ToolpathMoveKind.Retract => ToolpathMoveKind.Retract,
                     _ => ToolpathMoveKind.Cutting
                 };
-                var rate = kind == ToolpathMoveKind.Rapid ? options.RapidRateMmPerMinute : move.FeedRate;
+                var rate = kind == ToolpathMoveKind.Rapid ? options.RapidRateMmPerMinute : feedRateMmPerMinute;
                 if (!double.IsFinite(rate) || rate <= 0)
                     return Fail($"Operation '{path.OperationName}', move {moveIndex}: motion feed is invalid.");
 
                 IReadOnlyList<ToolpathPosition> targets;
-                if (move.ArcCenter is null)
+                if (arcCenter is null)
                 {
-                    targets = new[] { move.Position };
+                    targets = new[] { targetPosition };
                 }
                 else
                 {
-                    var arc = TessellateArc(current, move.Position, move.ArcCenter,
+                    var arc = TessellateArc(current, targetPosition, arcCenter,
                         move.ArcClockwise, options);
                     if (!arc.Success)
                         return Fail($"Operation '{path.OperationName}', move {moveIndex}: {arc.Error}");
@@ -202,6 +214,9 @@ public static class CamExecutionAdapter
         if (ccw <= Epsilon) return clockwise ? -full : full;
         return clockwise ? ccw - full : ccw;
     }
+
+    private static ToolpathPosition ScalePosition(ToolpathPosition value, double scale) =>
+        new(value.X * scale, value.Y * scale, value.Z * scale, value.A);
 
     private static double Distance2D(ToolpathPosition a, ToolpathPosition b) =>
         Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
