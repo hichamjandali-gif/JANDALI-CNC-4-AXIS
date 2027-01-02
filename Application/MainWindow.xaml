@@ -125,6 +125,7 @@
           <TextBlock x:Name="SimToolStickoutLabel" Text="Stickout" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimToolStickoutBox" Width="70" Margin="3,0"/>
           <TextBlock x:Name="SimRapidRateLabel" Text="Measured rapid mm/min" VerticalAlignment="Center" Foreground="White"/><TextBox x:Name="SimRapidRateBox" Width="75" ToolTip="Enter the measured machine rapid rate for time estimation." Margin="3,0"/>
           <Button x:Name="SimVerifyButton" Content="VERIFY" Click="SimVerify_Click" Style="{StaticResource PrimaryButton}"/>
+           <CheckBox x:Name="CamWarningsAcknowledgedCheckBox" Content="Acknowledge CAM warnings for simulation" IsEnabled="False" Foreground="#E2E8F0" VerticalAlignment="Center" Margin="8,0" Click="CamWarningsAcknowledgement_Click"/>
          </WrapPanel>
         </StackPanel>
        </ScrollViewer>
