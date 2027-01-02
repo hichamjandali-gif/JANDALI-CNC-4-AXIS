@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private ToolpathSimulationOptions? _lastSimulationOptions;
     private ProjectDocument? _activeProject;
     private ProjectDocument? _lastCamProject;
+    private PreparedCamExecution? _activeCamExecution;
     private ProjectDocument? _camWorkingCopy;
     private IReadOnlyList<GeneratedOperationToolpath>? _lastToolpaths;
     private ToolpathSimulationResult? _lastVerification;
@@ -529,6 +530,7 @@ public partial class MainWindow : Window
         _feedHoldDecelerating = false;
         _feedHoldStopFrame = -1;
         _activeSimulation = null;
+        _activeCamExecution = null;
         ExternalGCodeLines.ItemsSource = null;
 
         if (_lastCamProject is null || _lastToolpaths is null || _lastVerification is null ||
@@ -563,6 +565,7 @@ public partial class MainWindow : Window
         }
 
         var prepared = preparation.Prepared;
+        _activeCamExecution = prepared;
         _externalProgram = prepared.CamProgram.Program;
         _externalMotionPlan = prepared.MotionPlan;
         var load = _programExecution.Load(_externalProgram, new ProgramExecutionOptions
@@ -624,6 +627,13 @@ public partial class MainWindow : Window
             prepared.Verification.RotaryTravelDegrees, prepared.Verification.VerifiedToolpathFingerprint,
             prepared.Verification.VerifiedProjectFingerprint);
         _simulationFrameIndex = 0;
+        _externalBaseSimulation = _activeSimulation;
+        _externalBaseFrameMoveIndexes.Clear();
+        _externalBaseFrameMoveIndexes.AddRange(_externalFrameMoveIndexes);
+        _externalBaseFrameSamples.Clear();
+        _externalBaseFrameSamples.AddRange(_externalFrameSamples);
+        _externalBaseMoveEndFrames.Clear();
+        foreach (var endFrame in _externalMoveEndFrames) _externalBaseMoveEndFrames.Add(endFrame);
     }
 
     private void CamWarningsAcknowledgement_Click(object sender, RoutedEventArgs e)
@@ -1414,6 +1424,17 @@ public partial class MainWindow : Window
         SetSimulationFrame(nextFrame);
         var frame = _activeSimulation.Frames[nextFrame];
         UpdateExternalLineVisuals(frame.SegmentIndex);
+        if (_activeCamExecution is not null && nextFrame < _externalFrameMoveIndexes.Count)
+        {
+            var moveIndex = _externalFrameMoveIndexes[nextFrame];
+            if (moveIndex >= 0 && moveIndex < _activeCamExecution.CamProgram.Sources.Count)
+            {
+                var source = _activeCamExecution.CamProgram.Sources[moveIndex];
+                SetStatus(_arabic
+                    ? "عملية CAM: " + source.OperationName + " | حركة المصدر: " + (source.OriginalMoveIndex + 1)
+                    : "CAM operation: " + source.OperationName + " | source move: " + (source.OriginalMoveIndex + 1));
+            }
+        }
 
         if (_feedHoldDecelerating && nextFrame >= _feedHoldStopFrame)
         {
@@ -1631,7 +1652,7 @@ public partial class MainWindow : Window
     {
         if (_externalProgram is not null) _programExecution.Stop();
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "CYCLE START";
+        SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
         SetStatus(_arabic ? "أُوقف تنفيذ البرنامج في المحاكاة." : "Simulation program execution stopped.");
     }
 
@@ -1677,9 +1698,9 @@ public partial class MainWindow : Window
 
     private void SimProgress_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_changingSimulationSlider || _activeSimulation is null) return;
+        if (_changingSimulationSlider || _activeSimulation is null || _simulationTimer.IsEnabled) return;
         _simulationTimer.Stop();
-        SimPlayButton.Content = _arabic ? "تشغيل" : "PLAY";
+        SimPlayButton.Content = _arabic ? "بدء الدورة" : "CYCLE START";
         SetSimulationFrame((int)Math.Round(SimProgressSlider.Value), updateSlider: false);
     }
 
