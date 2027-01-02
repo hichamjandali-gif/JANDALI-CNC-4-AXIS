@@ -163,4 +163,24 @@ public sealed class CamExecutionPipelineTests
         Assert.False(CamExecutionPipeline.Prepare(project, paths, verification,
             null, Planner()).IsValid);
     }
+    [Fact]
+    public void PreparedCamProgramLoadsAndExecutesThroughCanonicalProgramExecutionEngine()
+    {
+        var (project, paths, verification) = VerifiedFixture();
+        var prepared = CamExecutionPipeline.Prepare(project, paths, verification,
+            new ToolpathPosition(10, 20, 10), Planner());
+        Assert.True(prepared.IsValid, string.Join("; ", prepared.Errors));
+
+        var engine = new ProgramExecutionEngine();
+        Assert.Equal(ProgramExecutionCommandResult.Accepted,
+            engine.Load(Assert.IsType<PreparedCamExecution>(prepared.Prepared).CamProgram.Program));
+        Assert.Equal(ProgramExecutionCommandResult.Accepted, engine.CycleStart());
+        for (var i = 0; i < 100_000 && engine.Snapshot.State == ProgramExecutionState.Running; i++)
+            engine.Advance();
+
+        Assert.Equal(ProgramExecutionState.Completed, engine.Snapshot.State);
+        Assert.Equal(30, engine.Snapshot.Position.X, 6);
+        Assert.Equal(10, engine.Snapshot.Position.Z, 6);
+    }
+
 }
