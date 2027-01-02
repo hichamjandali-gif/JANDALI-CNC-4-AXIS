@@ -1432,6 +1432,12 @@ public partial class MainWindow : Window
     private void SimPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_activeSimulation is not { Frames.Count: > 0 } simulation || _simulationTimer.IsEnabled) return;
+        if (_machineState.IsEmergencyStopActive)
+        {
+            SetStatus(_arabic ? "بدء الدورة محجوب: إيقاف الطوارئ الافتراضي مفعل." :
+                "Cycle Start is blocked: simulated E-STOP is active.");
+            return;
+        }
         if (_activeCamExecution is not null)
         {
             double AxisPosition(AxisId axis) =>
