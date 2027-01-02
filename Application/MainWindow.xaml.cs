@@ -1813,9 +1813,12 @@ public partial class MainWindow : Window
         UpdateDroFromPosition(p);
         if (_externalProgram is not null && _toolPositionVisual is not null)
         {
-            var marker = new Point3D((p.X - _externalPreviewCenterX) * _externalPreviewScale,
-                (p.Z - _externalPreviewCenterZ) * _externalPreviewScale,
-                (p.Y - _externalPreviewCenterY) * _externalPreviewScale);
+            var camUsesInches = _activeCamExecution is not null &&
+                string.Equals(_lastCamProject?.Units, "inch", StringComparison.OrdinalIgnoreCase);
+            var projectScale = camUsesInches ? 1d / 25.4 : 1d;
+            var marker = new Point3D((p.X * projectScale - _externalPreviewCenterX) * _externalPreviewScale,
+                (p.Z * projectScale - _externalPreviewCenterZ) * _externalPreviewScale,
+                (p.Y * projectScale - _externalPreviewCenterY) * _externalPreviewScale);
             var markerTransform = new Transform3DGroup();
             markerTransform.Children.Add(new RotateTransform3D(
                 new AxisAngleRotation3D(new Vector3D(1, 0, 0), p.A ?? 0)));
