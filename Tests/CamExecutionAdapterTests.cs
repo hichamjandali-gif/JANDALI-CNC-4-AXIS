@@ -140,4 +140,17 @@ public sealed class CamExecutionAdapterTests
         Assert.Equal(1, move.MotionCode);
     }
 
+    [Fact]
+    public void ConvertsInchProjectCoordinatesAndFeedsToPlannerMillimeters()
+    {
+        var path = Path(new ToolpathMove(ToolpathMoveKind.Cutting,
+            new ToolpathPosition(1, 0, 0), 100));
+        var result = CamExecutionAdapter.Convert(new[] { path }, new ToolpathPosition(0, 0, 0),
+            new CamExecutionAdapterOptions { InputUnits = "inch" });
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        var move = Assert.Single(Assert.IsType<CamExecutionProgram>(result.ExecutionProgram).Program.Moves);
+        Assert.Equal(25.4, move.End.X, 8);
+        Assert.Equal(2540, move.FeedRate, 8);
+    }
+
 }
