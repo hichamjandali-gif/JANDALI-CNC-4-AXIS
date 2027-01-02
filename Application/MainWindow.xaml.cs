@@ -1864,7 +1864,8 @@ public partial class MainWindow : Window
 
     private void SelectSimulationMove(Guid? operationId, int? segmentIndex)
     {
-        if (_activeSimulation is null || !segmentIndex.HasValue) return;
+        if (_externalProgram is not null || _activeSimulation is null || !segmentIndex.HasValue)
+            return;
         for (var i = 0; i < _activeSimulation.Frames.Count; i++)
         {
             var frame = _activeSimulation.Frames[i];
@@ -1915,6 +1916,13 @@ public partial class MainWindow : Window
 
     private void ZeroButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_externalProgram is not null && _programExecution.Snapshot.State is
+            ProgramExecutionState.Running or ProgramExecutionState.HoldPending or ProgramExecutionState.Held)
+        {
+            SetStatus(_arabic ? "تصفير المحاور محجوب أثناء تنفيذ البرنامج أو التوقف المؤقت." :
+                "Axis zeroing is blocked while program execution is running or held.");
+            return;
+        }
         try
         {
             _machineState = _machineState.ZeroAll();
