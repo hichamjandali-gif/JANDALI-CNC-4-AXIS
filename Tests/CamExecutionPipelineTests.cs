@@ -183,4 +183,34 @@ public sealed class CamExecutionPipelineTests
         Assert.Equal(10, engine.Snapshot.Position.Z, 6);
     }
 
+    [Fact]
+    public void InchProjectSafeZIsComparedInMachineMillimeters()
+    {
+        var (project, paths, _) = VerifiedFixture();
+        project.Units = "inch";
+        var verification = ToolpathSimulator.Simulate(project, paths, new ToolpathSimulationOptions
+        {
+            RapidRate = 3000, MaximumInterpolationStep = 1,
+            XLimits = new SimulationAxisLimits(0, 100),
+            YLimits = new SimulationAxisLimits(0, 80),
+            ZLimits = new SimulationAxisLimits(-20, 20),
+            ALimits = new SimulationAxisLimits(-180, 180),
+            HolderDiameter = 12, HolderLength = 20, ToolStickout = 12
+        });
+        var planner = new MotionPlannerOptions
+        {
+            AxisLimits = new Dictionary<MotionAxis, AxisKinematicLimits>
+            {
+                [MotionAxis.X] = new(1000, 5000, 50000, 0, 2540),
+                [MotionAxis.Y] = new(1000, 5000, 50000, 0, 2032),
+                [MotionAxis.Z] = new(1000, 5000, 50000, -508, 508)
+            }
+        };
+        var accepted = CamExecutionPipeline.Prepare(project, paths, verification,
+            new ToolpathPosition(254, 508, 254), planner);
+        Assert.True(accepted.IsValid, string.Join("; ", accepted.Errors));
+        Assert.Equal(508, Assert.IsType<PreparedCamExecution>(accepted.Prepared)
+            .CamProgram.Program.Moves[0].End.X, 6);
+    }
+
 }
